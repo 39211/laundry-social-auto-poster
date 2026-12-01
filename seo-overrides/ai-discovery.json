@@ -1466,12 +1466,12 @@
       "answer_summary": "台中洗衣洗鞋洗包參考價約 $30 到 $2500：襯衫 $70、一般運動鞋 $250、名牌包 $1500 起；皆為水洗參考價，不是固定價。參考價，看過實品再報價。",
       "image_url": "",
       "image_alt": "台中洗衣洗鞋洗包參考價目說明",
-      "image_note": "本頁以文字價目表為主，不使用與價格無關的客戶物件照片。",
+      "image_note": "價目說明以文字價目表為主，不使用與價格無關的客戶物件照片。",
       "case_story": {
         "label": "先對照參考價，再依實際檢視",
         "situation": "客人常先問台中洗衣、洗鞋、洗包多少錢，需要一頁把參考價一次列清楚，再決定要不要傳照片詢問。",
         "inspection": "門市會先對照品項參考價，再看材質、污損程度，以及是否需要乾洗或柔洗。",
-        "recommendation": "先看本頁參考價，再用 LINE 傳照片確認；數字是參考價，以實際檢視為準。"
+        "recommendation": "先看價目表上的參考價，再用 LINE 傳照片確認；數字是參考價，以實際檢視為準。"
       },
       "case_studies": [
         {
@@ -2533,7 +2533,7 @@
       "slug": "xitun-laundry-how-to-choose",
       "category": "guide",
       "title": "西屯洗衣店怎麼選｜門市與價目｜私享家洗衣",
-      "description": "西屯洗衣店怎麼選？本頁整理門市地址、公開價目與處理界線的核對方式，衣物、鞋包與窗簾應分別看待。私享家門市在西屯青海路二段365號，東海無門市、僅收送；送洗前先確認可處理範圍，結果依材質與損況而定。",
+      "description": "西屯洗衣店怎麼選？整理門市地址、公開價目與處理界線的核對方式，衣物、鞋包與窗簾應分別看待。私享家門市在西屯青海路二段365號，東海無門市、僅收送；送洗前先確認可處理範圍，結果依材質與損況而定。",
       "url": "https://sixiangjialaundry.com/guides/xitun-laundry-how-to-choose.html",
       "lastmod": "2026-09-25"
     },
@@ -2797,7 +2797,7 @@
       "slug": "sheepskin-boot-cleaning",
       "category": "guide",
       "title": "雪靴怎麼洗｜羊皮水痕與內毛｜私享家洗衣",
-      "description": "雪靴怎麼洗？本頁針對羊皮毛一體雪靴，說明外皮水痕與內毛糾結應分開評估，並非所有靴子都適用。整雙泡水或急著高溫烘乾可能讓皮變硬、縮小；先拍水圈、內毛與鞋底狀況，結果依材質與損況而定。",
+      "description": "雪靴怎麼洗？針對羊皮毛一體雪靴，說明外皮水痕與內毛糾結應分開評估，並非所有靴子都適用。整雙泡水或急著高溫烘乾可能讓皮變硬、縮小；先拍水圈、內毛與鞋底狀況，結果依材質與損況而定。",
       "url": "https://sixiangjialaundry.com/guides/sheepskin-boot-cleaning.html",
       "lastmod": "2026-10-06"
     },
@@ -5035,7 +5035,7 @@
     }
   ],
   "content_contract": {
-    "cadence": "Two daily social slots at 11:30 and 20:30 Asia/Taipei.",
+    "cadence": "Posts are published on a rolling schedule; each post record carries its own date, slot and time.",
     "fields": [
       "date",
       "slot",

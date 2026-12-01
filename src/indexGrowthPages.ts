@@ -134,15 +134,15 @@ export const PROTECTED_LIVE_COHORT_HASHES: Record<(typeof PROTECTED_LIVE_COHORT_
   "luggage-wheel-cleaning": "fbf0dbb26e86ce9d42df8fce69e5f4d47a1e07692f28ac1fd442972e7c19a827",
   "curtain-cleaning": "56b00efc67ede7ab3e60ea6f256255dd608ac8d802be938b583f4e95c671907c",
   "carpet-cleaning": "40d363dbc678120438a79cacefd079ad753c2b57c72855f71d5c582f302e1dea",
-  "fengjia-laundry-pickup": "37008be8e67dec6bdb289400f5100bfa135fb8ba1a92e9ff7fec9fb42305f157",
-  "zhongke-office-laundry": "d7289117de4e7d2e1f76595e015a252f477c73b64f11ddaa1efb911a843c1e39",
+  "fengjia-laundry-pickup": "dce51236c67f55755e0413af088885066c45389e015042dfcf4273320c94f16b",
+  "zhongke-office-laundry": "e67a047646d19b4db0f1c1fafb7d014c169e942859f6c008b8676f07fdfd6acc",
   "donghai-laundry-pickup": "4d68fb5ff5b652d6d701b64e9b5c01d97ead5abd6ac9892b0411623b3405393a"
 };
 
 export const PROTECTED_INDEX_GROWTH_LOCKS: Record<string, ProtectedIndexGrowthLock> = {
   "suede-shoe-cleaning": {
     content_revision: "2026-08-30#1",
-    body_hash: "49462e6a84c1232d1501a7c99c1bb3431f01fae1e48b5c80995cca76888f6a45"
+    body_hash: "fe2a1935a5b5452dbaa5b17190fa9f5682401cdd1cd2ab75c1a19065a1335d62"
   },
   "canvas-shoe-mud": {
     content_revision: "2026-08-30#1",
@@ -154,7 +154,7 @@ export const PROTECTED_INDEX_GROWTH_LOCKS: Record<string, ProtectedIndexGrowthLo
   },
   "shoe-odor-source": {
     content_revision: "2026-08-30#1",
-    body_hash: "f3d54f4c4723844e027c5b6f0f4e8ee1cf831668febf3ee2c1f39a2859b837d6"
+    body_hash: "c3d8c9a948ffbaccb53da1dcc1217472ed80086164f6da4a6c4df09ecaa0c55b"
   },
   "washing-machine-shoe-risk": {
     content_revision: "2026-08-30#1",
@@ -170,7 +170,7 @@ export const PROTECTED_INDEX_GROWTH_LOCKS: Record<string, ProtectedIndexGrowthLo
   },
   "shoe-sole-separation-limit": {
     content_revision: "2026-08-30#1",
-    body_hash: "303519d09110bcb6a7bbf172e9a496baf14cfd70a9956c1960202e7334d59c93"
+    body_hash: "3027029c32e1d85d076bf5bccd4d76701c54f989f1e91024448914b4371530d4"
   },
   "bag-color-transfer": {
     content_revision: "2026-08-30#1",
@@ -226,7 +226,7 @@ export const PROTECTED_INDEX_GROWTH_LOCKS: Record<string, ProtectedIndexGrowthLo
   },
   "post-wash-drying-before-storage": {
     content_revision: "2026-08-30#1",
-    body_hash: "d4c17a293214bb741d258b00e03e03a46bb283d8013c63e7f648911086071026"
+    body_hash: "b6a8bae1e888ce6b62068bb34e6b4becb3052a09c775c1bc0102e4f44cee88f9"
   },
   "synthetic-vs-leather-handle": {
     content_revision: "2026-08-30#1",
@@ -1456,8 +1456,8 @@ const RAW_ACCEPTED_INDEX_GROWTH_PAGE_BODIES: IndexGrowthPageDefinition[] = [
         answer: "要看倒伏與水圈範圍。輕微浮灰較有機會；泡水變硬或染色只能淡化，不保證原絨向。"
       },
       {
-        question: "這頁和勃肯鞋清潔是同一件事嗎？",
-        answer: "不是。勃肯要另外看軟木鞋床；本頁只處理一般麂皮鞋面的倒伏與水痕風險。"
+        question: "麂皮鞋面變舊發亮的處理，和勃肯鞋清潔是同一件事嗎？",
+        answer: "不是。勃肯要另外看軟木鞋床；麂皮鞋面變舊的處理只涵蓋一般麂皮鞋面的倒伏與水痕風險。"
       }
     ]
   },
@@ -1619,7 +1619,7 @@ const RAW_ACCEPTED_INDEX_GROWTH_PAGE_BODIES: IndexGrowthPageDefinition[] = [
       },
       {
         question: "放冷凍庫可以除臭嗎？",
-        answer: "本頁不建議自行用極端溫度處理。皮革、膠與泡棉反應不同，先拍照說明來源較安全。"
+        answer: "不建議自行用極端溫度處理鞋子。皮革、膠與泡棉反應不同，先拍照說明來源較安全。"
       }
     ]
   },
@@ -1831,7 +1831,7 @@ const RAW_ACCEPTED_INDEX_GROWTH_PAGE_BODIES: IndexGrowthPageDefinition[] = [
       },
       {
         question: "你們有修鞋底嗎？",
-        answer: "公開服務以清潔與洗護判斷為主。開膠是否另有整理方式，要看過物件後才說明，本頁不預先承諾。"
+        answer: "公開服務以清潔與洗護判斷為主。開膠是否另有整理方式，要看過物件後才說明，私享家不預先承諾。"
       },
       {
         question: "開膠的鞋還能拍照詢問嗎？",
@@ -2594,8 +2594,8 @@ const RAW_ACCEPTED_INDEX_GROWTH_PAGE_BODIES: IndexGrowthPageDefinition[] = [
         answer: "先確認中間層乾透。沒把握就先透氣過渡，不要一次壓死。"
       },
       {
-        question: "這和收納前檢查有何不同？",
-        answer: "收納檢查是「髒的要不要先處理」；本頁是「已經洗了，乾了沒」。時間點不同。"
+        question: "洗後乾燥檢查和收納前檢查有何不同？",
+        answer: "收納前檢查是「髒的要不要先處理」；洗後乾燥檢查是「已經洗了，乾了沒」。時間點不同。"
       }
     ]
   },

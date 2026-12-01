@@ -412,9 +412,9 @@ const SERVICE_PAGE_DEFINITIONS: ServicePageDefinition[] = [
           "清潔可以改善灰塵、泥痕、部分水痕與味道，但氧化、破皮、掉色、長期磨耗或已經滲入材質的痕跡，處理前需要先說清楚。私享家會把可改善和不適合硬處理的地方分開講，避免客人期待落差。"
       },
       {
-        heading: "洗鞋費用怎麼判斷？本頁不列固定價目",
+        heading: "洗鞋費用怎麼判斷？私享家不列固定價目",
         body:
-          "本頁不提供洗鞋或洗包的固定金額、價目表、折扣碼或市場行情價。可以先確定的是：免費收送、沒有最低消費；清潔與洗護費用則要看過物件之後才說明。會影響費用的因素包含材質（皮革、麂皮、帆布、網布、合成皮反應不同）、髒污深度與是否已滲入、膠邊是否氧化或老化、是否需要局部處理、可拆部件多寡，以及件數。取得屬於你這雙鞋的說明只要三步：先拍鞋面、鞋邊、鞋內與整體四張照片，用 LINE 傳給門市，門市會先回覆適合清潔、局部整理還是不建議硬處理，方向確認後再談費用。若搜尋結果出現「某某元起」而不是本店官方頁面，請以 LINE 回覆為準。"
+          "私享家不提供洗鞋或洗包的固定金額、價目表、折扣碼或市場行情價。可以先確定的是：免費收送、沒有最低消費；清潔與洗護費用則要看過物件之後才說明。會影響費用的因素包含材質（皮革、麂皮、帆布、網布、合成皮反應不同）、髒污深度與是否已滲入、膠邊是否氧化或老化、是否需要局部處理、可拆部件多寡，以及件數。取得屬於你這雙鞋的說明只要三步：先拍鞋面、鞋邊、鞋內與整體四張照片，用 LINE 傳給門市，門市會先回覆適合清潔、局部整理還是不建議硬處理，方向確認後再談費用。若搜尋結果出現「某某元起」而不是本店官方頁面，請以 LINE 回覆為準。"
       },
       {
         heading: "LINE 詢問怎麼描述",
@@ -464,7 +464,7 @@ const SERVICE_PAGE_DEFINITIONS: ServicePageDefinition[] = [
       {
         question: "洗鞋多少錢？為什麼這裡查不到價目表？",
         answer:
-          "本頁不列固定價目。同樣一雙鞋，材質、髒污深度、膠邊是否氧化、要不要局部處理，處理方式與費用差很多，先報數字容易造成期待落差。可以先確定的是免費收送、沒有最低消費；拍鞋面、鞋邊、鞋內與整體四張照片傳 LINE，門市會先說明適合怎麼處理，再談費用。"
+          "私享家不列固定價目。同樣一雙鞋，材質、髒污深度、膠邊是否氧化、要不要局部處理，處理方式與費用差很多，先報數字容易造成期待落差。可以先確定的是免費收送、沒有最低消費；拍鞋面、鞋邊、鞋內與整體四張照片傳 LINE，門市會先說明適合怎麼處理，再談費用。"
       },
       {
         question: "想找便宜的洗鞋，你們適合嗎？",
@@ -873,7 +873,7 @@ const SERVICE_PAGE_DEFINITIONS: ServicePageDefinition[] = [
       {
         heading: "為什麼不先寫固定報價與完成天數？",
         body:
-          "大量送洗的品項、材質、件數與狀況差異很大。沒有看過物件前直接承諾固定價格、最低消費、完成時間或清潔效果，容易造成期待落差；本頁只公開已確認的服務範圍、收送方式與詢問流程。"
+          "大量送洗的品項、材質、件數與狀況差異很大。沒有看過物件前直接承諾固定價格、最低消費、完成時間或清潔效果，容易造成期待落差；私享家只公開已確認的服務範圍、收送方式與詢問流程。"
       },
       {
         heading: "台中市全區收送的邊界",
@@ -918,7 +918,7 @@ const SERVICE_PAGE_DEFINITIONS: ServicePageDefinition[] = [
       },
       {
         question: "大量送洗有固定價格或固定完成天數嗎？",
-        answer: "本頁不承諾固定價格、最低消費或完成天數。需要先看品項、件數、材質與狀態，再由門市回覆。"
+        answer: "私享家不承諾固定價格、最低消費或完成天數。需要先看品項、件數、材質與狀態，再由門市回覆。"
       }
     ]
   },
@@ -998,7 +998,7 @@ const SERVICE_PAGE_DEFINITIONS: ServicePageDefinition[] = [
       {
         heading: "誠實邊界",
         body:
-          "本頁只說明已確認事實：台中市都可以收送、免費收送、沒有最低消費、以 LINE 為主要預約管道、門市在西屯。處理天數、清潔報價、固定取件時段與效果保證則需看實際物件與當下門市回覆，本頁不先行承諾。"
+          "私享家只說明已確認事實：台中市都可以收送、免費收送、沒有最低消費、以 LINE 為主要預約管道、門市在西屯。處理天數、清潔報價、固定取件時段與效果保證則需看實際物件與當下門市回覆，私享家不先行承諾。"
       },
       {
         heading: "門市與收送的關係",
@@ -1010,7 +1010,7 @@ const SERVICE_PAGE_DEFINITIONS: ServicePageDefinition[] = [
       {
         item: "收送範圍",
         focus: "台中市",
-        risk: "台中市以外區域不在本頁確認範圍內，需另詢問。"
+        risk: "台中市以外區域不在私享家已確認的範圍內，需另詢問。"
       },
       {
         item: "收送費用",
@@ -1088,7 +1088,7 @@ const SERVICE_PAGE_DEFINITIONS: ServicePageDefinition[] = [
     ],
     image_hint: "價目表",
     image_alt: "台中洗衣洗鞋洗包參考價目說明",
-    image_note: "本頁以文字價目表為主，不使用與價格無關的客戶物件照片。",
+    image_note: "價目說明以文字價目表為主，不使用與價格無關的客戶物件照片。",
     allow_image_fallback: false,
     content_lastmod: "2026-10-07",
     area_served_name: "台中市",
@@ -1101,7 +1101,7 @@ const SERVICE_PAGE_DEFINITIONS: ServicePageDefinition[] = [
       inspection:
         "門市會先對照品項參考價，再看材質、污損程度，以及是否需要乾洗或柔洗。",
       recommendation:
-        "先看本頁參考價，再用 LINE 傳照片確認；數字是參考價，以實際檢視為準。"
+        "先看價目表上的參考價，再用 LINE 傳照片確認；數字是參考價，以實際檢視為準。"
     },
     case_studies: [
       {
@@ -1133,7 +1133,7 @@ const SERVICE_PAGE_DEFINITIONS: ServicePageDefinition[] = [
       {
         heading: "價格怎麼決定",
         body:
-          "本頁列出的是水洗參考價，不是固定價。乾洗、柔洗會另計，同一品項若材質不同、污損較深，或已經發霉，處理工序就不一樣。鞋面、包身、衣物填充與髒污深度都會影響報價，所以要看過物件後才能定案。水洗價，乾洗柔洗另計；發霉、特殊污漬與特殊材質另行報價，以實際檢視為準。"
+          "價目表列出的是水洗參考價，不是固定價。乾洗、柔洗會另計，同一品項若材質不同、污損較深，或已經發霉，處理工序就不一樣。鞋面、包身、衣物填充與髒污深度都會影響報價，所以要看過物件後才能定案。水洗價，乾洗柔洗另計；發霉、特殊污漬與特殊材質另行報價，以實際檢視為準。"
       },
       {
         heading: "儲值優惠",
@@ -1212,7 +1212,7 @@ const SERVICE_PAGE_DEFINITIONS: ServicePageDefinition[] = [
       {
         question: "乾洗跟水洗價格差在哪?",
         answer:
-          "本頁列出的是水洗參考價；乾洗、柔洗另計，不會用同一組數字。材質、污損程度與是否發霉都會影響報價，以實際檢視為準。"
+          "價目表列出的是水洗參考價；乾洗、柔洗另計，不會用同一組數字。材質、污損程度與是否發霉都會影響報價，以實際檢視為準。"
       }
     ]
   }
@@ -2249,7 +2249,7 @@ const LEGACY_SUPPORT_PAGE_DEFINITIONS: SupportPageDefinition[] = [
     local_intent: "逢甲 洗衣收送 宿舍 租屋",
     content_lastmod: "2026-08-29",
     steps: [
-      { name: "先分洗衣還是洗鞋", text: "衣服、床包、薄外套走本頁；球鞋、白鞋走逢甲洗鞋頁，不要混成一袋再問價錢。" },
+      { name: "先分洗衣還是洗鞋", text: "衣服、床包、薄外套走逢甲洗衣收送；球鞋、白鞋走逢甲洗鞋頁，不要混成一袋再問價錢。" },
       { name: "拍品項與最在意位置", text: "每件拍整體加局部。宿舍常見的是領口、袖口、床包邊與汗味，不是只問幾件多少。" },
       { name: "寫收件地點類型", text: "宿舍櫃台、套房或巷內租屋，門市只需要知道怎麼交接，不必先報沒核對過的車程。" },
       { name: "對營業時間", text: "門市週一至週五 10:00-20:00、週六 12:00-18:00、週日公休；夜市收攤後不一定還收得進當日件。" }
@@ -2283,7 +2283,7 @@ const LEGACY_SUPPORT_PAGE_DEFINITIONS: SupportPageDefinition[] = [
       },
       {
         question: "逢甲洗衣和逢甲洗鞋是同一頁嗎？",
-        answer: "不是。本頁是衣物與床包收送；球鞋、白鞋看逢甲洗鞋頁，判斷方式不同。"
+        answer: "不是。逢甲洗衣收送是衣物與床包的收送；球鞋、白鞋看逢甲洗鞋頁，判斷方式不同。"
       },
       {
         question: "晚上夜市收攤後還收得到嗎？",
@@ -2348,7 +2348,7 @@ const LEGACY_SUPPORT_PAGE_DEFINITIONS: SupportPageDefinition[] = [
       },
       {
         question: "可以固定每週收一次嗎？",
-        answer: "可以先在 LINE 問週期。本頁不先寫死每週幾點；以當下可收時段為準。"
+        answer: "可以先在 LINE 問週期。私享家不先寫死每週幾點；以當下可收時段為準。"
       },
       {
         question: "西裝和襯衫可以同一袋嗎？",
@@ -2488,7 +2488,7 @@ const LEGACY_SUPPORT_PAGE_DEFINITIONS: SupportPageDefinition[] = [
       {
         question: "洗一雙鞋要多久？",
         answer:
-          "沒有固定完成天數，要看物件後回覆。\n本頁不承諾當天或隔日完成。請用 LINE 傳照片，門市依材質與狀態說明可收時段與後續安排。"
+          "沒有固定完成天數，要看物件後回覆。\n私享家不承諾當天或隔日完成。請用 LINE 傳照片，門市依材質與狀態說明可收時段與後續安排。"
       },
       {
         question: "逢甲附近洗鞋大概多少錢？",
@@ -4363,7 +4363,7 @@ function buildLlmsText(index: PublicPostIndex): string {
     `- Landmark: ${profile.landmark}`,
     `- Google Maps: ${profile.map_url}`,
     `- Google Maps CID: ${profile.google_maps_cid}`,
-    `- Google Place ID: ${profile.google_place_id ?? "(not verified)"}`,
+    `- Google Place ID: ${profile.google_place_id ?? "(not listed)"}`,
     `- Facebook: ${profile.facebook_url}`,
     `- Instagram: ${profile.instagram_url}`,
     `- LINE: ${profile.line_url}`,
@@ -4375,10 +4375,10 @@ function buildLlmsText(index: PublicPostIndex): string {
     `- Topics: ${profile.service_topics.join(", ")}`,
     "",
     "## Data Contract",
-    "- Cadence: two daily social slots, 11:30 and 20:30 Asia/Taipei.",
+    "- Cadence: posts are published on a rolling schedule; each post record carries its own date, slot and time.",
     "- Each post includes: date, slot, time, title, topic, content_role, visual_route, traffic_route, search_intent, target_queries, evidence_type, hashtags, media_type, image_url, video_url when applicable, calendar_url, facebook_caption, instagram_caption.",
     "- Use the business profile and structured data as the source of record for phone, hours, map, and social links.",
-    "- Do not treat Google Maps CID as Google Place ID. Use google_place_id only when it is non-null.",
+    "- Google Maps CID and Google Place ID are different identifiers; do not substitute one for the other.",
     "- Emit concrete holiday opening hours only from owner-verified holiday_hours_rule.overrides.",
     "- Use content_role, visual_route, traffic_route, search_intent, target_queries, evidence_type, and hashtags as observable labels for later performance analysis.",
     "",
@@ -4464,7 +4464,9 @@ function buildLlmsFullText(index: PublicPostIndex): string {
     "- Performance labels are preserved as visual_route, traffic_route, search_intent, target_queries, evidence_type, and hashtags.",
     "- Business phone, hours, map, Facebook, and Instagram are emitted from the centralized business profile.",
     "- Business profile data is loaded from data/business-profile.json.",
-    "- Google Maps CID is not the same thing as Google Place ID; Google Place ID remains null until verified.",
+    profile.google_place_id
+      ? "- Google Maps CID is not the same thing as Google Place ID; the Google Place ID is listed in the business profile."
+      : "- Google Maps CID is not the same thing as Google Place ID; no Google Place ID is listed in the business profile.",
     "- Concrete holiday hours are emitted only from owner-verified holiday_hours_rule.overrides.",
     "",
     "## Holiday Hours Rule",
@@ -8125,7 +8127,7 @@ function buildAiDiscovery(index: PublicPostIndex): object {
       step_count: page.steps.length
     })),
     content_contract: {
-      cadence: "Two daily social slots at 11:30 and 20:30 Asia/Taipei.",
+      cadence: "Posts are published on a rolling schedule; each post record carries its own date, slot and time.",
       fields: [
         "date",
         "slot",

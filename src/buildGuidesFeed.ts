@@ -200,7 +200,7 @@ async function main(): Promise<void> {
   const target = join(overridesRoot, GUIDES_FEED_PATH);
   const xml = await buildGuidesFeed(overridesRoot);
   if (getFlag(args, "check")) {
-    const current = await readFile(target, "utf8").catch(() => "");
+    const current = (await readFile(target, "utf8").catch(() => "")).replace(/\r\n/gu, "\n");
     if (current !== xml) {
       console.error(`${target} is out of date. Run: npm run build-guides-feed`);
       process.exitCode = 1;

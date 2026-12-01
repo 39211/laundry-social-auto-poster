@@ -18,7 +18,8 @@ import {
 // and guide pages, keep it valid Atom, and pin that this code only DECLARES the WebSub hub.
 
 const OVERRIDES = join(process.cwd(), "seo-overrides");
-const FEED = readFileSync(join(OVERRIDES, GUIDES_FEED_PATH), "utf8");
+// CI checks out on Windows, where git may hand back CRLF; the feed itself is written with LF.
+const FEED = readFileSync(join(OVERRIDES, GUIDES_FEED_PATH), "utf8").replace(/\r\n/gu, "\n");
 
 function tags(xml: string, name: string): string[] {
   return [...xml.matchAll(new RegExp(`<${name}>([^<]*)</${name}>`, "gu"))].map((match) => match[1] ?? "");

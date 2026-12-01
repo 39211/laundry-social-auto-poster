@@ -164,7 +164,7 @@ describe("2026-11-10 CTR 裁定文案", () => {
     expect(meta(shoeBag, /<title>([^<]*)<\/title>/u)).toBe("台中洗鞋洗包｜運動鞋 $250、名牌包 $1500 起（參考價）・全市免費收送｜私享家洗衣店（西屯）");
     const dye = read("guides/new-shoe-dye-ruboff.html");
     expect(dye).toContain(
-      '<a href="https://sixiangjialaundry.com/guides/washing-machine-shoe-risk.html" data-editorial="1">鞋子可以丟洗衣機洗嗎</a>；這頁只講新鞋染料蹭色。'
+      '<a href="https://sixiangjialaundry.com/guides/washing-machine-shoe-risk.html" data-editorial="1">鞋子可以丟洗衣機洗嗎</a>；新鞋染料蹭色是另一種情況，和洗衣機造成的染色分開看。'
     );
     expect(read("services/ironing-pressing.html")).toContain('href="https://sixiangjialaundry.com/guides/dress-shirt-starch-risk.html"');
   });

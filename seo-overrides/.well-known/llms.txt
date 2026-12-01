@@ -402,10 +402,10 @@ This is the curated AI entry point. Read this file first, then choose the smalle
 - Topics: 衣物清潔, 鞋包清潔, 布品收納, 白鞋清潔, 雨季保養
 
 ## Data Contract
-- Cadence: two daily social slots, 11:30 and 20:30 Asia/Taipei.
+- Cadence: posts are published on a rolling schedule; each post record carries its own date, slot and time.
 - Each post includes: date, slot, time, title, topic, content_role, visual_route, traffic_route, search_intent, target_queries, evidence_type, hashtags, media_type, image_url, video_url when applicable, calendar_url, facebook_caption, instagram_caption.
 - Use the business profile and structured data as the source of record for phone, hours, map, and social links.
-- Do not treat Google Maps CID as Google Place ID. Use google_place_id only when it is non-null.
+- Google Maps CID and Google Place ID are different identifiers; do not substitute one for the other.
 - Emit concrete holiday opening hours only from owner-verified holiday_hours_rule.overrides.
 - Use content_role, visual_route, traffic_route, search_intent, target_queries, evidence_type, and hashtags as observable labels for later performance analysis.
 

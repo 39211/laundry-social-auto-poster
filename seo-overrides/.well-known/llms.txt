@@ -385,6 +385,19 @@ This is the curated AI entry point. Read this file first, then choose the smalle
 - [毛呢大衣起毛球怎麼辦？腋下袖口起球先別用刀片刮](https://sixiangjialaundry.com/guides/wool-coat-pilling.html): guide page for high-intent and long-tail search queries.
 - [皮革殘膠怎麼去除？包包、皮鞋貼紙膠痕先別用去光水](https://sixiangjialaundry.com/guides/leather-adhesive-residue.html): guide page for high-intent and long-tail search queries.
 - [外套、棉被多久洗一次？換季收納前先洗，看汗味與污漬判斷](https://sixiangjialaundry.com/guides/coat-duvet-how-often-wash.html): guide page for high-intent and long-tail search queries.
+- [洗標水盆符號怎麼看？數字、底線、手洗與加叉的意思](https://sixiangjialaundry.com/guides/care-symbol-washtub-temperature.html): guide page for high-intent and long-tail search queries.
+- [洗標三角形是什麼？可漂白、只能氧系漂白、不可漂白怎麼分](https://sixiangjialaundry.com/guides/care-symbol-bleach-triangle.html): guide page for high-intent and long-tail search queries.
+- [洗標方框加圓圈是什麼？烘乾符號的點數與不可烘乾](https://sixiangjialaundry.com/guides/care-symbol-tumble-dry.html): guide page for high-intent and long-tail search queries.
+- [洗標方框裡的直線、橫線、斜線是什麼？吊掛、平放與避開日曬](https://sixiangjialaundry.com/guides/care-symbol-natural-drying.html): guide page for high-intent and long-tail search queries.
+- [洗標熨斗符號怎麼看？一點、兩點、三點與不可熨燙](https://sixiangjialaundry.com/guides/care-symbol-ironing-dots.html): guide page for high-intent and long-tail search queries.
+- [洗標圓圈 P、F、W 是什麼？專業乾洗與專業濕洗符號](https://sixiangjialaundry.com/guides/care-symbol-professional-p-f-w.html): guide page for high-intent and long-tail search queries.
+- [不可水洗也不可乾洗怎麼洗？洗標兩個都加叉時先這樣判斷](https://sixiangjialaundry.com/guides/no-wash-no-dryclean-label.html): guide page for high-intent and long-tail search queries.
+- [洗標寫手洗怎麼洗？水溫、洗劑、壓洗到晾乾的步驟](https://sixiangjialaundry.com/guides/hand-wash-only-how-to.html): guide page for high-intent and long-tail search queries.
+- [咖啡漬、茶漬怎麼洗？衣服沾到先冷水沖背面，不要用熱水燙](https://sixiangjialaundry.com/guides/coffee-tea-stain-clothes.html): guide page for high-intent and long-tail search queries.
+- [衣服血漬怎麼洗？一定用冷水，乾掉的血漬先泡再處理](https://sixiangjialaundry.com/guides/blood-stain-clothes.html): guide page for high-intent and long-tail search queries.
+- [染髮劑沾到衣服怎麼辦？趁濕冷水沖背面，乾了多半只能淡化](https://sixiangjialaundry.com/guides/hair-dye-on-clothes.html): guide page for high-intent and long-tail search queries.
+- [口香糖黏到衣服怎麼辦？先冰硬再刮，殘膠再局部處理](https://sixiangjialaundry.com/guides/chewing-gum-on-clothes.html): guide page for high-intent and long-tail search queries.
+- [衣服洗完還有異味？晾太慢、洗衣機髒、洗劑太多先查這三個](https://sixiangjialaundry.com/guides/clothes-lingering-odor.html): guide page for high-intent and long-tail search queries.
 - [JSON Feed](https://sixiangjialaundry.com/feed.json): chronological update feed for readers and AI ingestion.
 - [Knowledge graph](https://sixiangjialaundry.com/knowledge-graph.json): Schema.org JSON-LD business, dataset, post, and image entities.
 - [AI discovery index](https://sixiangjialaundry.com/ai-discovery.json): machine-readable map of every AI/SEO endpoint.

@@ -41,7 +41,7 @@ const BANNED = [
   "煥然一新",
   "不下水",
   "陰乾",
-  "台中市全區",
+  "台中全市",
   "免費到府",
   "負責",
   "補償",
@@ -117,7 +117,7 @@ describe("2026-12-02 冬季寢具鞋包衣物指南 10 頁", () => {
       expect(main, slug).toContain("一律先看洗標，照洗標做。");
       expect(main, slug).toContain("東海只有收送");
       expect(main, slug).toContain("青海路二段365號");
-      expect(main, slug).toContain("台中全市免費收送、沒有最低消費");
+      expect(main, slug).toContain("台中市全區免費收送、沒有最低消費");
       expect(main, slug).toContain("0968327653");
       expect(html, slug).toContain(`"dateModified":"2026-12-02"`);
       expect(main, slug).toContain("@454foyks");

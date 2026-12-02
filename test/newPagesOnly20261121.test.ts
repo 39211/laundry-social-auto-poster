@@ -71,6 +71,9 @@ function htmlFiles(dir: string, acc: string[] = []): string[] {
   return acc;
 }
 
+// 2026-12-03 排名槓桿批次：這三頁刻意加了站內連結（hub「常被搜尋的問題」與相關指南），不再維持「零內連」。
+const LINKED_20261203 = new Set(["wool-duvet-drying", "suede-water-hardened", "laundry-pickup-process-turnaround"]);
+
 describe("2026-11-21 只上新頁", () => {
   it("26 頁進 sitemap、llms、answers，且不要求既有頁加入鏈", () => {
     const report = checkSitemapLinks();
@@ -199,6 +202,7 @@ describe("2026-11-21 只上新頁", () => {
       if (rel.startsWith("seo-overrides/") && newFiles.has(rel.slice("seo-overrides/".length))) continue;
       const text = readFileSync(file, "utf8");
       for (const page of PAGES) {
+        if (LINKED_20261203.has(page.slug)) continue;
         if (text.includes(`/guides/${page.slug}.html`)) leaks.push(`${rel} -> ${page.slug}`);
       }
     }

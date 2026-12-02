@@ -69,6 +69,9 @@ function guide(slug: string): string {
   return read(`seo-overrides/guides/${slug}.html`);
 }
 
+// 2026-12-03 排名槓桿批次：這兩頁刻意加了站內連結（hub「常被搜尋的問題」與相關指南），不再維持「零內連」。
+const LINKED_20261203 = new Set(["leather-bag-surface-sticky", "clothing-alteration-price"]);
+
 describe("2026-11-22 點擊加強新頁", () => {
   it("3 頁進 sitemap、llms、answers，lastmod 2026-11-22", () => {
     const report = checkSitemapLinks();
@@ -231,6 +234,7 @@ describe("2026-11-22 點擊加強新頁", () => {
       if (m && allowed.has(m[1] as string)) continue;
       const text = readFileSync(file, "utf8");
       for (const page of PAGES) {
+        if (LINKED_20261203.has(page.slug)) continue;
         if (text.includes(`/guides/${page.slug}.html`)) leaks.push(`${rel} -> ${page.slug}`);
       }
     }

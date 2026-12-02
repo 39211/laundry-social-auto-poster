@@ -74,7 +74,7 @@ function htmlFiles(dir: string, acc: string[] = []): string[] {
 describe("2026-11-21 只上新頁", () => {
   it("26 頁進 sitemap、llms、answers，且不要求既有頁加入鏈", () => {
     const report = checkSitemapLinks();
-    expect(report.locCount).toBe(379);
+    expect(report.locCount).toBe(389);
     expect(report.missing).toEqual([]);
     expect(report.missingInbound).toEqual([]);
     expect(report.duplicateLocs).toEqual([]);
@@ -165,7 +165,17 @@ describe("2026-11-21 只上新頁", () => {
       "genuine-leather-bag-wash-limit",
       "leather-jacket-wash-or-not",
       "pants-tumble-dry-shrink",
-      "wool-cotton-quilt-washing"
+      "wool-cotton-quilt-washing",
+      "raschel-blanket-washing",
+      "polyester-microfiber-duvet-washing",
+      "silk-duvet-washing",
+      "pillow-washing-by-filling",
+      "electric-blanket-washing",
+      "blanket-shedding-pilling",
+      "fluffy-slipper-cleaning",
+      "wool-coat-pilling",
+      "leather-adhesive-residue",
+      "coat-duvet-how-often-wash"
     ]) {
       newFiles.add(`guides/${slug}.html`);
     }

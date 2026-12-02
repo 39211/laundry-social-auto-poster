@@ -375,6 +375,16 @@ This is the curated AI entry point. Read this file first, then choose the smalle
 - [皮外套可以水洗嗎？怎麼洗先看洗標](https://sixiangjialaundry.com/guides/leather-jacket-wash-or-not.html): guide page for high-intent and long-tail search queries.
 - [褲子烘乾縮水怎麼辦](https://sixiangjialaundry.com/guides/pants-tumble-dry-shrink.html): guide page for high-intent and long-tail search queries.
 - [羊毛棉被可以洗嗎？和純羊毛被差在哪](https://sixiangjialaundry.com/guides/wool-cotton-quilt-washing.html): guide page for high-intent and long-tail search queries.
+- [拉舍爾毛毯怎麼洗？阿嬤毛毯可以丟洗衣機、烘乾嗎](https://sixiangjialaundry.com/guides/raschel-blanket-washing.html): guide page for high-intent and long-tail search queries.
+- [羽絲絨被可以水洗嗎？可以烘乾嗎？和羽絨被差在哪](https://sixiangjialaundry.com/guides/polyester-microfiber-duvet-washing.html): guide page for high-intent and long-tail search queries.
+- [蠶絲被可以洗嗎？可以曬太陽嗎？先分被套和被胎](https://sixiangjialaundry.com/guides/silk-duvet-washing.html): guide page for high-intent and long-tail search queries.
+- [枕頭可以洗嗎？乳膠枕、記憶枕、羽絨枕、纖維枕先分填充](https://sixiangjialaundry.com/guides/pillow-washing-by-filling.html): guide page for high-intent and long-tail search queries.
+- [電熱毯可以洗嗎？可以丟洗衣機嗎？先看說明書與控制器](https://sixiangjialaundry.com/guides/electric-blanket-washing.html): guide page for high-intent and long-tail search queries.
+- [毛毯掉毛、起毛球怎麼辦？法蘭絨、珊瑚絨毯先別高溫烘](https://sixiangjialaundry.com/guides/blanket-shedding-pilling.html): guide page for high-intent and long-tail search queries.
+- [毛毛拖鞋怎麼洗？絨毛拖鞋可以丟洗衣機嗎｜拖鞋 $200 參考價](https://sixiangjialaundry.com/guides/fluffy-slipper-cleaning.html): guide page for high-intent and long-tail search queries.
+- [毛呢大衣起毛球怎麼辦？腋下袖口起球先別用刀片刮](https://sixiangjialaundry.com/guides/wool-coat-pilling.html): guide page for high-intent and long-tail search queries.
+- [皮革殘膠怎麼去除？包包、皮鞋貼紙膠痕先別用去光水](https://sixiangjialaundry.com/guides/leather-adhesive-residue.html): guide page for high-intent and long-tail search queries.
+- [外套、棉被多久洗一次？換季收納前先洗，看汗味與污漬判斷](https://sixiangjialaundry.com/guides/coat-duvet-how-often-wash.html): guide page for high-intent and long-tail search queries.
 - [JSON Feed](https://sixiangjialaundry.com/feed.json): chronological update feed for readers and AI ingestion.
 - [Knowledge graph](https://sixiangjialaundry.com/knowledge-graph.json): Schema.org JSON-LD business, dataset, post, and image entities.
 - [AI discovery index](https://sixiangjialaundry.com/ai-discovery.json): machine-readable map of every AI/SEO endpoint.

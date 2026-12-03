@@ -71,10 +71,13 @@ function htmlFiles(dir: string, acc: string[] = []): string[] {
   return acc;
 }
 
+// 2026-12-03 排名槓桿批次：這三頁刻意加了站內連結（hub「常被搜尋的問題」與相關指南），不再維持「零內連」。
+const LINKED_20261203 = new Set(["wool-duvet-drying", "suede-water-hardened", "laundry-pickup-process-turnaround"]);
+
 describe("2026-11-21 只上新頁", () => {
   it("26 頁進 sitemap、llms、answers，且不要求既有頁加入鏈", () => {
     const report = checkSitemapLinks();
-    expect(report.locCount).toBe(369);
+    expect(report.locCount).toBe(426);
     expect(report.missing).toEqual([]);
     expect(report.missingInbound).toEqual([]);
     expect(report.duplicateLocs).toEqual([]);
@@ -155,7 +158,42 @@ describe("2026-11-21 只上新頁", () => {
       "what-is-dry-cleaning-and-price",
       "color-bleeding-and-dye-transfer-meaning",
       "taichung-curtain-laundry-price-and-pickup",
-      "fengyuan-donghai-laundry-and-shoe-pickup"
+      "fengyuan-donghai-laundry-and-shoe-pickup",
+      "valet-laundry-pricing-guide",
+      "fine-laundry-vs-regular-wash",
+      "cloth-shoe-washing-guide",
+      "wool-duvet-accidentally-washed",
+      "trench-coat-tumble-dry-limit",
+      "what-is-wool-felting",
+      "genuine-leather-bag-wash-limit",
+      "leather-jacket-wash-or-not",
+      "pants-tumble-dry-shrink",
+      "wool-cotton-quilt-washing",
+      "raschel-blanket-washing",
+      "polyester-microfiber-duvet-washing",
+      "silk-duvet-washing",
+      "pillow-washing-by-filling",
+      "electric-blanket-washing",
+      "blanket-shedding-pilling",
+      "fluffy-slipper-cleaning",
+      "wool-coat-pilling",
+      "leather-adhesive-residue",
+      "coat-duvet-how-often-wash",
+      "curry-oil-hotpot-stain-clothes",
+      "red-wine-soy-sauce-stain-clothes",
+      "makeup-foundation-lipstick-on-collar",
+      "sweat-yellow-underarm-shirt-fix",
+      "bleach-orange-stain-clothes-fix",
+      "white-canvas-shoes-yellowing-tissue-hack",
+      "washing-machine-lint-tissue-on-dark-clothes",
+      "jeans-first-wash-salt-vinegar-myth",
+      "hoodie-fleece-lining-shedding-wash",
+      "pillow-yellow-sweat-wash-or-replace",
+      "tencel-bedding-washing-pilling-guide",
+      "down-jacket-oil-stain-spot-clean",
+      "cashmere-wool-scarf-wash-shrink-guide",
+      "cat-dog-urine-on-duvet-mattress-pad",
+      "taichung-plush-doll-cleaning-comparison"
     ]) {
       newFiles.add(`guides/${slug}.html`);
     }
@@ -179,6 +217,7 @@ describe("2026-11-21 只上新頁", () => {
       if (rel.startsWith("seo-overrides/") && newFiles.has(rel.slice("seo-overrides/".length))) continue;
       const text = readFileSync(file, "utf8");
       for (const page of PAGES) {
+        if (LINKED_20261203.has(page.slug)) continue;
         if (text.includes(`/guides/${page.slug}.html`)) leaks.push(`${rel} -> ${page.slug}`);
       }
     }

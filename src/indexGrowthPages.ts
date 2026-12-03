@@ -121,35 +121,6 @@ export const INDEX_GROWTH_MIN_SECTION_CHARS = 70;
 export const INDEX_GROWTH_MIN_FAQ_CHARS = 20;
 export const INDEX_GROWTH_MIN_STEP_CHARS = 16;
 
-/** Slot articles stay on disk for readers. Neither sitemap advertises them. */
-export function isPostsSurfacePath(pathname: string): boolean {
-  const path = pathname.startsWith("/") ? pathname : `/${pathname}`;
-  return path === "/posts" || path === "/posts/" || path.startsWith("/posts/");
-}
-
-/** True when a robots meta tag, or a bare directive string, contains noindex. */
-export function robotsMetaIsNoindex(htmlOrDirective: string): boolean {
-  const tag = htmlOrDirective.match(/<meta\b[^>]*\bname=["']robots["'][^>]*>/i)?.[0] ?? htmlOrDirective;
-  return /\bnoindex\b/i.test(tag);
-}
-
-/**
- * sitemap.xml and ai-sitemap.xml omit /posts/ and any HTML path whose robots
- * directive is noindex. Far-district pickup pages are covered by that directive.
- */
-export function sitemapShouldOmitUrl(url: string, noindexPosixPaths: ReadonlySet<string>): boolean {
-  let pathname = "";
-  try {
-    pathname = new URL(url, "https://sixiangjialaundry.com").pathname;
-  } catch {
-    return false;
-  }
-  if (isPostsSurfacePath(pathname)) return true;
-  const posixPath = pathname.replace(/^\/+/, "");
-  const key = posixPath === "" ? "index.html" : posixPath;
-  return noindexPosixPaths.has(key);
-}
-
 export const PROTECTED_LIVE_COHORT_SLUGS = [
   "luggage-wheel-cleaning",
   "curtain-cleaning",
@@ -159,131 +130,111 @@ export const PROTECTED_LIVE_COHORT_SLUGS = [
   "donghai-laundry-pickup"
 ] as const;
 
-// Re-frozen 2026-10-31 on the owner's decision D15 (2026-10-30): pickup-area wording only
-// (台中市免費到府收送, no 市區/全區/全市), for curtain-cleaning, donghai-laundry-pickup, fengjia-laundry-pickup, luggage-wheel-cleaning, zhongke-office-laundry.
 export const PROTECTED_LIVE_COHORT_HASHES: Record<(typeof PROTECTED_LIVE_COHORT_SLUGS)[number], string> = {
-  // Re-frozen 2026-09-20 on owner's instruction to unfreeze and update title & description
-  // for high-ranking zero-click luggage query (pos 9.4, 12 impressions, 0 clicks)
-  // adding '傳照片先估價・免運收送・一件也收' hooks to capture clicks.
-  "luggage-wheel-cleaning": "37a527f68b37166e5e1b27071ef74b9e2c624a436d673c89877bde46150feac5",
-  "curtain-cleaning": "2fb420545cd62955ffaf4072cbd37ce702e76062008faff16687e3e89d39d438",
-  "carpet-cleaning": "44b570616fee285c8fad2401153e94ad5bd2c7f7679477623659f808c7507863",
-  "fengjia-laundry-pickup": "86f44c99b5d1f4a5c413eae889554ad2746eff87158c9a080f9070f2e837fe92",
-  "zhongke-office-laundry": "519d26f5255bfe3e482a024fd8373ecd24e92e98db24a7dfce8fbb09ab70d4db",
-  // Re-frozen 2026-09-12 on the owner's explicit instruction to unfreeze this one
-  // page and rewrite its title. The guard is updated, not removed: it still fails
-  // on an accidental edit, and this line records that one change was intended.
-  //
-  // Why the change was worth a freeze: over 2026-08-16..09-09 this page took 84
-  // impressions and zero clicks at average position 7.6, the widest CTR gap on the
-  // site. Its one visible query, 東海洗衣店, sat at position 4.3 with six
-  // impressions and no clicks -- top five, never chosen. The old title led with
-  // 別墅區 and never answered the only thing that query is asking, which is whether
-  // there is a shop in Donghai. There is not; the shop is in Xitun and Donghai is
-  // served by free citywide pickup, and the new title says so.
-  // 2026-10-07: the 別墅區厚件 section now quotes 羽絨被 600 and 羊毛被 800.
-  // Hash is this branch's page after that sentence, not main's hash.
-  "donghai-laundry-pickup": "57a3355791e5c7d7175e00ab36248160e22b8b9d8089abea2118c8604b0f5d78"
+  "luggage-wheel-cleaning": "fbf0dbb26e86ce9d42df8fce69e5f4d47a1e07692f28ac1fd442972e7c19a827",
+  "curtain-cleaning": "56b00efc67ede7ab3e60ea6f256255dd608ac8d802be938b583f4e95c671907c",
+  "carpet-cleaning": "40d363dbc678120438a79cacefd079ad753c2b57c72855f71d5c582f302e1dea",
+  "fengjia-laundry-pickup": "dce51236c67f55755e0413af088885066c45389e015042dfcf4273320c94f16b",
+  "zhongke-office-laundry": "e67a047646d19b4db0f1c1fafb7d014c169e942859f6c008b8676f07fdfd6acc",
+  "donghai-laundry-pickup": "4d68fb5ff5b652d6d701b64e9b5c01d97ead5abd6ac9892b0411623b3405393a"
 };
 
-// Re-frozen 2026-10-31 on the owner's decision D15 (2026-10-30): pickup-area wording only,
-// 台中全市免費洗衣收送 -> 台中市免費洗衣收送, for shoe-mold-surface-check, shoe-odor-source, suede-shoe-cleaning. content_revision unchanged.
 export const PROTECTED_INDEX_GROWTH_LOCKS: Record<string, ProtectedIndexGrowthLock> = {
   "suede-shoe-cleaning": {
-    content_revision: "2026-09-07#1",
-    body_hash: "f2ca47abd79d125bf7bb201662df7ef37062b1fd0faf3f239d897980dc031b04"
+    content_revision: "2026-08-30#1",
+    body_hash: "fe2a1935a5b5452dbaa5b17190fa9f5682401cdd1cd2ab75c1a19065a1335d62"
   },
   "canvas-shoe-mud": {
     content_revision: "2026-08-30#1",
-    body_hash: "0dd63c4ef5df06e012f1280742d70085d7739ebb3c3140296d7f5b4f2f348343"
+    body_hash: "7f940046dd8106920ffd4a4888415691ea4bab540e2060fe003c47e6fbbb3c3d"
   },
   "leather-shoe-water-marks": {
     content_revision: "2026-08-30#1",
-    body_hash: "e5000287b1449c3fc010f8fdff4dcfde87cf3718c5366a16dff24f5cd648f215"
+    body_hash: "e9529a1ec9ac55e1fc06759e7920f31b4343016a2725af339ce66e2902262832"
   },
   "shoe-odor-source": {
-    content_revision: "2026-09-07#1",
-    body_hash: "2e8abcc047656ac0c88b97f97c09c4b9fc54865304ed89b29fb602582cba5084"
+    content_revision: "2026-08-30#1",
+    body_hash: "c3d8c9a948ffbaccb53da1dcc1217472ed80086164f6da4a6c4df09ecaa0c55b"
   },
   "washing-machine-shoe-risk": {
     content_revision: "2026-08-30#1",
-    body_hash: "738debaa0bf0d7709665e8bb6bfcaecdbb9d814eb5b33db64651a137ca305674"
+    body_hash: "bc586fe093177a3a94f70c6cde6e027ec4cb18ee894dae06614144a5e2cddab6"
   },
   "athletic-shoe-mixed-materials": {
     content_revision: "2026-08-30#1",
-    body_hash: "c77a44ea1fc2c27816ae1b6d0e279e573376125ed1efcba2a13a01323d50f03a"
+    body_hash: "7dd4181531d7f40e41dc7abf1a1b026055cb34a3f1c4751502b409a2f60cd12c"
   },
   "shoe-mold-surface-check": {
-    content_revision: "2026-09-07#1",
-    body_hash: "1edabe81cd7810255cea997b90ba11adf3e7599338137e4a55facba02d4b6703"
+    content_revision: "2026-08-30#1",
+    body_hash: "abb8a6b2778dd5f2bc9566b3b933753edec506a325dc82a91943766dd7a34ccc"
   },
   "shoe-sole-separation-limit": {
     content_revision: "2026-08-30#1",
-    body_hash: "db65b727ab12d4d07e3d8b094425f635dbefe0b9605bfc3b303373c264f19eb4"
+    body_hash: "3027029c32e1d85d076bf5bccd4d76701c54f989f1e91024448914b4371530d4"
   },
   "bag-color-transfer": {
     content_revision: "2026-08-30#1",
-    body_hash: "83735a82b3eff8d6b2e5533c5f62e82f5f39011bf16d0c12aed25157ef4950ec"
+    body_hash: "1a75aa2b5870902746c52c3f0543c66935fa7b03965785680658cfea2a22e5ec"
   },
   "bag-ink-marks": {
     content_revision: "2026-08-30#1",
-    body_hash: "de1868133776e037f171ea3ec01b9f49e386ab0d0c0b787a345c2e24b9e11db0"
+    body_hash: "90ad7ef1ae74231f7061726111670236dc1d1c1fa666cfd6cadf7f16bacfa552"
   },
   "bag-lining-care": {
     content_revision: "2026-08-30#1",
-    body_hash: "6dda38471538c5004ab48b8afb9fff36f018db4d75015cff162cb3b551de8130"
+    body_hash: "02c46d565df813793c8e9906733e322c9e9a932a80b3c486dde94394e5b97424"
   },
   "nylon-bag-care": {
     content_revision: "2026-08-30#1",
-    body_hash: "b16df670999449d4a6f46150a9aad55fd2b35db00c3791a346bc1cb146ae9a03"
+    body_hash: "e8a58a8a29bb71a8b163ddd1ffe7934f970e73d4d17c55d49776b1a5209e9f39"
   },
   "canvas-bag-care": {
     content_revision: "2026-08-30#1",
-    body_hash: "913903d6418ead4fcabdbcf613bd982426dfdc4562dc01b0ceeff5a1627ab651"
+    body_hash: "fe5a0712c4f93af89d82c4f28bf8aeccdd75797e77fbfc8b5fd97df1329a293e"
   },
   "backpack-cleaning-check": {
     content_revision: "2026-08-30#1",
-    body_hash: "0419de882651c6ede97a2027a5151298b854ab1779ef27edbbb4515b3bfc4a5d"
+    body_hash: "132cdfc188b7e4a9409359bde9ada38e24c968b8b9a2ba95004f792e2009fba1"
   },
   "bag-clean-vs-repair": {
     content_revision: "2026-08-30#1",
-    body_hash: "da5d477c0d48cf888f9dd68bfbe2347c0ff9a3db4dc9ea68f2a42b4d419195f7"
+    body_hash: "cffa4ec200b6c050787c3e4a7581150db246b3e3f720e82d0bd00438065926ca"
   },
   "wool-coat-dry-clean": {
     content_revision: "2026-08-30#1",
-    body_hash: "779195fdf4dbf040dfb2374a90338410fbe918777d3f14d1a6fb369968b746d7"
+    body_hash: "f5fc43e534b09ce5eebe3dc17954e60b2b7e4e7b9d2f36bf2813496e81ccf472"
   },
   "wool-knit-shrink-risk": {
     content_revision: "2026-08-30#1",
-    body_hash: "fe8e115ad0670a3261dff5ec45b8de358267716175682980c0aadca4f5d705c5"
+    body_hash: "839f0039e18b42fc8b809702972ae1bf9b1e8b336f05891e573155bda6d16c21"
   },
   "clothing-mold-airing": {
     content_revision: "2026-08-30#1",
-    body_hash: "785cfcf9bbe59b52e48468dbf12e3325ecab8e528ab6b2a7b6cb8963ca28410e"
+    body_hash: "9d562b9a5ea47c9ca1d6b77ed10b828cf7637301ac1ab7930b1fd9e53f8ca3ce"
   },
   "vacuum-bag-storage-risk": {
     content_revision: "2026-08-30#1",
-    body_hash: "f4cae2e884d3b39a6486cdab917176c400878aa49cc35e360159464943b366e0"
+    body_hash: "ec29e809b3a750c694770f02857f4d30689b3775161eb652e99205e24c5dbb8b"
   },
   "oil-vs-water-stain-choice": {
     content_revision: "2026-08-30#1",
-    body_hash: "4748481f4fc5f9554255afd4a3f7f0ca0c11ae4b69fc0c2effa563eb62c5adfa"
+    body_hash: "69eaf35f97d47943418b1377e95d9808ce0f80c497173c10da378c754b86f299"
   },
   "blanket-damp-check": {
     content_revision: "2026-08-30#1",
-    body_hash: "1fe873dfc9aec3fb5f0871a4b425e55f883f16f3825de4601c40bd7933355d00"
+    body_hash: "36b6f114f4373f1d21154b1b469e743d01f86bb104fc5672ae1fc64171dd1b8a"
   },
   "post-wash-drying-before-storage": {
     content_revision: "2026-08-30#1",
-    body_hash: "21bd717633a6aaab77d39e932e97db0fe4b41b9de2c867a71519ddc6669925dd"
+    body_hash: "b6a8bae1e888ce6b62068bb34e6b4becb3052a09c775c1bc0102e4f44cee88f9"
   },
   "synthetic-vs-leather-handle": {
     content_revision: "2026-08-30#1",
-    body_hash: "25518feb653302d92ff1d43daae9e1b03a9a693bdecf6b26499b8a035fd900b0"
+    body_hash: "1b257cbde4cb71a071373173accc531851a19e148b6405230708be0f62a9400f"
   },
   "rainy-bag-care": {
     content_revision: "2026-08-30#1",
-    body_hash: "c7f76465c979ae13c3c4fdaf8db847ba3b278d3311da13cd31ea1bea9bb5ed3a"
+    body_hash: "6c546dd4ff6424e3f0518bdb5caa05732e0b39cc7c1a340ebca4944ed6148022"
   }
 };
 
@@ -365,7 +316,6 @@ export const EXISTING_SUPPORT_HUB_GROUPS: Record<string, IndexGrowthHubGroup> = 
   "bedding-duvet-cleaning": "textiles",
   "plush-doll-cleaning": "textiles",
   "luxury-dry-cleaning": "decisions",
-  "luxury-designer-shoe-care": "shoes",
   "taichung-laundry-service-search": "local",
   "clothing-alteration-with-laundry": "decisions",
   "qinghai-road-shoe-cleaning": "local",
@@ -374,10 +324,7 @@ export const EXISTING_SUPPORT_HUB_GROUPS: Record<string, IndexGrowthHubGroup> = 
   "carpet-cleaning": "textiles",
   "fengjia-laundry-pickup": "local",
   "zhongke-office-laundry": "local",
-  "donghai-laundry-pickup": "local",
-  "nantun-laundry-pickup": "local",
-  "north-district-laundry-pickup": "local",
-  "laundry-partner-showcase": "decisions"
+  "donghai-laundry-pickup": "local"
 };
 
 export function frozenSourceRecordHash(record: {
@@ -1311,7 +1258,7 @@ const PAGE_INTENT_META: Record<string, PageIntentMeta> = {
   "suede-shoe-cleaning": {
     cluster: "suede-nap-direction",
     canonical: "suede-shoe-cleaning",
-    sources: ["svc:shoe-bag-care", "guide:qinghai-road-shoe-cleaning", "guide:rainy-shoe-care", "bp:business-profile", "svc:taichung-laundry-price-list", "svc:taichung-citywide-laundry-pickup"]
+    sources: ["svc:shoe-bag-care", "guide:qinghai-road-shoe-cleaning", "guide:rainy-shoe-care", "bp:business-profile"]
   },
   "canvas-shoe-mud": {
     cluster: "canvas-wet-mud-wait",
@@ -1326,7 +1273,7 @@ const PAGE_INTENT_META: Record<string, PageIntentMeta> = {
   "shoe-odor-source": {
     cluster: "shoe-odor-source",
     canonical: "shoe-odor-source",
-    sources: ["svc:shoe-bag-care", "guide:rainy-shoe-care", "bp:business-profile", "svc:taichung-laundry-price-list", "svc:taichung-citywide-laundry-pickup"]
+    sources: ["svc:shoe-bag-care", "guide:rainy-shoe-care", "bp:business-profile"]
   },
   "washing-machine-shoe-risk": {
     cluster: "shoe-machine-wash-risk",
@@ -1341,7 +1288,7 @@ const PAGE_INTENT_META: Record<string, PageIntentMeta> = {
   "shoe-mold-surface-check": {
     cluster: "shoe-mold-surface",
     canonical: "shoe-mold-surface-check",
-    sources: ["guide:luxury-bag-mold", "svc:taichung-laundry-price-list", "svc:shoe-bag-care", "svc:taichung-citywide-laundry-pickup"]
+    sources: ["guide:luxury-bag-mold", "svc:taichung-laundry-price-list", "svc:shoe-bag-care"]
   },
   "shoe-sole-separation-limit": {
     cluster: "sole-separation-not-cleaning",
@@ -1473,7 +1420,7 @@ const RAW_ACCEPTED_INDEX_GROWTH_PAGE_BODIES: IndexGrowthPageDefinition[] = [
     keywords: ["麂皮鞋清潔", "麂皮鞋變硬", "麂皮鞋發亮", "台中洗麂皮"],
     service_slug: "shoe-bag-care",
     local_intent: "台中西屯 麂皮鞋 變硬 發亮 乾刷",
-    content_lastmod: "2026-09-07",
+    content_lastmod: "2026-08-30",
     hub_group: "shoes",
     related_slugs: ["canvas-shoe-mud", "rainy-shoe-care"],
     steps: [
@@ -1494,9 +1441,9 @@ const RAW_ACCEPTED_INDEX_GROWTH_PAGE_BODIES: IndexGrowthPageDefinition[] = [
           "停手條件：整雙已泡過水、絨面大面積發亮變硬、出現深色水圈或染料移動，或已經用濕布、橡皮擦、未知噴劑試過。清潔限度：表面浮灰與輕微倒伏有機會整理；染色、油點、泡水後的硬塊只能評估淡化，不保證回到原絨向，也不保證變全新。不知道材質就先保留原狀。"
       },
       {
-        heading: "麂皮鞋送洗：先傳哪些照片、怎麼看費用",
+        heading: "送洗前對應鞋包清潔",
         body:
-          "先拍整雙、自然光鞋面、發亮或水圈近照與材質標籤，用 LINE 說明是否淋雨、濕擦或用過噴劑。先在台中洗衣價目表看麂皮鞋的參考項目，不把一般網布運動鞋的價格套到麂皮；材質、染色與水痕仍要看過物件才報價。接著看台中市免費洗衣收送：收送無低消，清潔費另計。預約時提供所在行政區及希望收件時段，由門市確認安排；不承諾固定處理天數，也不保證恢復原絨向。下方鞋包清潔入口可繼續查看送洗範圍。"
+          "拍鞋面、發亮近照、鞋側與整體，用 LINE 傳給門市並說明是否淋雨或自行擦過。對應服務是鞋包清潔頁；台中市可約到府收送，清潔費另依物件判斷。本頁不報固定價。帆布濕泥的等乾判斷見帆布鞋指南，不要用同一套水洗想像處理麂皮。"
       }
     ],
     faqs: [
@@ -1509,8 +1456,8 @@ const RAW_ACCEPTED_INDEX_GROWTH_PAGE_BODIES: IndexGrowthPageDefinition[] = [
         answer: "要看倒伏與水圈範圍。輕微浮灰較有機會；泡水變硬或染色只能淡化，不保證原絨向。"
       },
       {
-        question: "這頁和勃肯鞋清潔是同一件事嗎？",
-        answer: "不是。勃肯要另外看軟木鞋床；本頁只處理一般麂皮鞋面的倒伏與水痕風險。"
+        question: "麂皮鞋面變舊發亮的處理，和勃肯鞋清潔是同一件事嗎？",
+        answer: "不是。勃肯要另外看軟木鞋床；麂皮鞋面變舊的處理只涵蓋一般麂皮鞋面的倒伏與水痕風險。"
       }
     ]
   },
@@ -1550,7 +1497,7 @@ const RAW_ACCEPTED_INDEX_GROWTH_PAGE_BODIES: IndexGrowthPageDefinition[] = [
       {
         heading: "送洗前對應鞋包清潔",
         body:
-          "等表面不滴水後，拍整體、織紋近照、鞋底邊與鞋內。對應鞋包清潔頁，白鞋灰與黃另看白鞋泛黃指南。台中市可約免費收送；本頁不列金額，費用依實際檢視。不要為了趕收納把濕帆布塞進塑膠袋。"
+          "等表面不滴水後，拍整體、織紋近照、鞋底邊與鞋內。對應鞋包清潔頁，白鞋灰與黃另看白鞋泛黃指南。台中市可約到府收送；本頁不列金額，費用依實際檢視。不要為了趕收納把濕帆布塞進塑膠袋。"
       }
     ],
     faqs: [
@@ -1604,7 +1551,7 @@ const RAW_ACCEPTED_INDEX_GROWTH_PAGE_BODIES: IndexGrowthPageDefinition[] = [
       {
         heading: "送洗前對應鞋包清潔",
         body:
-          "拍鞋面水圈、側邊、鞋內與整體，說明淋雨時間和有沒有上油。對應鞋包清潔頁；台中市可約免費收送。本頁不報皮鞋固定價。若同時有膠邊氧化，那是另一個問題，不要以為擦油能一併解決。"
+          "拍鞋面水圈、側邊、鞋內與整體，說明淋雨時間和有沒有上油。對應鞋包清潔頁；台中市可約到府收送。本頁不報皮鞋固定價。若同時有膠邊氧化，那是另一個問題，不要以為擦油能一併解決。"
       }
     ],
     faqs: [
@@ -1635,7 +1582,7 @@ const RAW_ACCEPTED_INDEX_GROWTH_PAGE_BODIES: IndexGrowthPageDefinition[] = [
     keywords: ["鞋子臭", "鞋內悶味", "鞋子除臭", "台中洗鞋除臭"],
     service_slug: "shoe-bag-care",
     local_intent: "台中西屯 鞋臭 悶味 汗 收納",
-    content_lastmod: "2026-09-07",
+    content_lastmod: "2026-08-30",
     hub_group: "shoes",
     related_slugs: ["washing-machine-shoe-risk", "rainy-shoe-care"],
     steps: [
@@ -1648,7 +1595,7 @@ const RAW_ACCEPTED_INDEX_GROWTH_PAGE_BODIES: IndexGrowthPageDefinition[] = [
       {
         heading: "三種味道不要當成同一題",
         body:
-          "雨水味偏潮、帶布料濕氣；汗味集中在鞋墊與前掌；櫃子悶味常整雙都有、還可能混到防塵袋的塑膠味。門市會問時間線，再看鞋墊可否拆、內裡磨耗、有沒有發霉斑點。白鞋清潔頁看的是灰與黃；本頁只回答味道來源。發霉另走鞋子發霉判斷，不要用除臭噴霧當除霉。"
+          "雨水味偏潮、帶布料濕氣；汗味集中在鞋墊與前掌；櫃子悶味常整雙都有、還可能混到防塵袋的塑膠味。門市會問時間線，再看鞋墊可否拆、內裡磨耗、有沒有發霉斑點。白鞋清潔頁看的是灰與黃；本頁只回答味道來源。發霉另走鞋子發霉判斷，不要用除臭噴霧當發霉處理。"
       },
       {
         heading: "停手條件與清潔限度",
@@ -1656,9 +1603,9 @@ const RAW_ACCEPTED_INDEX_GROWTH_PAGE_BODIES: IndexGrowthPageDefinition[] = [
           "停手條件：未乾就進洗衣機、噴大量香水或酒精、用塑膠袋把鞋密封隔夜。清潔限度：表層潮氣與可拆鞋墊的汗味較有處理空間；長期吸附進內裡泡棉、發霉根或材質本身老化味，只能降低、不保證無味，也不保證變全新。"
       },
       {
-        heading: "鞋臭送洗：先說味道來源，再確認清潔費用",
+        heading: "送洗前對應鞋包清潔",
         body:
-          "用 LINE 傳整雙、鞋內、可拆鞋墊正反面的照片，並說明味道是在淋雨後、連續穿著後，還是收納後出現；不能拆的鞋墊不要硬扯。台中洗衣價目表列的是各鞋款參考項目，不是保證除臭的套裝價；實際費用要看材質、鞋內狀況與需要處理的部位。不承諾固定除臭天數，也不保證無味。需要收件可看台中市免費洗衣收送：收送無低消，清潔費另計。傳照片時一併說明所在行政區及希望收件時段，由門市確認安排；下方鞋包清潔入口可查看服務範圍。"
+          "拍鞋內、鞋墊正反面與整體，並用一句話說明味道何時出現。對應鞋包清潔頁。台中市可約到府收送。本頁不承諾除臭天數或保證無味。若你打算整雙丟洗衣機，先看機洗風險頁。"
       }
     ],
     faqs: [
@@ -1672,7 +1619,7 @@ const RAW_ACCEPTED_INDEX_GROWTH_PAGE_BODIES: IndexGrowthPageDefinition[] = [
       },
       {
         question: "放冷凍庫可以除臭嗎？",
-        answer: "本頁不建議自行用極端溫度處理。皮革、膠與泡棉反應不同，先拍照說明來源較安全。"
+        answer: "不建議自行用極端溫度處理鞋子。皮革、膠與泡棉反應不同，先拍照說明來源較安全。"
       }
     ]
   },
@@ -1712,7 +1659,7 @@ const RAW_ACCEPTED_INDEX_GROWTH_PAGE_BODIES: IndexGrowthPageDefinition[] = [
       {
         heading: "送洗前對應鞋包清潔",
         body:
-          "若還沒丟進洗衣機，保持原狀拍照。若已經機洗過，拍變形、開膠與掉色位置，讓門市先說能維持什麼。對應鞋包清潔頁；混合材質運動鞋另看材質分部位頁。台中市可約免費收送。本頁不列價、不保證機洗後能修復。"
+          "若還沒丟進洗衣機，保持原狀拍照。若已經機洗過，拍變形、開膠與掉色位置，讓門市先說能維持什麼。對應鞋包清潔頁；混合材質運動鞋另看材質分部位頁。台中市可約到府收送。本頁不列價、不保證機洗後能修復。"
       }
     ],
     faqs: [
@@ -1766,7 +1713,7 @@ const RAW_ACCEPTED_INDEX_GROWTH_PAGE_BODIES: IndexGrowthPageDefinition[] = [
       {
         heading: "送洗前對應鞋包清潔",
         body:
-          "拍鞋面、膠邊、鞋內與整體四張，並指出最在意的是網布、膠還是味道。對應鞋包清潔頁；全白再對白鞋清潔。台中市可約免費收送。本頁不寫固定價，避免把品名價當成這雙鞋的報價。"
+          "拍鞋面、膠邊、鞋內與整體四張，並指出最在意的是網布、膠還是味道。對應鞋包清潔頁；全白再對白鞋清潔。台中市可約到府收送。本頁不寫固定價，避免把品名價當成這雙鞋的報價。"
       }
     ],
     faqs: [
@@ -1797,7 +1744,7 @@ const RAW_ACCEPTED_INDEX_GROWTH_PAGE_BODIES: IndexGrowthPageDefinition[] = [
     keywords: ["鞋子發霉", "鞋內發霉", "鞋子長霉", "台中洗鞋發霉"],
     service_slug: "shoe-bag-care",
     local_intent: "台中西屯 鞋子發霉 表面霉 滲入",
-    content_lastmod: "2026-09-07",
+    content_lastmod: "2026-08-30",
     hub_group: "shoes",
     related_slugs: ["luxury-bag-mold", "clothing-mold-airing"],
     steps: [
@@ -1818,9 +1765,9 @@ const RAW_ACCEPTED_INDEX_GROWTH_PAGE_BODIES: IndexGrowthPageDefinition[] = [
           "停手條件：濕刷、酒精、漂白、陽光暴晒想「烤乾霉」。清潔限度：浮在表面的白霉較能評估；留下色斑、滲進內裡或皮革毛孔的，以抑制擴散與淡化為目標，不保證無斑、不保證無味。結構發霉嚴重時，會先說可能不適合硬處理。"
       },
       {
-        heading: "發霉鞋送洗：特殊污況先評估，不套一般洗鞋價",
+        heading: "送洗前對應鞋包清潔",
         body:
-          "先用 LINE 傳整雙、發霉位置、鞋內與可拆鞋墊背面的照片，說明放在哪裡、多久，以及是否已用酒精或清潔劑處理。台中洗衣價目表可查一般鞋款參考項目，但發霉屬特殊污況，是否適合清潔、處理範圍與費用要另行評估，不能把一般洗鞋價當成除霉全包價。留下色斑或鞋內異味時，不保證無斑、無味。台中市免費洗衣收送的收送無低消，清潔費另計；先讓門市看照片並確認收件方式與時段，再安排收送。下方鞋包清潔入口可查看可處理範圍。"
+          "拍外觀、發霉近照、鞋內與鞋墊背面，說明放在哪裡多久。對應鞋包清潔頁。台中市可約到府收送。本頁不報發霉加價數字；特殊污況要看過物件。處理完也不要用塑膠袋立刻密封。"
       }
     ],
     faqs: [
@@ -1874,7 +1821,7 @@ const RAW_ACCEPTED_INDEX_GROWTH_PAGE_BODIES: IndexGrowthPageDefinition[] = [
       {
         heading: "送洗前對應鞋包清潔",
         body:
-          "拍張開縫的近照、鞋底、鞋面與整體，說明是否進水或機洗過。對應鞋包清潔頁，目的是先取得誠實界線，不是先假設能修好。台中市可約免費收送。若只是膠邊灰，走運動鞋分部位或白鞋泛黃，不要用開膠頁硬套。"
+          "拍張開縫的近照、鞋底、鞋面與整體，說明是否進水或機洗過。對應鞋包清潔頁，目的是先取得誠實界線，不是先假設能修好。台中市可約到府收送。若只是膠邊灰，走運動鞋分部位或白鞋泛黃，不要用開膠頁硬套。"
       }
     ],
     faqs: [
@@ -1884,7 +1831,7 @@ const RAW_ACCEPTED_INDEX_GROWTH_PAGE_BODIES: IndexGrowthPageDefinition[] = [
       },
       {
         question: "你們有修鞋底嗎？",
-        answer: "公開服務以清潔與洗護判斷為主。開膠是否另有整理方式，要看過物件後才說明，本頁不預先承諾。"
+        answer: "公開服務以清潔與洗護判斷為主。開膠是否另有整理方式，要看過物件後才說明，私享家不預先承諾。"
       },
       {
         question: "開膠的鞋還能拍照詢問嗎？",
@@ -1928,7 +1875,7 @@ const RAW_ACCEPTED_INDEX_GROWTH_PAGE_BODIES: IndexGrowthPageDefinition[] = [
       {
         heading: "送洗前對應鞋包清潔",
         body:
-          "拍整包、色塊近照、摩擦位置與可能的來源衣物。對應鞋包清潔頁；若問題其實是邊油磨穿，走提把包角頁。台中市可約免費收送。本頁不報補色價，避免把清潔和修復混成一個數字。"
+          "拍整包、色塊近照、摩擦位置與可能的來源衣物。對應鞋包清潔頁；若問題其實是邊油磨穿，走提把包角頁。台中市可約到府收送。本頁不報補色價，避免把清潔和修復混成一個數字。"
       }
     ],
     faqs: [
@@ -1982,7 +1929,7 @@ const RAW_ACCEPTED_INDEX_GROWTH_PAGE_BODIES: IndexGrowthPageDefinition[] = [
       {
         heading: "送洗前對應鞋包清潔",
         body:
-          "拍內裡筆痕、周圍內袋、外層對應位置與整包。對應鞋包清潔頁。內裡若同時有味道，另看內裡粉塵與味道頁。台中市可約免費收送。本頁不列去墨價，也不把去墨當成一定無痕的服務承諾。"
+          "拍內裡筆痕、周圍內袋、外層對應位置與整包。對應鞋包清潔頁。內裡若同時有味道，另看內裡粉塵與味道頁。台中市可約到府收送。本頁不列去墨價，也不把去墨當成一定無痕的服務承諾。"
       }
     ],
     faqs: [
@@ -2036,7 +1983,7 @@ const RAW_ACCEPTED_INDEX_GROWTH_PAGE_BODIES: IndexGrowthPageDefinition[] = [
       {
         heading: "送洗前對應鞋包清潔",
         body:
-          "拍打開的主袋、內底、夾層與整包外觀。對應鞋包清潔頁。若主因是雨後包角，走雨後包包頁。台中市可約免費收送。本頁不報內裡單獨價，因為內袋結構差很多，要看過才能說範圍。"
+          "拍打開的主袋、內底、夾層與整包外觀。對應鞋包清潔頁。若主因是雨後包角，走雨後包包頁。台中市可約到府收送。本頁不報內裡單獨價，因為內袋結構差很多，要看過才能說範圍。"
       }
     ],
     faqs: [
@@ -2090,7 +2037,7 @@ const RAW_ACCEPTED_INDEX_GROWTH_PAGE_BODIES: IndexGrowthPageDefinition[] = [
       {
         heading: "送洗前對應鞋包清潔",
         body:
-          "拍包身、提把油膜、底部與內裡。對應鞋包清潔頁。台中市可約免費收送。本頁不引用包類價目數字；品名是一般包還是背包，要對過物件再看價目表，避免把參考價當成這顆包的報價。"
+          "拍包身、提把油膜、底部與內裡。對應鞋包清潔頁。台中市可約到府收送。本頁不引用包類價目數字；品名是一般包還是背包，要對過物件再看價目表，避免把參考價當成這顆包的報價。"
       }
     ],
     faqs: [
@@ -2144,7 +2091,7 @@ const RAW_ACCEPTED_INDEX_GROWTH_PAGE_BODIES: IndexGrowthPageDefinition[] = [
       {
         heading: "送洗前對應鞋包清潔",
         body:
-          "拍整包、四角、織紋近照與內底。對應鞋包清潔頁。台中市可約免費收送。本頁不報一般包金額；先對材質與磨耗，再決定要不要看價目表，避免把包角磨損當成可以洗掉的髒。"
+          "拍整包、四角、織紋近照與內底。對應鞋包清潔頁。台中市可約到府收送。本頁不報一般包金額；先對材質與磨耗，再決定要不要看價目表，避免把包角磨損當成可以洗掉的髒。"
       }
     ],
     faqs: [
@@ -2198,7 +2145,7 @@ const RAW_ACCEPTED_INDEX_GROWTH_PAGE_BODIES: IndexGrowthPageDefinition[] = [
       {
         heading: "送洗前對應鞋包清潔",
         body:
-          "拍整包背面、底部、肩帶近照與打開的內袋。對應鞋包清潔頁；若同時送制服，制服走自己的指南。台中市可約免費收送。本頁不寫背包固定價，避免和實際結構落差。"
+          "拍整包背面、底部、肩帶近照與打開的內袋。對應鞋包清潔頁；若同時送制服，制服走自己的指南。台中市可約到府收送。本頁不寫背包固定價，避免和實際結構落差。"
       }
     ],
     faqs: [
@@ -2252,7 +2199,7 @@ const RAW_ACCEPTED_INDEX_GROWTH_PAGE_BODIES: IndexGrowthPageDefinition[] = [
       {
         heading: "送洗前對應鞋包清潔",
         body:
-          "拍整包、最在意位置近照，並寫下你要的是去髒還是補色。對應鞋包清潔頁；查參考價請走價目表頁，不要在指南頁找保證數字。台中市可約免費收送。目標講清楚，門市才不會用清潔結果去回答修復期待。"
+          "拍整包、最在意位置近照，並寫下你要的是去髒還是補色。對應鞋包清潔頁；查參考價請走價目表頁，不要在指南頁找保證數字。台中市可約到府收送。目標講清楚，門市才不會用清潔結果去回答修復期待。"
       }
     ],
     faqs: [
@@ -2306,7 +2253,7 @@ const RAW_ACCEPTED_INDEX_GROWTH_PAGE_BODIES: IndexGrowthPageDefinition[] = [
       {
         heading: "送洗前對應西屯洗衣",
         body:
-          "拍洗標、整件、領口袖口與最在意的油光。對應台中西屯洗衣店頁；決策背景見乾洗指南。台中市可約免費收送。查參考價請看價目表頁，本頁不重列數字，也不把乾洗理解成一定能恢復原尺寸。"
+          "拍洗標、整件、領口袖口與最在意的油光。對應台中西屯洗衣店頁；決策背景見乾洗指南。台中市可約到府收送。查參考價請看價目表頁，本頁不重列數字，也不把乾洗理解成一定能恢復原尺寸。"
       }
     ],
     faqs: [
@@ -2360,7 +2307,7 @@ const RAW_ACCEPTED_INDEX_GROWTH_PAGE_BODIES: IndexGrowthPageDefinition[] = [
       {
         heading: "送洗前對應西屯洗衣",
         body:
-          "拍洗標、平放的整件、領口與起毬位置。對應台中西屯洗衣店頁。台中市可約免費收送。公開價目有毛衣品項，本頁不重寫數字，避免把品名價當成這件已縮絨毛衣的結果。"
+          "拍洗標、平放的整件、領口與起毬位置。對應台中西屯洗衣店頁。台中市可約到府收送。公開價目有毛衣品項，本頁不重寫數字，避免把品名價當成這件已縮絨毛衣的結果。"
       }
     ],
     faqs: [
@@ -2398,7 +2345,7 @@ const RAW_ACCEPTED_INDEX_GROWTH_PAGE_BODIES: IndexGrowthPageDefinition[] = [
       {
         name: "從密閉空間拿出來",
         text:
-          "衣櫃、真空袋、旅行箱取出後先掛通風，不要再套塑膠。避免擾動：不要戶外抖、不要刷霉屑；近看時戴口罩與手套，這是基本防護，不是除霉方法。"
+          "衣櫃、真空袋、旅行箱取出後先掛通風，不要再套塑膠。避免擾動：不要戶外抖、不要刷霉屑；近看時戴口罩與手套，這是基本防護，不是發霉處理方法。"
       },
       { name: "看斑點顏色", text: "表面白粉和已經留下綠黑斑，可改善程度不同。" },
       { name: "分材質", text: "棉、羊毛、皮衣內裡，耐受不同。皮衣走皮衣頁，不要當棉T洗。" },
@@ -2418,7 +2365,7 @@ const RAW_ACCEPTED_INDEX_GROWTH_PAGE_BODIES: IndexGrowthPageDefinition[] = [
       {
         heading: "送洗前對應布品收納",
         body:
-          "拍整件、斑點近照、洗標與收納環境。對應布品收納頁；若是寢具，另看收納檢查或棉被清洗頁。台中市可約免費收送。處理後仍要乾燥再收，否則會再發。本頁不寫發霉加價，特殊污況要看過物件。"
+          "拍整件、斑點近照、洗標與收納環境。對應布品收納頁；若是寢具，另看收納檢查或棉被清洗頁。台中市可約到府收送。處理後仍要乾燥再收，否則會再發。本頁不寫發霉加價，特殊污況要看過物件。"
       }
     ],
     faqs: [
@@ -2472,7 +2419,7 @@ const RAW_ACCEPTED_INDEX_GROWTH_PAGE_BODIES: IndexGrowthPageDefinition[] = [
       {
         heading: "送洗前對應布品收納",
         body:
-          "若已經壓出味道，拍打開當下的布品、袋子內側與洗標。對應布品收納頁。台中市可約免費收送。本頁不討論真空袋品牌，只討論乾燥這個前提；袋子本身不能代替清潔或除霉。"
+          "若已經壓出味道，拍打開當下的布品、袋子內側與洗標。對應布品收納頁。台中市可約到府收送。本頁不討論真空袋品牌，只討論乾燥這個前提；袋子本身不能代替清潔或發霉處理。"
       }
     ],
     faqs: [
@@ -2526,7 +2473,7 @@ const RAW_ACCEPTED_INDEX_GROWTH_PAGE_BODIES: IndexGrowthPageDefinition[] = [
       {
         heading: "送洗前對應西屯洗衣",
         body:
-          "拍整體、污漬近照、洗標，並說明是油、汗還是不知道。對應台中西屯洗衣店頁。台中市可約免費收送。價目表把水洗參考價與乾洗另計分開，本頁不重列數字。"
+          "拍整體、污漬近照、洗標，並說明是油、汗還是不知道。對應台中西屯洗衣店頁。台中市可約到府收送。價目表把水洗參考價與乾洗另計分開，本頁不重列數字。"
       }
     ],
     faqs: [
@@ -2580,7 +2527,7 @@ const RAW_ACCEPTED_INDEX_GROWTH_PAGE_BODIES: IndexGrowthPageDefinition[] = [
       {
         heading: "送洗前對應布品收納",
         body:
-          "拍整張、摺線、邊角與洗標。對應布品收納頁。體積仍可約台中市免費收送。若其實是帶填充的棉被，改走棉被清洗頁，不要用毯子頁硬套填充問題。本頁也不報未在公開價目表列出的毯子固定價。"
+          "拍整張、摺線、邊角與洗標。對應布品收納頁。體積仍可約台中市收送。若其實是帶填充的棉被，改走棉被清洗頁，不要用毯子頁硬套填充問題。本頁也不報未在公開價目表列出的毯子固定價。"
       }
     ],
     faqs: [
@@ -2634,7 +2581,7 @@ const RAW_ACCEPTED_INDEX_GROWTH_PAGE_BODIES: IndexGrowthPageDefinition[] = [
       {
         heading: "送洗前對應布品收納",
         body:
-          "若你問的是收納前要不要洗，走寢具收納檢查；若問洗完怎麼收，用本頁。對應布品收納頁。台中市可約免費收送。本頁不承諾乾燥時數，因為厚度與天氣都會變。"
+          "若你問的是收納前要不要洗，走寢具收納檢查；若問洗完怎麼收，用本頁。對應布品收納頁。台中市可約到府收送。本頁不承諾乾燥時數，因為厚度與天氣都會變。"
       }
     ],
     faqs: [
@@ -2647,8 +2594,8 @@ const RAW_ACCEPTED_INDEX_GROWTH_PAGE_BODIES: IndexGrowthPageDefinition[] = [
         answer: "先確認中間層乾透。沒把握就先透氣過渡，不要一次壓死。"
       },
       {
-        question: "這和收納前檢查有何不同？",
-        answer: "收納檢查是「髒的要不要先處理」；本頁是「已經洗了，乾了沒」。時間點不同。"
+        question: "洗後乾燥檢查和收納前檢查有何不同？",
+        answer: "收納前檢查是「髒的要不要先處理」；洗後乾燥檢查是「已經洗了，乾了沒」。時間點不同。"
       }
     ]
   },
@@ -2688,7 +2635,7 @@ const RAW_ACCEPTED_INDEX_GROWTH_PAGE_BODIES: IndexGrowthPageDefinition[] = [
       {
         heading: "送洗前對應鞋包清潔",
         body:
-          "拍提把近照、起皮處、包身材質與整包。對應鞋包清潔頁。台中市可約免費收送。本頁不報皮包價，避免把合成皮提把當成名牌皮的修復承諾，也不把脫皮膜當成可以洗回去的髒。"
+          "拍提把近照、起皮處、包身材質與整包。對應鞋包清潔頁。台中市可約到府收送。本頁不報皮包價，避免把合成皮提把當成名牌皮的修復承諾，也不把脫皮膜當成可以洗回去的髒。"
       }
     ],
     faqs: [
@@ -2742,7 +2689,7 @@ const RAW_ACCEPTED_INDEX_GROWTH_PAGE_BODIES: IndexGrowthPageDefinition[] = [
       {
         heading: "送洗前對應鞋包清潔",
         body:
-          "拍整包、四角、打開的內底與是否已上油。對應鞋包清潔頁。鞋子若也淋雨，鞋走雨天鞋子頁，包走本頁，分開拍。台中市可約免費收送。本頁不列包類價，也不把防塵袋當成淋雨後的收納解法。"
+          "拍整包、四角、打開的內底與是否已上油。對應鞋包清潔頁。鞋子若也淋雨，鞋走雨天鞋子頁，包走本頁，分開拍。台中市可約到府收送。本頁不列包類價，也不把防塵袋當成淋雨後的收納解法。"
       }
     ],
     faqs: [

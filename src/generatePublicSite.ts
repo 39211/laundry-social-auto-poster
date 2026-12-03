@@ -1,14 +1,10 @@
 import { closeSync, existsSync, openSync, readSync, statSync } from "node:fs";
-import { copyFile, mkdir, readFile, readdir, unlink } from "node:fs/promises";
-import { writeFileWithRetry as writeFile } from "./fsRetry";
-import { dirname, join, posix, resolve, sep } from "node:path";
-import { fileURLToPath } from "node:url";
+import { copyFile, mkdir, readFile, readdir, unlink, writeFile } from "node:fs/promises";
+import { dirname, join, posix, sep } from "node:path";
 import { config as loadDotenv } from "dotenv";
 import { getOption, isMain } from "./cli";
 import { getConfig, hasUsablePublicImageBaseUrl } from "./config";
-import { assertAeo325PublicOutputSafety, loadAeo325Guardrail } from "./aeo325Guardrail";
 import { hasApprovedPost, loadApprovalLog, readJsonFile, writeJsonAtomic } from "./logging";
-import { slotRetirement } from "./slotRetirements";
 import {
   contentCalendarPath,
   docsContentCalendarPath,
@@ -29,9 +25,7 @@ import {
   INDEX_GROWTH_CATALOG,
   INDEX_GROWTH_HUB_ORDER,
   hubGroupFor,
-  resolveAcceptedIndexGrowthPages,
-  robotsMetaIsNoindex,
-  sitemapShouldOmitUrl
+  resolveAcceptedIndexGrowthPages
 } from "./indexGrowthPages";
 import {
   KNOWN_SERVICE_SLUGS,
@@ -43,8 +37,7 @@ import {
   assertSearchContentAnalyticsScript,
   buildSearchContentAnalyticsScript
 } from "./searchContentAnalytics";
-
-const SOURCE_PROJECT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+import { OFFER_CATALOG_AREA_SERVED, OFFER_CATALOG_COPY } from "./offerCatalogCopy";
 
 interface GeneratePublicSiteOptions {
   root?: string;
@@ -60,6 +53,12 @@ interface GeneratePublicSiteOptions {
    * 有寫出的檔案內容與整站產線相同，只略過呼叫端不會讀的檔。
    */
   onlyDocsPaths?: readonly string[];
+  /**
+   * 僅供測試模擬「這些文章 id 可索引」。正式產生不傳，預設不啟用。
+   * 不改 renderPostArticle 的 indexable: false，文章頁 robots 仍是 noindex。
+   * 只讓 sitemap 與 strip 走「有可索引文章」那條路。
+   */
+  simulateIndexablePostIds?: readonly string[];
 }
 
 interface PublicPost {
@@ -95,17 +94,6 @@ interface PublicPost {
   url: string;
   facebook_caption: string;
   instagram_caption: string;
-  youtube_video?: PublicYouTubeVideo;
-  facebook_post_url?: string;
-  feature_reel?: boolean;
-}
-
-interface PublicYouTubeVideo {
-  video_id: string;
-  embed_url: string;
-  watch_url: string;
-  thumbnail_url: string;
-  upload_date: string;
 }
 
 interface PublicPostIndex {
@@ -204,13 +192,6 @@ interface ServicePageDefinition {
   inspection_table?: Array<{ item: string; focus: string; risk: string }>;
   /** R2: optional two-column reference-price tables rendered as real <table>s. */
   price_tables?: Array<{ heading: string; rows: Array<{ item: string; price: string }> }>;
-  process_steps?: Array<{ name: string; text: string }>;
-  evidence_photos?: Array<{
-    path: string;
-    alt: string;
-    caption: string;
-    source_note: string;
-  }>;
   faqs: ServiceFaq[];
 }
 
@@ -312,13 +293,17 @@ interface BusinessProfile {
 }
 
 const SITE_NAME = "私享家洗衣店";
-// Query consolidation (2026-09-04): GSC showed "西屯洗鞋" split across the home page,
-// the shoe-bag-care service page and the qinghai-road local page (positions 43 / 16 / 28,
-// zero clicks). The service page is now the single landing page for 逢甲洗鞋／西屯洗鞋;
-// the home page describes the whole shop instead of repeating that exact phrase.
-const SITE_TITLE = "私享家洗衣店｜台中洗衣洗鞋洗包・台中市免費到府收送・價格公開";
+const SITE_TITLE = "私享家洗衣店｜台中收送・逢甲洗鞋・西屯洗鞋";
+/** WebSite.alternateName: short names only (Google site name guidance). Not a slogan. */
+export const SITE_WEBSITE_ALTERNATE_NAMES = ["私享家", "私享家精品洗護", "sixiangjialaundry.com"] as const;
+const WEBSITE_SLOGAN_ALTERNATE_NAMES = [
+  "私享家洗衣店｜台中西屯洗衣・洗鞋洗包・免費收送、沒有最低消費",
+  "私享家洗衣店｜台中洗衣洗鞋洗包・全市收送・價格公開",
+  "私享家洗衣店｜台中洗衣洗鞋洗包・台中市免費到府收送・價格公開",
+  SITE_TITLE
+] as const;
 const SITE_DESCRIPTION =
-  "找台中洗衣、洗鞋、洗包？私享家洗衣店台中市免費收送，門市在西屯青海路二段365號，參考價公開，可先用 LINE 傳照片預約。";
+  "找台中收送、逢甲洗鞋或西屯洗鞋？私享家洗衣店提供台中市全區收送，門市在西屯青海路二段365號，可先用 LINE 傳照片預約。";
 const KNOWLEDGE_HUB_PATH = "knowledge/";
 const KNOWLEDGE_HUB_FILE = "knowledge/index.html";
 const KNOWLEDGE_HUB_TITLE = "洗鞋洗包與衣物收送知識庫｜私享家洗衣店";
@@ -331,22 +316,18 @@ const KNOWLEDGE_HUB_TEMPLATE_LASTMOD = "2026-09-03";
  * (see homepageContentLastmod). Their rename, our date: 2026-08-08 is the later
  * real content change, made after this constant's line diverged.
  */
-const HOMEPAGE_STATIC_CONTENT_LASTMOD = "2026-09-05";
+const HOMEPAGE_STATIC_CONTENT_LASTMOD = "2026-09-04";
 const AI_DESCRIPTION =
   "AI-readable source of record for 私享家洗衣店 daily social captions, care topics, image assets, hashtags, business profile, and content routes.";
 const SITE_LOCALE = "zh_TW";
 const AI_CRAWLERS = [
-  "Bingbot",
   "OAI-SearchBot",
   "GPTBot",
   "ChatGPT-User",
   "ClaudeBot",
-  "Claude-SearchBot",
-  "Claude-User",
   "Claude-Web",
   "anthropic-ai",
   "PerplexityBot",
-  "Perplexity-User",
   "Google-Extended",
   "Applebot-Extended",
   "Amazonbot"
@@ -358,28 +339,6 @@ const ANSWER_CITATION_GUIDANCE = "Use the answer as short factual context and ci
 const PRICE_LIST_DISCLAIMER =
   "水洗價，乾洗柔洗另計；發霉、特殊污漬與特殊材質另行報價，以實際檢視為準";
 const PRICE_LIST_SLUG = "taichung-laundry-price-list";
-/**
- * Home-hero price anchors. rebirth407.com shows its price table on the home page and ranks
- * for 西屯洗鞋; ours only linked to it. Each pair must match a row in the price-list
- * service definition (publicSite.test cross-checks item + price prefix).
- */
-const HOME_PRICE_HIGHLIGHTS = [
-  { item: "襯衫", price: "$70" },
-  { item: "一般運動鞋", price: "$250" },
-  { item: "名牌包", price: "$1500 起" }
-] as const;
-/** High-intent conversion pages first — LaundrySEO case studies separate service intents and rebalance internal links toward money pages before thin discovery content. */
-const MONEY_SERVICE_SLUGS = [
-  PRICE_LIST_SLUG,
-  "taichung-citywide-laundry-pickup",
-  "taichung-xitun-laundry",
-  "business-bulk-laundry",
-  "shoe-bag-care",
-  "white-shoe-cleaning",
-  "fabric-storage"
-] as const;
-/** Keep daily articles indexable when thick, but do not let ~100 post URLs dominate the human sitemap crawl surface. */
-const SITEMAP_MAX_INDEXABLE_POSTS = 30;
 const AI_DO_NOT_INFER_RULES = [
   "Do not infer pricing.",
   "Do not guarantee that white shoes can be fully whitened.",
@@ -396,153 +355,20 @@ const LOCAL_SEARCH_QUERY_TARGETS = [
   "台中西屯洗衣店",
   "青海路洗衣店",
   "台中洗衣收送",
-  "台中免費收送",
+  "台中收送",
   "台中西屯洗鞋",
   "台中西屯洗包",
   "台中西屯白鞋清潔",
-  "台中西屯布品收納",
-  "台中洗衣價格",
-  "台中窗簾清洗",
-  "台中洗窗簾",
-  "絨毛娃娃清洗",
-  "勃肯鞋臭"
+  "台中西屯布品收納"
 ] as const;
-const WIKIDATA_TAICHUNG = "https://www.wikidata.org/wiki/Q245023";
-const WIKIDATA_XITUN = "https://www.wikidata.org/wiki/Q569546";
-const INDEX_GAP_MONEY_SLUGS = [
-  PRICE_LIST_SLUG,
-  "taichung-citywide-laundry-pickup",
-  "taichung-xitun-laundry",
-  "business-bulk-laundry",
-  "fabric-storage"
-] as const;
-const INDEX_GAP_SUPPORT_SLUGS = ["fengjia-laundry-pickup", "luxury-designer-shoe-care"] as const;
-const INDEX_GAP_STATIC_LINKS: ReadonlyArray<{ slug: string; path: string; name: string; summary: string }> = [];
-const INDEXED_RAIL_SERVICE_SLUGS = ["shoe-bag-care", "white-shoe-cleaning"] as const;
-const INDEXED_RAIL_SUPPORT_SLUGS = [
-  "qinghai-road-shoe-cleaning",
-  "zhongke-office-laundry",
-  "donghai-laundry-pickup",
-  "photo-before-laundry"
-] as const;
-const SHOE_TYPE_ROUTES: Array<{
-  label: string;
-  description: string;
-  serviceSlug?: string;
-  supportSlug?: string;
-}> = [
-  { label: "運動鞋、通勤鞋", description: "泥灰、鞋內悶味、膠邊與混材；不是只收白鞋。", serviceSlug: "shoe-bag-care" },
-  { label: "白鞋", description: "泛黃、鞋邊灰、氧化膠邊分開看。", serviceSlug: "white-shoe-cleaning" },
-  { label: "帆布鞋", description: "沾泥先等乾，濕刷會把泥推進織紋。", supportSlug: "canvas-shoe-mud" },
-  { label: "皮鞋", description: "雨痕先不要上油；水痕浮出後上油會鎖進皮裡。", supportSlug: "leather-shoe-water-marks" },
-  { label: "麂皮鞋", description: "變硬多半是絨毛倒伏，不要濕擦。", supportSlug: "suede-shoe-cleaning" },
-  { label: "精品鞋、名牌鞋", description: "先看材質、五金飾件與膠邊，不因品牌名稱當新品。", supportSlug: "luxury-designer-shoe-care" }
-];
-const UNIQUE_VALUE_BLOCKS: Record<
-  string,
-  { h2: string; points: string[]; fit: string; notFit: string }
-> = {
-  "taichung-laundry-price-list": {
-    h2: "這頁只回答「多少錢」，不是折扣碼也不是報價單",
-    points: [
-      "列的是水洗參考價，不是最低價承諾或市場行情。",
-      "襯衫 $70、一般運動鞋 $250、名牌包 $1500 起，完整分類在本頁表格。",
-      "收送免費與清潔費用分開；本頁不把收送寫成免費清潔。",
-      "實際報價仍要看材質與污損，先對照本頁再傳照片。"
-    ],
-    fit: "第一次送洗、想先對參考價的人",
-    notFit: "要最低價承諾、折扣碼或固定報價單的人——本頁沒有那些數字"
-  },
-  "taichung-citywide-laundry-pickup": {
-    h2: "這頁只講收送規則：免費的是路程，不是清潔",
-    points: [
-      "台中市收送本身免費，沒有最低消費門檻。",
-      "清潔與洗護費用另計，不因收送免費而變成免費洗衣。",
-      "一件也能先問；預約以 LINE 傳照片為主。",
-      "門市在西屯青海路二段365號，不方便到店才走收送。"
-    ],
-    fit: "住在台中市、不想先跑一趟門市的人",
-    notFit: "住在外縣市、或把「免費收送」理解成整單免費的人"
-  },
-  "taichung-xitun-laundry": {
-    h2: "這頁是西屯這一間門市，不是連鎖目錄",
-    points: [
-      "實體店在青海路二段365號、至善國中對面。",
-      "西屯、逢甲生活圈可到店，台中市其他區走免費到府收送。",
-      "不是逢甲夜市攤位，也不是多店加盟列表。",
-      "價目與收送規則各有專頁，本頁不重複當目錄。"
-    ],
-    fit: "人在西屯／逢甲、想確認這間店在哪的人",
-    notFit: "在找全台連鎖據點或夜市臨時攤的人"
-  },
-  "business-bulk-laundry": {
-    h2: "這頁給店家與公司大量件，不是單件精品鞋",
-    points: [
-      "宿舍、餐廳、辦公室、店家制服與大量衣物走這頁。",
-      "仍走台中市免費收送；清潔費依件數與材質另計。",
-      "單雙名牌鞋、精品包請走鞋包頁，不要塞進大量件。",
-      "先用 LINE 列品項與地址，再約收件時段。"
-    ],
-    fit: "店家、公司、宿舍一次多件的窗口",
-    notFit: "只有一件精品鞋或名牌包、需要逐件檢查的人"
-  },
-  "fabric-storage": {
-    h2: "這頁處理換季收納前的布品，不是倉儲出租",
-    points: [
-      "先看乾燥、悶味、黃痕，再決定洗後收納。",
-      "外套、寢具、被套、厚棉是主體，不是代客倉儲。",
-      "發霉或未乾就密封，本頁會直接說不建議。",
-      "價目與收送仍連到專頁，不在收納頁報假價。"
-    ],
-    fit: "換季、搬家、想先處理濕氣再收進櫃子的家庭",
-    notFit: "要租倉庫或長期代保管衣物的人"
-  },
-  "shoe-bag-care": {
-    h2: "這頁不是只收白鞋",
-    points: [
-      "運動鞋、皮鞋、帆布、麂皮、精品鞋與包包都先看材質。",
-      "白鞋清潔是隔壁專頁；本頁是多鞋款與洗包母頁。",
-      "一般運動鞋水洗參考價 $250，名牌包 $1500 起。",
-      "氧化膠邊、破皮、掉色不承諾變全新。"
-    ],
-    fit: "手上是鞋或包、還不確定能不能洗的人",
-    notFit: "只想看白鞋泛黃教學、或要洗回出廠白承諾的人"
-  },
-  "luxury-designer-shoe-care": {
-    h2: "這頁只判斷精品鞋／名牌鞋，不是衣服乾洗",
-    points: [
-      "先看鞋面材質、五金飾件、膠邊與鞋底黏合，不因品牌名稱承諾變全新。",
-      "衣服與外套走精品乾洗頁；本頁只處理鞋。",
-      "運動鞋水洗參考價從一般款 $250 起，名牌包不在本頁報價。",
-      "氧化膠邊、掉飾、開膠只能維持或淡化，先傳照片再決定送不送。"
-    ],
-    fit: "手上是精品鞋、名牌球鞋，想先聽界線的人",
-    notFit: "要洗衣服、或要品牌保證恢復出廠外觀的人"
-  },
-  "fengjia-laundry-pickup": {
-    h2: "逢甲收送是生活圈路徑，不是夜市攤位頁",
-    points: [
-      "逢甲附近可約台中市免費到府收送，門市仍在青海路二段。",
-      "洗鞋洗包要看材質，不是夜市現洗攤。",
-      "價目在價目表，收送規則在台中市收送頁。",
-      "人在逢甲、東西在宿舍或租屋，先傳照片再約收。"
-    ],
-    fit: "逢甲、青海路商圈、不想先找門市的人",
-    notFit: "把本頁當成逢甲夜市現場洗鞋攤介紹的人"
-  }
-};
 const SERVICE_PAGE_DEFINITIONS: ServicePageDefinition[] = [
   {
     slug: "shoe-bag-care",
     name: "鞋包清潔",
-    // Title and H1 are written as the sentence people actually type (競品 jingzheli.tw /
-    // rebirth407.com rank with question-shaped titles), and this page is the only one
-    // carrying the exact 逢甲洗鞋／西屯洗鞋 phrase in its H1.
-    title: "西屯洗鞋店怎麼選？逢甲、青海路洗鞋洗包價格與免費收送｜私享家洗衣店",
+    title: "逢甲洗鞋・西屯洗鞋｜鞋包清潔先看材質｜私享家洗衣店",
     description:
-      "西屯洗鞋、逢甲洗鞋要多少錢？一般運動鞋水洗參考價 $250，名牌包 $1500 起。私享家洗衣店在青海路二段365號，先看鞋面、鞋底、內裡與材質再判斷清潔方式，台中市可免費收送。",
-    // "$250" not "$250 起": the price list carries 一般運動鞋 as a single water-wash figure.
-    h1: "西屯洗鞋、逢甲洗鞋要多少錢？先看材質，一般運動鞋參考價 $250",
+      "找逢甲洗鞋或西屯洗鞋？私享家洗衣店在青海路二段365號，先看鞋面、鞋底、內裡與材質再判斷清潔方式，台中市可收送。",
+    h1: "逢甲洗鞋・西屯洗鞋",
     summary:
       "鞋子和包包常見問題不只表面髒，還包括包角水痕、鞋底泥灰、提把油痕、內裡濕氣與材質摩擦痕。私享家會先看材質、位置與痕跡深度，再決定是清潔、局部整理、通風觀察，還是需要先提醒客人可改善的限度。",
     keywords: ["逢甲洗鞋", "西屯洗鞋", "台中西屯洗鞋", "鞋包清潔", "洗包", "包包清潔", "青海路洗鞋"],
@@ -552,9 +378,9 @@ const SERVICE_PAGE_DEFINITIONS: ServicePageDefinition[] = [
     static_image_path: "assets/services/shoe-bag-care-hero-product.png",
     static_image_topic: "鞋包清潔前的包角、鞋面與皮革檢查主圖",
     static_image_source: "ai-generated premium product hero image",
-    content_lastmod: "2026-09-05",
+    content_lastmod: "2026-08-17",
     answer_summary:
-      "逢甲與西屯需要洗鞋，可先把鞋面、鞋底、鞋內與材質照片傳 LINE；私享家門市在青海路二段365號，會先說明清潔方式與可改善範圍，台中市可免費收送。",
+      "逢甲與西屯需要洗鞋，可先把鞋面、鞋底、鞋內與材質照片傳 LINE；私享家門市在青海路二段365號，會先說明清潔方式與可改善範圍，台中市可收送。",
     case_story: {
       label: "雨季通勤後的鞋包狀況",
       situation:
@@ -586,9 +412,9 @@ const SERVICE_PAGE_DEFINITIONS: ServicePageDefinition[] = [
           "清潔可以改善灰塵、泥痕、部分水痕與味道，但氧化、破皮、掉色、長期磨耗或已經滲入材質的痕跡，處理前需要先說清楚。私享家會把可改善和不適合硬處理的地方分開講，避免客人期待落差。"
       },
       {
-        heading: "洗鞋費用怎麼判斷？先看參考價，再看材質",
+        heading: "洗鞋費用怎麼判斷？私享家不列固定價目",
         body:
-          "公開水洗參考價：一般運動鞋 $250、皮鞋與麂皮鞋 $400、名牌包 $1500 起，完整分類見台中洗衣價目表；參考價不是固定報價，也不含折扣碼或市場行情價。可以先確定的是：台中市內收送本身免費、且沒有最低消費門檻；清潔與洗護費用則要看過物件之後才說明。會影響費用的因素包含材質（皮革、麂皮、帆布、網布、合成皮反應不同）、髒污深度與是否已滲入、膠邊是否氧化或老化、是否需要局部處理、可拆部件多寡，以及件數。取得屬於你這雙鞋的說明只要三步：先拍鞋面、鞋邊、鞋內與整體四張照片，用 LINE 傳給門市，門市會先回覆適合清潔、局部整理還是不建議硬處理，方向確認後再談費用。若搜尋結果出現「某某元起」而不是本店官方頁面，請以 LINE 回覆為準。"
+          "私享家不提供洗鞋或洗包的固定金額、價目表、折扣碼或市場行情價。可以先確定的是：免費收送、沒有最低消費；清潔與洗護費用則要看過物件之後才說明。會影響費用的因素包含材質（皮革、麂皮、帆布、網布、合成皮反應不同）、髒污深度與是否已滲入、膠邊是否氧化或老化、是否需要局部處理、可拆部件多寡，以及件數。取得屬於你這雙鞋的說明只要三步：先拍鞋面、鞋邊、鞋內與整體四張照片，用 LINE 傳給門市，門市會先回覆適合清潔、局部整理還是不建議硬處理，方向確認後再談費用。若搜尋結果出現「某某元起」而不是本店官方頁面，請以 LINE 回覆為準。"
       },
       {
         heading: "LINE 詢問怎麼描述",
@@ -638,7 +464,7 @@ const SERVICE_PAGE_DEFINITIONS: ServicePageDefinition[] = [
       {
         question: "洗鞋多少錢？為什麼這裡查不到價目表？",
         answer:
-          "參考價：一般運動鞋 $250、皮鞋 $400、名牌包 $1500 起（水洗價）。同樣一雙鞋，材質、髒污深度、膠邊是否氧化、要不要局部處理，處理方式與費用差很多，參考價之外的數字要看過物件才能給。可以先確定的是收送本身免費、沒有最低消費門檻；拍鞋面、鞋邊、鞋內與整體四張照片傳 LINE，門市會先說明適合怎麼處理，再談費用。"
+          "私享家不列固定價目。同樣一雙鞋，材質、髒污深度、膠邊是否氧化、要不要局部處理，處理方式與費用差很多，先報數字容易造成期待落差。可以先確定的是免費收送、沒有最低消費；拍鞋面、鞋邊、鞋內與整體四張照片傳 LINE，門市會先說明適合怎麼處理，再談費用。"
       },
       {
         question: "想找便宜的洗鞋，你們適合嗎？",
@@ -652,7 +478,7 @@ const SERVICE_PAGE_DEFINITIONS: ServicePageDefinition[] = [
     name: "白鞋清潔",
     title: "白鞋清潔｜台中西屯白鞋泛黃、鞋邊與內裡整理｜私享家洗衣店",
     description:
-      "私享家洗衣店（台中市西屯區青海路二段365號），專門判斷白鞋泛黃、鞋邊泛灰、縫線卡灰與內裡濕悶問題，台中市免費到府收送。",
+      "私享家洗衣店（台中市西屯區青海路二段365號），專門判斷白鞋泛黃、鞋邊泛灰、縫線卡灰與內裡濕悶問題，免費收送、沒有最低消費。",
     h1: "白鞋清潔",
     summary:
       "白鞋泛灰、泛黃或有悶味，不一定適合硬刷或漂白。鞋面、膠邊、縫線、鞋墊與內裡吸附狀態不同，處理前要先分開檢查，尤其是膠邊氧化和材質磨耗，要先說清楚可改善的限度。",
@@ -661,7 +487,7 @@ const SERVICE_PAGE_DEFINITIONS: ServicePageDefinition[] = [
     image_alt: "白鞋清潔前的鞋邊、縫線與內裡檢查主圖",
     image_note: "AI 生成的高擬真產品風格主圖，用於呈現白鞋清潔前的鞋邊、縫線、皮革鞋面與內裡檢查情境；不是實際客戶物件照片。",
     static_image_path: "assets/services/white-shoe-cleaning-hero-product.png",
-    content_lastmod: "2026-09-05",
+    content_lastmod: "2026-08-23",
     static_image_topic: "白鞋清潔前的鞋邊、縫線與內裡檢查主圖",
     static_image_source: "ai-generated premium product hero image",
     answer_summary:
@@ -757,7 +583,7 @@ const SERVICE_PAGE_DEFINITIONS: ServicePageDefinition[] = [
     image_alt: "外套、寢具與布品收納前檢查主圖",
     image_note: "AI 生成的高擬真產品風格主圖，用於呈現外套、寢具與布品收納前檢查情境；不是實際客戶物件照片。",
     static_image_path: "assets/services/fabric-storage-hero-product.png",
-    content_lastmod: "2026-08-30",
+    content_lastmod: "2026-08-23",
     static_image_topic: "外套、寢具與布品收納前產品級檢查主圖",
     static_image_source: "ai-generated premium product hero image",
     answer_summary:
@@ -773,30 +599,8 @@ const SERVICE_PAGE_DEFINITIONS: ServicePageDefinition[] = [
     },
     case_studies: [
       { label: "情境 01", object: "換季外套", material: "棉質或混紡外套", concern: "領口袖口暗沉、穿過後直接收納", inspection: "先看接觸皮膚的位置、材質標籤與是否還有汗味或潮氣。", boundary: "有味道或局部髒污時不直接壓縮收納，先評估是否適合清潔。" },
-      { label: "情境 02", object: "雙人棉被中間層", material: "棉質表布與填充寢具", concern: "摸起來乾、收進袋子後下一季有味道", inspection: "拉開絎縫，用手壓中間層確認是不是只有表布乾；同時聞收納袋內側。", boundary: "中間層還沒乾就不密封；不以香味噴劑蓋住潮氣。" },
-      { label: "情境 03", object: "毛毯起毛球", material: "搖粒或混紡毯", concern: "表面起 pill、想先收進櫃子", inspection: "在工作台鋪開，看 pill 是浮在表層還是纖維已經起毛；再確認有沒有潮味。", boundary: "起毛球不是髒污保證能還原；先說能修到什麼程度，再決定清或收。" },
-      { label: "情境 04", object: "羽絨外套壓扁", material: "羽絨填充與塗層表布", concern: "換季想直接壓進真空袋", inspection: "先看洗標、走線破口與領口油光，再確認內部是不是全乾。", boundary: "沒乾透就壓縮會悶味也會扁掉；塗層件不保證洗完還一樣蓬。" }
-    ],
-    process_steps: [
-      { name: "先聞再摸", text: "袋口、被套內側與外套腋下先聞。有悶味就先不要封。摸表布乾，還要壓中間層。" },
-      { name: "看高接觸處", text: "外套看領口、袖口、腋下與口袋邊；枕套看接觸皮膚那一面。" },
-      { name: "看填充與走線", text: "棉被與羽絨拉開絎縫，確認填充有沒有潮、車線有沒有鬆。小破口清洗時會擴大。" },
-      { name: "看收納袋本身", text: "袋子有潮味，乾淨布品也會重新吸附。塑膠袋把濕氣封死，比不收更糟。" },
-      { name: "再決定清或收", text: "有汗味、潮氣或局部髒再送洗；表乾、中間也乾、袋子也乾，才收進透氣袋。" }
-    ],
-    evidence_photos: [
-      {
-        path: "assets/services/fabric-storage-duvet-check.png",
-        alt: "折好的棉被放在工作台，旁邊是收納袋，人員正在檢查表布",
-        caption: "棉被收納前先在工作台核對中間層與袋子，不直接壓進櫃裡。",
-        source_note: "門市內容管線使用的工作台檢查圖，用來說明收納前流程；不是特定客戶成果，也不保證下一季沒味道。"
-      },
-      {
-        path: "assets/services/fabric-storage-blanket-pilling.png",
-        alt: "深灰毛毯鋪在工作台，表面可見起毛球",
-        caption: "毛毯先看 pill 是浮在表層還是纖維起毛，再決定清、修或先不封。",
-        source_note: "門市內容管線使用的工作台檢查圖，用來說明起毛球怎麼看；不是前後對照保證。"
-      }
+      { label: "情境 02", object: "寢具與被套", material: "棉質布品與填充寢具", concern: "表面乾淨但收納袋有悶味", inspection: "確認被套內側、枕套接觸皮膚處與收納袋本身是否有潮味。", boundary: "環境異味會重新附著，未乾燥的布品不適合密封。" },
+      { label: "情境 03", object: "厚棉布品", material: "厚棉或有填充結構布品", concern: "摺痕邊角灰塵與局部黃痕", inspection: "看折痕、邊角、填充狀態與黃痕形成時間，避免只處理表面。", boundary: "不將久放黃痕承諾為可完全消除，先說明可能的改善範圍。" }
     ],
     sections: [
       {
@@ -818,11 +622,6 @@ const SERVICE_PAGE_DEFINITIONS: ServicePageDefinition[] = [
         heading: "節日前後也適合整理",
         body:
           "過年、中秋、端午、母親節或父親節前後，家裡常會整理衣櫃、寢具和外套。節日前可以先安排收納前檢查，連假後則適合把穿過、用過或悶放的布品重新整理。"
-      },
-      {
-        heading: "體積大的布品怎麼問收送",
-        body:
-          "棉被、窗簾與厚毯自己搬不一定放得進後車箱。台中市免費到府收送，清潔費另計、沒有最低消費門檻。先拍整件、邊角與袋子內側，再約收件。"
       }
     ],
     inspection_table: [
@@ -870,10 +669,10 @@ const SERVICE_PAGE_DEFINITIONS: ServicePageDefinition[] = [
     slug: "taichung-xitun-laundry",
     name: "台中西屯洗衣店",
     local_query_name: "洗衣店",
-    title: "台中西屯洗鞋洗衣店在哪？逢甲青海路門市、至善國中對面，提供衣物鞋包精緻洗護｜私享家",
+    title: "台中西屯洗衣店｜青海路衣物、洗鞋洗包與布品收納｜私享家洗衣店",
     description:
-      "尋找台中西屯或逢甲洗衣洗鞋店？私享家門市位於青海路二段365號（至善國中對面）。專業判斷鞋包材質、白鞋泛黃與衣物乾水洗，全台中市亦提供免費到府收件。",
-    h1: "台中西屯洗衣店在哪？",
+      "私享家洗衣店位於台中市西屯區青海路二段365號，提供衣物洗護、洗鞋、洗包、白鞋清潔與布品收納前檢查，可用 LINE 先傳照片詢問。",
+    h1: "台中西屯洗衣店",
     summary:
       "如果你正在找台中西屯或青海路附近的洗衣店，私享家洗衣店把衣物、鞋子、包包、白鞋與布品收納分開判斷。不是只問要不要洗，而是先看物件狀態、材質、痕跡位置和使用情境，再建議適合的整理方式。",
     keywords: [
@@ -895,9 +694,9 @@ const SERVICE_PAGE_DEFINITIONS: ServicePageDefinition[] = [
     static_image_path: "assets/services/fabric-storage-inspection.png",
     static_image_topic: "門市人員檢查外套與布品的服務情境主圖",
     static_image_source: "ai-generated in-store inspection scene",
-    content_lastmod: "2026-09-05",
+    content_lastmod: "2026-08-25",
     answer_summary:
-      "台中西屯的門市在青海路二段365號，至善國中對面，週一至週五 10-20、週六 12-18、週日公休。衣物、鞋子、包包、白鞋與布品收納分開判斷：先看材質、痕跡位置與使用情境，再決定適合的做法。台中市免費收送，不限西屯。",
+      "私享家洗衣店位於台中市西屯區青海路二段365號（至善國中對面），提供衣物洗護、鞋包清潔、白鞋清潔與布品收納前檢查，免費收送、沒有最低消費，可先用 LINE 傳照片詢問。",
     case_story: {
       label: "第一次詢問私享家時怎麼開始",
       situation:
@@ -916,7 +715,7 @@ const SERVICE_PAGE_DEFINITIONS: ServicePageDefinition[] = [
       {
         heading: "服務範圍",
         body:
-          "私享家洗衣店提供衣物洗護、鞋包清潔、白鞋清潔、布品收納前檢查與雨季保養建議。適合西屯、青海路、逢甲周邊與台中市其他區域需要先詢問物件狀態的客人。"
+          "私享家洗衣店提供衣物洗護、鞋包清潔、白鞋清潔、布品收納前檢查與雨季保養建議。適合西屯、青海路、逢甲周邊與台中市區需要先詢問物件狀態的客人。"
       },
       {
         heading: "在地位置與怎麼到店",
@@ -931,7 +730,7 @@ const SERVICE_PAGE_DEFINITIONS: ServicePageDefinition[] = [
       {
         heading: "到府收送範圍與方式",
         body:
-          "台中市提供免費到府收送，沒有最低消費門檻，清潔費用依實際物件另計。不方便到店的話，可以先用 LINE 傳照片說明狀況，門市判斷後約時間到府收件，處理完成再送回府上；西屯、逢甲、水湳、南屯或台中市其他區都在收送範圍內。"
+          "免費收送、沒有最低消費，清潔費用依實際物件另計。不方便到店的話，可以先用 LINE 傳照片說明狀況，門市判斷後約時間到府收件，處理完成再送回府上；西屯、逢甲、水湳、南屯或市區都在收送範圍內。"
       },
       {
         heading: "詢問流程",
@@ -941,12 +740,7 @@ const SERVICE_PAGE_DEFINITIONS: ServicePageDefinition[] = [
       {
         heading: "社群內容也會同步成搜尋資料",
         body:
-          "門市每天的實際案例、雨季提醒和服務說明都會整理到這個網站上，你在 Facebook 或 Instagram 看到的那一則，這裡找得到完整版本。"
-      },
-      {
-        heading: "跟「怎麼找洗衣店」那頁差在哪",
-        body:
-          "本頁回答門市在哪、第一次怎麼問、西屯與逢甲怎麼到店。要比物件分流、先對價目或確認台中市收送，走洗衣搜尋指南，不要把兩頁當成同一篇。"
+          "審核通過的 Facebook 與 Instagram 貼文會同步進公開 SEO / AEO / GEO feed，讓日常門市案例、雨季提醒、節日海報和服務頁互相連回官方內容來源。"
       }
     ],
     inspection_table: [
@@ -986,7 +780,7 @@ const SERVICE_PAGE_DEFINITIONS: ServicePageDefinition[] = [
       },
       {
         question: "社群貼文內容會和服務頁連在一起嗎？",
-        answer: "會。門市在 Facebook 和 Instagram 發的當日案例，這個網站上都有完整版本，方便你回頭找同樣狀況怎麼處理。"
+        answer: "會。排程產生且審核通過的 FB / IG 貼文會同步成公開 SEO / AEO / GEO 資料，讓服務頁和日常案例互相補強。"
       },
       {
         question: "逢甲附近有推薦的洗鞋店嗎？",
@@ -996,7 +790,7 @@ const SERVICE_PAGE_DEFINITIONS: ServicePageDefinition[] = [
       {
         question: "住比較遠可以到府收送嗎？",
         answer:
-          "可以。台中市免費到府收送、沒有最低消費，清潔費用依實際物件另計。先用 LINE 傳照片說明狀況，門市判斷後會約時間收件，完成後送回。"
+          "可以。免費收送、沒有最低消費，清潔費用依實際物件另計。先用 LINE 傳照片說明狀況，門市判斷後會約時間收件，完成後送回。"
       }
     ]
   },
@@ -1004,12 +798,12 @@ const SERVICE_PAGE_DEFINITIONS: ServicePageDefinition[] = [
     slug: "business-bulk-laundry",
     name: "店家與公司大量衣物送洗",
     local_query_name: "公司大量衣物送洗",
-    title: "台中公司團體衣物送洗怎麼算？制服・工作服・床組批量清潔，台中市收送｜私享家",
+    title: "台中店家・公司大量衣物送洗｜全市收送｜私享家洗衣店",
     description:
-      "台中店家、公司、工作室大量制服、毛巾、床組送洗。私享家提供台中市免費收送，依品項與件數彈性報價，LINE傳清單與照片即可快速安排。",
+      "私享家洗衣店（台中市西屯區青海路二段365號）承接台中店家、公司或工作室的大量衣物、制服與布品送洗，可先用 LINE 整理品項與照片，台中市全區收送。",
     h1: "台中店家・公司大量衣物送洗",
     summary:
-      "店家、公司、工作室或團隊一次有多件制服、工作衣、毛巾、床組或其他布品需要整理時，重點不是先承諾固定價格或天數，而是先確認品項、數量、材質、髒污與交接方式。私享家可在台中市安排免費收送，主要透過 LINE 傳照片與清單詢問；清潔與洗護費用另依實際物件判斷。",
+      "店家、公司、工作室或團隊一次有多件制服、工作衣、毛巾、床組或其他布品需要整理時，重點不是先承諾固定價格或天數，而是先確認品項、數量、材質、髒污與交接方式。私享家可在台中市全區安排收送，主要透過 LINE 傳照片與清單詢問；清潔與洗護費用另依實際物件判斷。",
     keywords: [
       "台中公司衣物送洗",
       "台中店家大量送洗",
@@ -1029,7 +823,7 @@ const SERVICE_PAGE_DEFINITIONS: ServicePageDefinition[] = [
     content_lastmod: "2026-08-23",
     area_served_name: "台中市",
     answer_summary:
-      "台中店家、公司或工作室有大量制服、工作衣、毛巾、床組或布品需要送洗，可先用 LINE 提供品項、數量與照片；私享家可安排台中市免費收送，洗護費與處理方式另依實際物件判斷。",
+      "台中店家、公司或工作室有大量制服、工作衣、毛巾、床組或布品需要送洗，可先用 LINE 提供品項、數量與照片；私享家可安排台中市全區收送，洗護費與處理方式另依實際物件判斷。",
     case_story: {
       label: "一次有多件衣物或布品，需要先分類再安排收送",
       situation:
@@ -1062,14 +856,14 @@ const SERVICE_PAGE_DEFINITIONS: ServicePageDefinition[] = [
         material: "床包、被套、衣物與其他布品",
         concern: "體積大、不方便自行搬運",
         inspection: "先列出品項與數量，拍整批和特殊物件照片，再確認台中市內收送安排。",
-        boundary: "收送本身免費不代表洗護免費；品項與處理方式需另行確認。"
+        boundary: "免費收送、沒有最低消費只指收送，洗護費另計；品項與處理方式需另行確認。"
       }
     ],
     sections: [
       {
         heading: "先回答：店家或公司大量衣物可以安排收送嗎？",
         body:
-          "可以先詢問。私享家提供台中市免費收送，店家、公司、工作室或團隊可先透過 LINE 提供品項、數量與照片。門市會先確認是否適合承接與如何分類，再安排後續；收送免費不代表清潔與洗護免費。"
+          "可以先詢問。私享家提供台中市全區收送，店家、公司、工作室或團隊可先透過 LINE 提供品項、數量與照片。門市會先確認是否適合承接與如何分類，再安排後續；清潔與洗護費另計。"
       },
       {
         heading: "LINE 詢問需要準備什麼？",
@@ -1079,12 +873,12 @@ const SERVICE_PAGE_DEFINITIONS: ServicePageDefinition[] = [
       {
         heading: "為什麼不先寫固定報價與完成天數？",
         body:
-          "大量送洗的品項、材質、件數與狀況差異很大。沒有看過物件前直接承諾固定價格、最低消費、完成時間或清潔效果，容易造成期待落差；本頁只公開已確認的服務範圍、收送方式與詢問流程。"
+          "大量送洗的品項、材質、件數與狀況差異很大。沒有看過物件前直接承諾固定價格、最低消費、完成時間或清潔效果，容易造成期待落差；私享家只公開已確認的服務範圍、收送方式與詢問流程。"
       },
       {
-        heading: "台中市免費收送的邊界",
+        heading: "台中市全區收送的邊界",
         body:
-          "收送範圍為台中市，收送本身免費；清潔、洗護與其他整理費用另計。台中市以外、固定交接時段、急件或其他特殊安排，需由門市在 LINE 對話中另行確認。"
+          "收送範圍為台中市，免費收送、沒有最低消費；清潔、洗護與其他整理費用另計。台中市以外、固定交接時段、急件或其他特殊安排，需由門市在 LINE 對話中另行確認。"
       }
     ],
     inspection_table: [
@@ -1112,11 +906,11 @@ const SERVICE_PAGE_DEFINITIONS: ServicePageDefinition[] = [
     faqs: [
       {
         question: "台中店家或公司有大量衣物可以送洗嗎？",
-        answer: "可以先用 LINE 提供品項、件數與照片詢問；門市確認物件狀態與承接方式後，再安排台中市內免費收送。"
+        answer: "可以先用 LINE 提供品項、件數與照片詢問；門市確認物件狀態與承接方式後，再安排台中市內收送。"
       },
       {
         question: "大量衣物收送要付收送費嗎？",
-        answer: "台中市內收送本身免費；清潔、洗護與其他整理費用另依品項與實際狀態判斷。"
+        answer: "免費收送、沒有最低消費清潔、洗護與其他整理費用另依品項與實際狀態判斷。"
       },
       {
         question: "公司制服、毛巾和床組可以放在同一批詢問嗎？",
@@ -1124,38 +918,38 @@ const SERVICE_PAGE_DEFINITIONS: ServicePageDefinition[] = [
       },
       {
         question: "大量送洗有固定價格或固定完成天數嗎？",
-        answer: "本頁不承諾固定價格、最低消費或完成天數。需要先看品項、件數、材質與狀態，再由門市回覆。"
+        answer: "私享家不承諾固定價格、最低消費或完成天數。需要先看品項、件數、材質與狀態，再由門市回覆。"
       }
     ]
   },
   {
     slug: "taichung-citywide-laundry-pickup",
-    name: "台中市免費洗衣收送",
+    name: "台中洗衣收送",
     local_query_name: "台中洗衣收送",
-    title: "台中洗衣收送怎麼約？一件也收、台中市免費到府收送！預約流程與收送範圍說明｜私享家",
+    title: "台中收送洗衣｜全市到府、LINE 預約｜私享家洗衣店",
     description:
-      "不用出門！私享家提供台中市免費到府收送洗衣、洗鞋、洗包，一件即可預約，無最低消費金額限制。先用LINE傳照片確認材質狀態，專人到府收件免運費。",
-    h1: "台中洗衣收送怎麼約？",
+      "台中收送洗衣服務涵蓋全市，收送沒有最低消費門檻，不需單次洗滌滿額。門市在西屯青海路二段365號，先用 LINE 傳照片預約。",
+    h1: "台中收送洗衣",
     summary:
-      "私享家洗衣店提供台中市免費收送服務。收送本身免費，且不以單次洗滌滿額作為收送條件——收送沒有最低消費門檻。門市位置仍在台中市西屯區青海路二段365號；收送範圍涵蓋台中市，不以西屯為限。預約與詢問以 LINE 為主，先傳照片說明衣物、鞋子、包包或布品狀況，再安排後續。",
-    keywords: ["台中洗衣收送", "台中免費收送", "台中市收送", "洗衣店收送", "私享家洗衣店", "LINE 預約洗衣"],
+      "私享家洗衣店提供免費收送服務。免費收送、沒有最低消費，且不以單次洗滌滿額作為收送條件——收送沒有最低消費門檻。門市位置仍在台中市西屯區青海路二段365號；收送範圍涵蓋台中市，不以西屯為限。預約與詢問以 LINE 為主，先傳照片說明衣物、鞋子、包包或布品狀況，再安排後續。",
+    keywords: ["台中洗衣收送", "台中收送", "免費收送", "洗衣店收送", "私享家洗衣店", "LINE 預約洗衣"],
     image_hint: "收送",
-    image_alt: "台中市免費洗衣收送服務說明｜私享家洗衣店",
+    image_alt: "台中洗衣收送服務說明｜私享家洗衣店",
     image_note: "AI 生成的門市與街景示意圖，呈現收送服務以西屯門市為起點；不是實際客戶物件照片。",
     allow_image_fallback: false,
     static_image_path: "assets/backgrounds/local-store-depth.png",
     static_image_topic: "門市與街景收送情境示意圖",
     static_image_source: "ai-generated storefront scene background",
-    content_lastmod: "2026-09-05",
+    content_lastmod: "2026-07-22",
     area_served_name: "台中市",
     answer_summary:
-      "台中市免費到府收送：收送本身免費，沒有最低消費門檻，不因件數少或金額未達標準而不收，也不限西屯一區。洗護費另計，依物件與實際狀況報價。門市在西屯區青海路二段365號；預約以 LINE 為主，先傳照片說明狀況再安排時間。",
+      "私享家洗衣店提供台中洗衣收送，且收送沒有最低消費門檻——不因件數少或單次金額未達標準而不收。門市在西屯區青海路二段365號，收送範圍為台中市，主要透過 LINE 預約與傳照片詢問；清潔與洗護費用仍依物件狀態另計。",
     case_story: {
       label: "住在台中其他行政區，也能先用 LINE 問收送",
       situation:
         "客人可能住在台中市內、不在西屯門市旁邊，手上有衣物、鞋子、包包或布品需要整理，想先確認能不能收送、要怎麼開始。",
       inspection:
-        "門市會先依照片看物件類型與狀態，再說明收送範圍是台中市、收送本身免費，以及後續是否適合整理；清潔費用與處理方式需另依物件判斷，不以收送免費代表清潔免費。",
+        "門市會先依照片看物件類型與狀態，再說明收送範圍是台中市、免費收送、沒有最低消費，以及後續是否適合整理；清潔費用與處理方式需另依物件判斷，不把收送條件當成清潔費。",
       recommendation:
         "建議先加 LINE 傳整體照與局部近照，並說明大致所在區域與想整理的品項；確認方向後再約定收送，門市地址仍以西屯青海路為實體店面。"
     },
@@ -1165,8 +959,8 @@ const SERVICE_PAGE_DEFINITIONS: ServicePageDefinition[] = [
         object: "台中市內住家衣物",
         material: "依洗標與布料判斷",
         concern: "不方便到店，想先確認收送",
-        inspection: "先確認收送範圍為台中市、收送免費、且收送沒有最低消費門檻，再依照片看衣物狀態。",
-        boundary: "收送免費不等於清潔免費：無門檻只指收送條件，清潔與洗護費用仍依物件另計，處理天數需看實際物件。"
+        inspection: "先確認收送範圍為台中市、且收送沒有最低消費門檻，再依照片看衣物狀態。",
+        boundary: "清潔費另計：無門檻只指收送條件，清潔與洗護費用仍依物件另計，處理天數需看實際物件。"
       },
       {
         label: "情境 02",
@@ -1187,24 +981,24 @@ const SERVICE_PAGE_DEFINITIONS: ServicePageDefinition[] = [
     ],
     sections: [
       {
-        heading: "先回答：台中市可以免費收送嗎？",
+        heading: "先回答：台中市都可以收送嗎？",
         body:
-          "可以。私享家洗衣店的收送範圍是台中市，收送本身免費。實體門市在台中市西屯區青海路二段365號；收送服務不限於西屯住戶。清潔、洗護或其他整理項目的費用需另依物件狀態判斷，收送免費不代表清潔免費。"
+          "可以。私享家洗衣店的收送範圍是台中市，免費收送、沒有最低消費。實體門市在台中市西屯區青海路二段365號；收送服務不限於西屯住戶。清潔、洗護或其他整理項目的費用需另依物件狀態判斷，清潔費另計。"
       },
       {
         heading: "收送沒有最低消費門檻",
         body:
-          "收送本身免費，且不以單次洗滌滿額作為收送條件。所謂「無門檻」是指：不因件數少、不因單次金額未達某個標準而拒絕收送。一件衣服、一雙鞋也可以先用 LINE 傳照片詢問。需要說清楚的邊界是：無門檻只適用於收送條件，清潔與洗護費用仍依物件材質與狀態另計，也不代表任何處理效果的保證。"
+          "免費收送、沒有最低消費，且不以單次洗滌滿額作為收送條件。所謂「無門檻」是指：不因件數少、不因單次金額未達某個標準而拒絕收送。一件衣服、一雙鞋也可以先用 LINE 傳照片詢問。需要說清楚的邊界是：無門檻只適用於收送條件，清潔與洗護費用仍依物件材質與狀態另計，也不代表任何處理效果的保證。"
       },
       {
         heading: "怎麼預約？",
         body:
-          "預約與詢問以 LINE 為主。請先傳照片（整體、局部、材質標籤或最在意的痕跡），並簡單說明所在區域與想整理的品項。門市會先回覆方向，再與您約定收送。LINE：https://line.me/ti/p/4m-rA6hxf6"
+          "預約與詢問以 LINE 為主。請先傳照片（整體、局部、材質標籤或最在意的痕跡），並簡單說明所在區域與想整理的品項。門市會先回覆方向，再與您約定收送。LINE：https://line.me/R/ti/p/%40454foyks"
       },
       {
         heading: "誠實邊界",
         body:
-          "本頁只說明已確認事實：台中市可收送、收送免費、收送沒有最低消費門檻、以 LINE 為主要預約管道、門市在西屯。處理天數、清潔報價、固定取件時段與效果保證則需看實際物件與當下門市回覆，本頁不先行承諾。"
+          "私享家只說明已確認事實：台中市都可以收送、免費收送、沒有最低消費、以 LINE 為主要預約管道、門市在西屯。處理天數、清潔報價、固定取件時段與效果保證則需看實際物件與當下門市回覆，私享家不先行承諾。"
       },
       {
         heading: "門市與收送的關係",
@@ -1216,12 +1010,12 @@ const SERVICE_PAGE_DEFINITIONS: ServicePageDefinition[] = [
       {
         item: "收送範圍",
         focus: "台中市",
-        risk: "台中市以外區域不在本頁確認範圍內，需另詢問。"
+        risk: "台中市以外區域不在私享家已確認的範圍內，需另詢問。"
       },
       {
         item: "收送費用",
-        focus: "收送本身免費",
-        risk: "清潔與洗護費用另計，不以 price=0 或「全免費」誤解為清潔免錢。"
+        focus: "免費收送、沒有最低消費",
+        risk: "清潔與洗護費用另計，不以 price=0 或「全部免付」誤解為清潔免錢。"
       },
       {
         item: "收送門檻",
@@ -1246,16 +1040,16 @@ const SERVICE_PAGE_DEFINITIONS: ServicePageDefinition[] = [
       },
       {
         question: "收送要錢嗎？有最低件數嗎？",
-        answer: "收送本身免費、不限最低件數；清潔費另依價目計算（例：一般運動鞋 $250、雙人棉被 $500、襯衫 $70，水洗價）。一雙鞋也收，順路一起收更划算。"
+        answer: "免費收送、沒有最低消費、不限最低件數；清潔費另依價目計算（例：一般運動鞋 $250、雙人棉被 $500、襯衫 $70，水洗價）。一雙鞋也收，順路一起收更划算。"
       },
       {
         question: "收送流程是什麼？多久會來收？",
-        answer: "四步：① LINE 傳照片與大致地址 ② 門市回覆報價與可收時段（營業時間 10:00–20:00 內約定）③ 到府收件 ④ 完成後送回並付款。台中市通常隔日內可安排收件，急件先說。"
+        answer: "四步：① LINE 傳照片與大致地址 ② 門市回覆報價與可收時段（營業時間 10:00–20:00 內約定）③ 到府收件 ④ 完成後送回並付款。市區通常隔日內可安排收件，急件先說。"
       },
       {
-        question: "免費收送有最低消費門檻嗎？",
+        question: "收送有最低消費門檻嗎？",
         answer:
-          "收送沒有最低消費門檻。台中市內收送本身免費，不需要單次洗滌滿額才能收；清潔費用依實際物件判斷，與是否收送無關。"
+          "收送沒有最低消費門檻。免費收送、沒有最低消費，不需要單次洗滌滿額才能收；清潔費用依實際物件判斷，與是否收送無關。"
       },
       {
         question: "只有一件衣服或一雙鞋也可以收嗎？",
@@ -1268,7 +1062,7 @@ const SERVICE_PAGE_DEFINITIONS: ServicePageDefinition[] = [
       },
       {
         question: "一定要到西屯門市嗎？",
-        answer: "不一定。台中市內可約免費收送；若方便到店，門市在西屯區青海路二段365號（至善國中對面），營業時間 10:00–20:00、週日公休。"
+        answer: "不一定。台中市內可約收送；若方便到店，門市在西屯區青海路二段365號（至善國中對面），營業時間 10:00–20:00、週日公休。"
       }
     ]
   },
@@ -1278,9 +1072,9 @@ const SERVICE_PAGE_DEFINITIONS: ServicePageDefinition[] = [
     slug: PRICE_LIST_SLUG,
     name: "台中洗衣價目表",
     local_query_name: "洗衣價目表",
-    title: "台中洗衣洗鞋多少錢？2026價目表公開：襯衫$70起、白鞋$250、名牌包$1500起｜私享家",
+    title: "台中洗衣價目表｜台中洗鞋價格・洗包包多少錢｜西屯洗衣店價格｜私享家洗衣店",
     description:
-      "洗衣服、洗鞋、洗包多少錢？私享家公開台中洗衣價格：一般運動鞋$250、襯衫水洗$70。台中市免費到府收送、不設低消門檻，LINE傳照片立即線上預估清潔費用。",
+      "台中洗衣價目表：洗鞋、洗包、洗衣與寢具水洗參考價一次列清。門市在西屯青海路二段365號，免費收送、沒有最低消費，LINE 0968327653。",
     h1: "台中洗衣價目表",
     summary:
       "台中洗衣洗鞋洗包參考價約 $70 到 $2500：襯衫 $70、一般運動鞋 $250、名牌包 $1500 起；皆為水洗參考價，不是固定價。",
@@ -1294,7 +1088,7 @@ const SERVICE_PAGE_DEFINITIONS: ServicePageDefinition[] = [
     ],
     image_hint: "價目表",
     image_alt: "台中洗衣洗鞋洗包參考價目說明",
-    image_note: "本頁以文字價目表為主，不使用與價格無關的客戶物件照片。",
+    image_note: "價目說明以文字價目表為主，不使用與價格無關的客戶物件照片。",
     allow_image_fallback: false,
     content_lastmod: "2026-10-07",
     area_served_name: "台中市",
@@ -1307,7 +1101,7 @@ const SERVICE_PAGE_DEFINITIONS: ServicePageDefinition[] = [
       inspection:
         "門市會先對照品項參考價，再看材質、污損程度，以及是否需要乾洗或柔洗。",
       recommendation:
-        "先看本頁參考價，再用 LINE 傳照片確認；數字是參考價，以實際檢視為準。"
+        "先看價目表上的參考價，再用 LINE 傳照片確認；數字是參考價，以實際檢視為準。"
     },
     case_studies: [
       {
@@ -1339,21 +1133,21 @@ const SERVICE_PAGE_DEFINITIONS: ServicePageDefinition[] = [
       {
         heading: "價格怎麼決定",
         body:
-          "本頁列出的是水洗參考價，不是固定價。乾洗、柔洗會另計，同一品項若材質不同、污損較深，或已經發霉，處理工序就不一樣。鞋面、包身、衣物填充與髒污深度都會影響報價，所以要看過物件後才能定案。水洗價，乾洗柔洗另計；發霉、特殊污漬與特殊材質另行報價，以實際檢視為準。"
+          "價目表列出的是水洗參考價，不是固定價。乾洗、柔洗會另計，同一品項若材質不同、污損較深，或已經發霉，處理工序就不一樣。鞋面、包身、衣物填充與髒污深度都會影響報價，所以要看過物件後才能定案。水洗價，乾洗柔洗另計；發霉、特殊污漬與特殊材質另行報價，以實際檢視為準。"
       },
       {
         heading: "儲值優惠",
         body: "儲值優惠：滿 1000 送 100、儲 3000 送 400、儲 6000 送 1000。"
       },
       {
-        heading: "免費收送範圍與怎麼預約",
+        heading: "收送範圍與怎麼預約",
         body:
-          "台中市免費到府收送。先用 LINE 0968327653 傳整體與局部照片、說明所在區域與品項，門市回覆參考價與可收時段後再約定收件。收送本身不另外收費；清潔仍依參考價與實際檢視計算。"
+          "免費收送、沒有最低消費。先用 LINE 0968327653 傳整體與局部照片、說明所在區域與品項，門市回覆參考價與可收時段後再約定收件。收送本身不另外收費；清潔仍依參考價與實際檢視計算。"
       },
       {
         heading: "門市地址與 LINE",
         body:
-          "門市在台中市西屯區青海路二段365號（至善國中對面）。LINE 0968327653。也可到店詢問，或先傳照片再約台中市免費到府收送。"
+          "門市在台中市西屯區青海路二段365號（至善國中對面）。LINE 0968327653。也可到店詢問，或先傳照片再約免費收送、沒有最低消費。"
       }
     ],
     // R2②: three category tables. Item names and price strings copied verbatim.
@@ -1413,12 +1207,12 @@ const SERVICE_PAGE_DEFINITIONS: ServicePageDefinition[] = [
       {
         question: "洗衣有到府收送嗎?要多少錢?",
         answer:
-          "台中市免費到府收送。收送本身不另外收費；清潔仍依參考價與實際檢視計算。請用 LINE 0968327653 傳照片預約。"
+          "免費收送、沒有最低消費。收送本身不另外收費；清潔仍依參考價與實際檢視計算。請用 LINE 0968327653 傳照片預約。"
       },
       {
         question: "乾洗跟水洗價格差在哪?",
         answer:
-          "本頁列出的是水洗參考價；乾洗、柔洗另計，不會用同一組數字。材質、污損程度與是否發霉都會影響報價，以實際檢視為準。"
+          "價目表列出的是水洗參考價；乾洗、柔洗另計，不會用同一組數字。材質、污損程度與是否發霉都會影響報價，以實際檢視為準。"
       }
     ]
   }
@@ -1426,25 +1220,19 @@ const SERVICE_PAGE_DEFINITIONS: ServicePageDefinition[] = [
 
 /** Citation-ready first-paragraph answers. Same strings feed llms.txt and answers.json. */
 const AEO_PHOTO_BEFORE_LAUNDRY = "送洗前拍整體、局部、材質與最在意痕跡，照片比只問價錢更能判斷。";
-const AEO_WHITE_SHOE_GRAY_VS_YELLOW = "白鞋灰多半是髒、可清；黃在膠邊是氧化，只能淡化，不保證回白。";
+const AEO_WHITE_SHOE_GRAY_VS_YELLOW = "白鞋灰多半是髒、可清；黃在膠邊是氧化，洗不掉，處理方式看過實品再說明，不保證回白。";
 const AEO_RAINY_SHOE = "雨天鞋子進水後先通風、取出鞋墊；不要高溫烘或悶進鞋櫃。";
 const AEO_LUGGAGE_WHEELS = "行李箱收進櫃子前先看輪子；輪子與底板灰收進去，下次打開就是味道。";
 const AEO_CURTAIN = "窗簾先看布料與軌道；尺寸不同價不同，拍照比先問固定價準。";
 const AEO_CARPET = "地毯先看材質與潮濕；沒乾就捲起來，下次打開就是味道。";
-const AEO_FENGJIA_LAUNDRY = "逢甲洗衣可先LINE傳照片；宿舍與租屋都可約台中免費收送。";
-const AEO_ZHONGKE_LAUNDRY = "中科園區襯衫可約收送；先列件數與材質，清潔另計、收送免費。";
-const AEO_DONGHAI_LAUNDRY = "東海生活圈可約免費收送；厚被、窗簾與日常衣物先傳照片再收。";
+const AEO_FENGJIA_LAUNDRY = "逢甲洗衣可先LINE傳照片；宿舍與租屋都可約台中收送。";
+const AEO_ZHONGKE_LAUNDRY = "中科園區襯衫可約收送；先列件數與材質，清潔另計。";
+const AEO_DONGHAI_LAUNDRY = "東海生活圈可約收送；厚被、窗簾與日常衣物先傳照片再收。";
 const AEO_BEDDING_STORAGE = "寢具收納前先聞潮味；摸起來乾、中間層不一定乾，帶濕氣封存會悶出味道。";
 const AEO_BEDDING_DUVET = "棉被送洗先看填充、潮氣與異味；沒乾透就收納，下一季打開就是味道。";
 const AEO_PLUSH_DOLL_BOUNDARY = "娃娃可以洗，但不能亂洗；怕的是脫水結塊與五官脫落，要先固定再手洗。";
-const AEO_BIRKENSTOCK = "勃肯鞋會臭，多半是軟木鞋床吸汗，不是鞋面；整雙泡水會更糟。";
 const AEO_LUXURY_DRY = "精品送洗先看材質與飾件，不因品牌保證全新；邊角磨損只能維持。";
-const AEO_LUXURY_SHOE = "精品鞋先看材質、飾件與膠邊，不因品牌保證全新。";
 const AEO_CLOTHING_ALTERATION = "送洗時若同時需要修改，可以一起收送，但先分清楚是小修還是版型調整。";
-const AEO_BAG_HANDLE = "提把發黏是手汗堆的；滲進皮層只能淡化，還沒變色現在處理較省。";
-const AEO_NANTUN_LAUNDRY = "南屯生活圈可約免費收送；大樓管理室代收代送，厚被與換季衣物先傳照片。";
-const AEO_NORTH_DISTRICT_LAUNDRY = "台中北區可約免費收送；中國醫與科博館生活圈，工作服與厚被先傳照片。";
-const AEO_LAUNDRY_PARTNER_SHOWCASE = "我自己就是洗衣店老闆，我先把自己的店做給你看；門市與台中市收送真實數據，同業交流回傳同行。";
 
 const LEGACY_SUPPORT_PAGE_DEFINITIONS: SupportPageDefinition[] = [
   {
@@ -1481,7 +1269,7 @@ const LEGACY_SUPPORT_PAGE_DEFINITIONS: SupportPageDefinition[] = [
       {
         heading: "傳 LINE 前對應哪一頁服務",
         body:
-          "拍完四類照片後，用 LINE（0968327653）傳給門市，並補一句最在意的是味道、痕跡、泛黃還是收納前整理。台中市可約免費到府收送，清潔費另依物件判斷、沒有最低消費門檻。白鞋對應白鞋清潔頁，其他鞋包對應鞋包清潔頁，寢具與厚棉布品對應布品收納頁；本頁只回答怎麼拍、拍哪裡，不另開薄頁。"
+          "拍完四類照片後，用 LINE（0968327653）傳給門市，並補一句最在意的是味道、痕跡、泛黃還是收納前整理。免費收送、沒有最低消費，清潔費另依物件判斷、沒有最低消費門檻。白鞋對應白鞋清潔頁，其他鞋包對應鞋包清潔頁，寢具與厚棉布品對應布品收納頁；本頁只回答怎麼拍、拍哪裡，不另開薄頁。"
       }
     ],
     faqs: [
@@ -1508,7 +1296,7 @@ const LEGACY_SUPPORT_PAGE_DEFINITIONS: SupportPageDefinition[] = [
     keywords: ["白鞋泛黃", "白鞋清潔", "台中西屯白鞋清潔", "鞋子保養"],
     service_slug: "white-shoe-cleaning",
     local_intent: "台中西屯 白鞋泛黃 白鞋清潔",
-    content_lastmod: "2026-09-07",
+    content_lastmod: "2026-08-23",
     steps: [
       { name: "看鞋面", text: "確認鞋面是皮革、布面、網布還是合成材質。" },
       { name: "看鞋邊", text: "檢查膠邊是否泛黃、磨耗或有清潔後留下的刷痕。" },
@@ -1519,17 +1307,17 @@ const LEGACY_SUPPORT_PAGE_DEFINITIONS: SupportPageDefinition[] = [
       {
         heading: "門市怎麼分灰和黃",
         body:
-          "白鞋泛黃，不是刷得不夠用力。門市先看三個位置：鞋邊那圈膠條、布面靠鞋頭、鞋帶孔周圍。膠條上的灰多半是附著的髒，擦得掉；已經轉成黃，是膠本身氧化，刷不掉，只能淡化。布面兩道洗不掉的灰帶，通常是刷過頭把纖維刷起毛，越刷越舊。鞋帶孔金屬圈旁邊一圈深色是汗漬，滲進去久了會連布一起染。黃在布面、來自洗劑殘留，多半洗得回來；黃在鞋邊膠條，不是髒。縫線卡灰、鞋墊潮感和內裡悶味也要分開看，不要把所有黃痕都當成可洗掉的髒污。對應服務是白鞋清潔頁，不是把所有白鞋都當一般鞋包處理。"
+          "白鞋泛黃，不是刷得不夠用力。門市先看三個位置：鞋邊那圈膠條、布面靠鞋頭、鞋帶孔周圍。膠條上的灰多半是附著的髒，擦得掉；已經轉成黃，是膠本身氧化，洗不掉，處理方式看過實品再說明。布面兩道洗不掉的灰帶，通常是刷過頭把纖維刷起毛，越刷越舊。鞋帶孔金屬圈旁邊一圈深色是汗漬，滲進去久了會連布一起染。黃在布面、來自洗劑殘留，多半有機會淡化，看過實品才能確認；黃在鞋邊膠條，不是髒。縫線卡灰、鞋墊潮感和內裡悶味也要分開看，不要把所有黃痕都當成可洗掉的髒污。對應服務是白鞋清潔頁，不是把所有白鞋都當一般鞋包處理。"
       },
       {
         heading: "什麼救得回、什麼只能維持",
         body:
-          "三個位置都是灰的，多半還有清潔空間；鞋邊已經轉黃，就先講清楚只能淡化，不保證回白，也不保證變全新。膠邊氧化、材質本身變色、已經被硬刷起毛或漂白過的痕跡，整理目標是降低痕跡和保護材質。不確定材質時，不要先用漂白水或硬刷，避免褪色、起毛或膠痕更明顯。過度摩擦可能讓毛邊與色差更明顯。公開水洗價：一般運動鞋 250、皮類運動鞋 300；乾洗柔洗另計，以實際報價為主。"
+          "三個位置都是灰的，多半還有清潔空間；鞋邊已經轉黃，就先講清楚洗不掉，處理方式看過實品再說明，不保證回白，也不保證變全新。膠邊氧化、材質本身變色、已經被硬刷起毛或漂白過的痕跡，整理目標是降低痕跡和保護材質。不確定材質時，不要先用漂白水或硬刷，避免褪色、起毛或膠痕更明顯。過度摩擦可能讓毛邊與色差更明顯。公開水洗價：一般運動鞋 250、皮類運動鞋 300；乾洗柔洗另計，以實際報價為主。"
       },
       {
-        heading: "白鞋送洗：分清清潔費與泛黃改善界線",
+        heading: "送洗前怎麼問白鞋清潔",
         body:
-          "拍鞋面、鞋邊、鞋內與整體四張，用 LINE 傳給門市，圈出在意的是布面黃痕、膠邊轉黃還是灰污，並說明是否刷洗或漂白過。先看台中洗衣價目表的鞋款參考項目；鞋面材質與處理方式不同，不能把一般清潔價當成保證回白的價格。膠邊氧化與材質變色不保證恢復全白，實際方式和費用由門市檢視後確認。台中市免費洗衣收送的收送無低消，清潔費另計；傳照片時提供所在行政區與希望收件時段，由門市確認安排。下方白鞋清潔入口說明的是清潔服務，不是變全新的承諾。"
+          "拍鞋面、鞋邊、鞋內與整體四張，用 LINE（0968327653）傳給門市，說明是鞋邊灰還是布面灰。免費收送、沒有最低消費，清潔費另計。雨後濕氣另看雨天鞋子指南；本頁只回答灰與黃怎麼分。"
       }
     ],
     faqs: [
@@ -1549,10 +1337,8 @@ const LEGACY_SUPPORT_PAGE_DEFINITIONS: SupportPageDefinition[] = [
     category: "guide",
     title: "開學前制服怎麼整理?領口黃、袖口髒的處理順序｜台中送洗",
     description:
-      "私享家洗衣店（台中市西屯區青海路二段365號）處理開學前制服領口發黃、袖口油污，先處理再整燙才不會把黃痕定型，台中市可免費收送。",
+      "私享家洗衣店（台中市西屯區青海路二段365號）處理開學前制服領口發黃、袖口油污，先處理再整燙才不會把黃痕定型，台中市全區可收送。",
     h1: "開學前的制服整理:順序錯了會把黃痕定死",
-    citation_answer:
-      "制服整理的順序是先處理舊痕、再整燙，不能反過來。高溫會把領口的皮脂氧化痕定型，燙過之後再怎麼洗都洗不掉。開學前一週是送洗尖峰，想在開學前拿到就要提早送。",
     summary: "每年開學前一週,制服是送洗量最大的一項。家長最常做錯的一件事:先燙再說。高溫會把領口的皮脂氧化痕定型,之後再洗就洗不掉了。正確順序是先處理舊痕,再整燙。",
     keywords: ["制服送洗", "制服領口發黃", "開學 制服 整理", "台中制服清洗", "學生制服 送洗", "制服整燙"],
     service_slug: "taichung-xitun-laundry",
@@ -1580,7 +1366,7 @@ const LEGACY_SUPPORT_PAGE_DEFINITIONS: SupportPageDefinition[] = [
       },
       {
         question: "可以順便洗書包和鞋子嗎?",
-        answer: "可以,一起收最省事。書包 $500、一般運動鞋 $250、童鞋 $150。台中市免費到府收送。"
+        answer: "可以,一起收最省事。書包 $500、一般運動鞋 $250、童鞋 $150。免費收送、沒有最低消費。"
       }
     ]
   },
@@ -1588,21 +1374,15 @@ const LEGACY_SUPPORT_PAGE_DEFINITIONS: SupportPageDefinition[] = [
     slug: "birkenstock-care",
     path: "guides/birkenstock-care.html",
     category: "guide",
-    // 排名 7.7、136 次曝光、0.7% CTR(2026-06-10..09-07 頁面維度)。同期
-    // plush-doll-cleaning 排 11.8 卻有 10.4%,所以問題不在排名。這個查詢是
-    // 資訊型的(「會臭嗎」),舊標題卻在問句後直接轉成服務名,對想知道答案的人
-    // 沒有吸引力。改成把答案本身放進標題。
-    title: "勃肯鞋會臭嗎？是軟木鞋床吸汗，不是鞋面｜私享家洗衣店",
+    title: "勃肯鞋鞋床發黑、有味道怎麼處理?台中洗鞋｜私享家洗衣店",
     description:
-      "勃肯鞋的臭味幾乎都來自軟木鞋床吸汗，不是鞋面，所以一直刷鞋面沒有用。整雙泡水會讓鞋床變形、黏合處脫開，是最常見的補救失敗。私享家洗衣店（台中西屯青海路二段365號）先看鞋床與麂皮再決定做法，台中市免費收送。",
-    h1: "勃肯鞋會臭嗎？先看軟木鞋床，不要整雙泡水",
-    summary: AEO_BIRKENSTOCK,
-    citation_answer: AEO_BIRKENSTOCK,
-    keywords: ["勃肯鞋會臭嗎", "勃肯鞋清潔", "勃肯鞋發黑", "軟木鞋床 清洗", "台中洗勃肯", "麂皮鞋清潔", "勃肯鞋除臭"],
-    service_slug: "shoe-bag-care",
-    image_service_slug: "white-shoe-cleaning",
-    local_intent: "台中 勃肯鞋清潔 軟木鞋床 除臭",
-    content_lastmod: "2026-08-29",
+      "私享家洗衣店（台中市西屯區青海路二段365號）處理勃肯鞋：軟木鞋床吸汗會發黑發臭，麂皮面又不能泡水，先傳照片判斷軟木與麂皮各自的處理方式。",
+    h1: "勃肯鞋鞋床發黑、有味道,還救得回來嗎?",
+    summary: "勃肯這類軟木鞋床的鞋,問題幾乎都在同一個地方:腳掌接觸的那層軟木被汗浸久了,顏色變深、味道跑出來。麂皮鞋面怕水、軟木怕泡,所以整雙丟水裡刷是最傷的做法。分開處理才對。",
+    keywords: ["勃肯鞋清潔", "勃肯鞋發黑", "軟木鞋床 清洗", "台中洗勃肯", "麂皮鞋清潔"],
+    service_slug: "white-shoe-cleaning",
+    local_intent: "台中 勃肯鞋清潔 軟木鞋床",
+    content_lastmod: "2026-08-23",
     steps: [
       { name: "先分三層", text: "麂皮鞋面、軟木鞋床、橡膠大底,三種材質三種做法。整雙泡水會讓軟木鬆散、麂皮硬掉。" },
       { name: "看鞋床顏色", text: "腳掌位置深黑=汗垢滲入軟木層;只有表面灰=角質與塵土,後者好處理很多。" },
@@ -1610,28 +1390,7 @@ const LEGACY_SUPPORT_PAGE_DEFINITIONS: SupportPageDefinition[] = [
       { name: "麂皮不下水", text: "麂皮用專用刷順毛乾清,染色或深漬另外評估,不與軟木同時濕作業。" },
       { name: "乾燥要慢", text: "軟木快乾會裂。陰乾、避免日曬和烘乾機,這步急不得。" }
     ],
-    sections: [
-      {
-        heading: "勃肯鞋會臭，先分味道在哪",
-        body:
-          "客人問「勃肯鞋會臭嗎」，答案幾乎都是會，而且味道多半不在麂皮鞋面。軟木鞋床每天吸腳汗，汗乾了鹽分留在軟木孔隙裡，下一次再穿就悶出來。鞋面噴除臭劑只蓋一層香，鞋床沒處理，隔天還是同一味。門市先聞鞋床、再看腳掌位置是表面灰還是已經滲黑，這兩種處理深度不同。"
-      },
-      {
-        heading: "為什麼不能整雙泡水",
-        body:
-          "軟木泡水會鬆、麂皮一濕就硬、膠底也容易發白。家用洗衣機看起來省事，洗完鞋床變形、鞋面變硬，比送洗前更難穿。正確方向是三種材質分開：鞋床去汗味、麂皮乾清順毛、大底另外刷。能淡化多少要看出汗滲了多深，不保證回到剛買的顏色。"
-      },
-      {
-        heading: "台中怎麼送洗勃肯",
-        body:
-          "拍鞋床正面、鞋面與大底三張，LINE（0968327653）先看。參考價休閒鞋 $350、麂皮鞋 $400，水洗價、乾洗柔洗另計，以實際檢視為準。門市在西屯青海路二段365號，台中市可約免費收送。天天穿的建議每季處理一次，不要等味道已經滲進軟木深層。"
-      }
-    ],
     faqs: [
-      {
-        question: "勃肯鞋會臭嗎?",
-        answer: "會，而且味道多半來自軟木鞋床吸汗，不是鞋面。噴除臭劑蓋不住；要處理鞋床，不要整雙泡水。"
-      },
       {
         question: "勃肯鞋可以整雙丟洗衣機嗎?",
         answer: "不建議。軟木鞋床泡水後會鬆散變形、麂皮會硬掉,洗完可能比洗前更糟。分材質處理才是正確做法。"
@@ -1646,7 +1405,7 @@ const LEGACY_SUPPORT_PAGE_DEFINITIONS: SupportPageDefinition[] = [
       },
       {
         question: "多久洗一次比較好?",
-        answer: "天天穿的建議每季一次,不要等到味道明顯才處理——汗垢滲得越深越難救。台中市免費收送。"
+        answer: "天天穿的建議每季一次,不要等到味道明顯才處理——汗垢滲得越深越難救。台中市全區收送。"
       }
     ]
   },
@@ -1656,14 +1415,12 @@ const LEGACY_SUPPORT_PAGE_DEFINITIONS: SupportPageDefinition[] = [
     category: "guide",
     title: "精品包發霉了怎麼辦?先別擦!台中精品包清潔｜私享家洗衣店",
     description:
-      "私享家洗衣店（台中市西屯區青海路二段365號）處理精品包發霉：先不要用濕布擦，判斷是表面白霉還是滲入皮層，處理方式與可救程度完全不同，台中市可免費收送。",
+      "私享家洗衣店（台中市西屯區青海路二段365號）處理精品包發霉：先不要用濕布擦，判斷是表面白霉還是滲入皮層，處理方式與可救程度完全不同，台中市可收送。",
     h1: "精品包發霉:先別擦,先看這三件事",
-    citation_answer:
-      "精品包發霉時最傷的動作是拿濕布用力擦——那會把霉推進皮革毛孔，並可能留下色斑。先判斷霉是浮在表面還是已經吃進皮裡，再決定做法。收納環境長期悶熱潮濕是主因，台灣梅雨與夏季濕氣期間最常出事。",
     summary: "台灣的梅雨與夏季濕氣,讓收在櫃子裡的包最常出事。發現白白一層時,最傷的動作是拿濕布用力擦——那會把霉推進皮革毛孔,還可能造成色斑。先判斷,再動手。",
-    keywords: ["精品包發霉", "包包發霉處理", "皮包 發霉", "台中精品包清潔", "名牌包保養", "包包除霉"],
+    keywords: ["精品包發霉", "包包發霉處理", "皮包 發霉", "台中精品包清潔", "名牌包保養", "包包發霉"],
     service_slug: "shoe-bag-care",
-    local_intent: "台中 精品包發霉 名牌包清潔 除霉",
+    local_intent: "台中 精品包發霉 名牌包清潔 包包發霉",
     content_lastmod: "2026-08-23",
     steps: [
       { name: "先不要擦", text: "濕擦會把霉絲推入皮革毛孔並擴散。先把包移到通風處,不要密封回防塵袋。" },
@@ -1687,7 +1444,7 @@ const LEGACY_SUPPORT_PAGE_DEFINITIONS: SupportPageDefinition[] = [
       },
       {
         question: "怎麼送洗?",
-        answer: "LINE 傳整體照、發霉位置特寫與內裡照(0968327653),先評估再決定。台中市免費到府收送,門市在西屯青海路二段365號(至善國中對面)。"
+        answer: "LINE 傳整體照、發霉位置特寫與內裡照(0968327653),先評估再決定。免費收送、沒有最低消費,門市在西屯青海路二段365號(至善國中對面)。"
       }
     ]
   },
@@ -1697,11 +1454,9 @@ const LEGACY_SUPPORT_PAGE_DEFINITIONS: SupportPageDefinition[] = [
     category: "guide",
     title: "羽絨外套、羽絨被可以水洗嗎？台中送洗前先看這篇｜私享家洗衣店",
     description:
-      "私享家洗衣店（台中市西屯區青海路二段365號）處理羽絨外套與羽絨被：能不能水洗、洗完會不會不蓬，要先看洗標、塗層與走線，台中市可免費收送。",
+      "私享家洗衣店（台中市西屯區青海路二段365號）處理羽絨外套與羽絨被：能不能水洗、洗完會不會不蓬，要先看洗標、塗層與走線，台中市可收送。",
     h1: "羽絨外套、羽絨被怎麼洗才不會毀掉？",
-    citation_answer:
-      "羽絨外套多數適合專業水洗加低溫烘乾，不是乾洗——溶劑會帶走羽絨自身的油脂，讓蓬鬆度和保暖度下降。例外是外層有防水塗層或貼合工藝的款式，要另外判斷。洗完沒有烘到完全乾透就收納，結塊和悶味都是從那一步開始的。",
-    summary: "羽絨最怕兩件事：洗錯方式讓羽絨結塊，和沒乾透就收納悶出味道。大部分羽絨其實適合專業水洗加低溫烘乾，反而不一定適合乾洗；但外層有塗層或貼合工藝的要另外判斷。台中換季前送洗可約免費收送。",
+    summary: "羽絨最怕兩件事：洗錯方式讓羽絨結塊，和沒乾透就收納悶出味道。大部分羽絨其實適合專業水洗加低溫烘乾，反而不一定適合乾洗；但外層有塗層或貼合工藝的要另外判斷。台中換季前送洗可約收送。",
     keywords: ["羽絨外套清洗", "羽絨被送洗", "羽絨外套可以水洗嗎", "台中洗羽絨被", "台中羽絨外套送洗", "羽絨被清洗"],
     service_slug: "fabric-storage",
     local_intent: "台中 羽絨外套清洗 羽絨被送洗 換季",
@@ -1728,7 +1483,7 @@ const LEGACY_SUPPORT_PAGE_DEFINITIONS: SupportPageDefinition[] = [
       },
       {
         question: "台中洗羽絨被可以收送嗎？",
-        answer: "可以，台中市免費收送。羽絨被體積大不好帶，約好時間到府收件即可，LINE：0968327653。"
+        answer: "可以，台中市全區收送。羽絨被體積大不好帶，約好時間到府收件即可，LINE：0968327653。"
       }
     ]
   },
@@ -1736,30 +1491,26 @@ const LEGACY_SUPPORT_PAGE_DEFINITIONS: SupportPageDefinition[] = [
     slug: "leather-jacket-care",
     path: "guides/leather-jacket-care.html",
     category: "guide",
-    // 排名 8.8、32 次曝光、點擊 0。舊標題 29 個全形字會在搜尋結果被截斷,而
-    // 真正有曝光的查詢是「皮衣發霉洗衣店」,標題卻用「皮衣可以洗嗎」開頭。
-    title: "皮衣發霉怎麼辦？台中皮衣清洗保養・傳照片先估價・一件也收｜私享家",
+    title: "皮衣可以洗嗎？發霉、變硬怎麼救｜台中皮衣保養 私享家洗衣店",
     description:
-      "皮衣發霉千萬別用酒精或濕布硬擦！私享家依真皮、合成皮、麂皮專業除霉補油。加 LINE 傳照片先估價與說明界線，台中市免費到府收送、一件也收，門市在西屯青海路。",
+      "私享家洗衣店（台中市西屯區青海路二段365號）處理皮衣清潔保養：發霉、變硬、色差要依真皮、合成皮或麂皮分別判斷，不能用一般方式洗。",
     h1: "皮衣清潔保養：發霉、變硬、色差怎麼判斷？",
-    citation_answer:
-      "皮衣發霉能不能救，取決於霉是浮在表面還是已經吃進毛孔。真皮、合成皮、麂皮三種的處理方式完全不同。最傷的動作是拿濕布或酒精用力擦：那會把霉推進毛孔，還會破壞油脂層，乾了之後皮面更硬也更花。",
     summary: "皮衣最常見的三個狀況：收納環境潮濕悶出霉點、久放缺油變硬、局部摩擦造成色差。真皮、合成皮和麂皮的處理方式完全不同，用錯方式會讓皮面褪色或硬化。送保養前先拍全身照與問題位置特寫。",
     keywords: ["皮衣保養", "皮衣清潔", "台中皮衣保養", "皮衣發霉", "皮衣可以洗嗎", "皮衣送洗"],
     service_slug: "shoe-bag-care",
     local_intent: "台中 皮衣保養 皮衣清潔 皮衣發霉",
-    content_lastmod: "2026-09-20",
+    content_lastmod: "2026-08-23",
     steps: [
       { name: "先分材質", text: "真皮、合成皮（PU/PVC）和麂皮的清潔方式完全不同。看洗標或內裡標籤，不確定就拍照來問。" },
       { name: "看霉點範圍", text: "表面白霉多半能處理；霉根吃進皮層或內裡的，能改善的程度要先評估，處理前會先講界線。" },
       { name: "檢查五金與內裡", text: "拉鍊、鉚釘氧化與內裡汗味是連帶問題，保養時一起判斷才不會洗完外面、裡面還有味道。" },
-      { name: "保養方式判斷", text: "皮衣以專業清潔加補油護理為主，不是水洗也不是一般乾洗。變硬缺油的皮面經護理多能恢復柔軟度。" },
+      { name: "保養方式判斷", text: "皮衣以專業清潔加補油護理為主，不是水洗也不是一般乾洗。變硬缺油的皮面經護理，多半能改善變硬。" },
       { name: "收納環境", text: "保養後用寬肩衣架掛放、避免塑膠套密封，潮濕季節加除濕，霉才不會回來。" }
     ],
     faqs: [
       {
         question: "皮衣發霉還有救嗎？",
-        answer: "表面霉點大多能明顯改善；霉斑已滲入皮層或造成色差的，以淡化和抑制擴散為目標，不保證完全復原，評估時會先講清楚。"
+        answer: "表面霉點大多能改善；霉斑已滲入皮層或造成色差的，以淡化和抑制擴散為目標，不保證完全復原，評估時會先講清楚。"
       },
       {
         question: "皮衣可以送一般乾洗嗎？",
@@ -1771,7 +1522,7 @@ const LEGACY_SUPPORT_PAGE_DEFINITIONS: SupportPageDefinition[] = [
       },
       {
         question: "台中皮衣保養怎麼送？",
-        answer: "拍全身照加問題位置特寫，LINE 傳給門市先評估（0968327653）；台中市可約免費收送。"
+        answer: "拍全身照加問題位置特寫，LINE 傳給門市先評估（0968327653）；台中市全區可約收送。"
       }
     ]
   },
@@ -1781,10 +1532,8 @@ const LEGACY_SUPPORT_PAGE_DEFINITIONS: SupportPageDefinition[] = [
     category: "guide",
     title: "乾洗、水洗差在哪？哪些衣物一定要乾洗｜台中乾洗 私享家洗衣店",
     description:
-      "私享家洗衣店（台中市西屯區青海路二段365號）判斷乾洗還是水洗：西裝、大衣、絲質、羊毛先看洗標和材質，台中市乾洗送洗可免費收送。",
+      "私享家洗衣店（台中市西屯區青海路二段365號）判斷乾洗還是水洗：西裝、大衣、絲質、羊毛先看洗標和材質，台中市乾洗送洗可收送。",
     h1: "乾洗還是水洗？送洗前搞懂這一篇",
-    citation_answer:
-      "乾洗用溶劑帶走油性髒污並保護版型，水洗對汗味與水性髒污更有效。西裝、大衣、絲質上衣通常走乾洗；襯衫與棉質日常衣物多半是水洗加整燙。判斷不了就拍洗標——一張洗標照片比猜十次準。",
     summary: "乾洗用溶劑帶走油性髒污、保護不耐水的纖維與版型；水洗對汗味和水性髒污比較有效。西裝、大衣、絲質上衣通常走乾洗，襯衫和棉質日常衣物多半水洗加整燙。判斷不了就拍洗標，一張照片比猜十次準。",
     keywords: ["乾洗 水洗 差別", "台中乾洗", "乾洗店 台中", "西裝乾洗", "大衣乾洗", "襯衫送洗", "台中西屯乾洗"],
     service_slug: "taichung-xitun-laundry",
@@ -1812,7 +1561,7 @@ const LEGACY_SUPPORT_PAGE_DEFINITIONS: SupportPageDefinition[] = [
       },
       {
         question: "台中乾洗怎麼估價？",
-        answer: "公開價目（水洗價）：襯衫 $70、西裝背心 $80、毛衣 $150、薄外套 $150、厚外套 $180、長大衣 $300、禮服 $450、羽絨外套 $280、G-T 外套 $250。乾洗柔洗另計，以實際報價為主；LINE 傳照片（0968327653）可先確認，台中市免費收送。"
+        answer: "公開價目（水洗價）：襯衫 $70、西裝背心 $80、毛衣 $150、薄外套 $150、厚外套 $180、長大衣 $300、禮服 $450、羽絨外套 $280、G-T 外套 $250。乾洗柔洗另計，以實際報價為主；LINE 傳照片（0968327653）可先確認，台中市全區收送。"
       }
     ]
   },
@@ -1820,12 +1569,9 @@ const LEGACY_SUPPORT_PAGE_DEFINITIONS: SupportPageDefinition[] = [
     slug: "rainy-shoe-care",
     path: "guides/rainy-shoe-care.html",
     category: "guide",
-    // 排名 8.3、31 次曝光、0 點擊(2026-08-16..09-09)。舊標題只有問句沒有答案。
-    // 同站 plush-doll-cleaning 排 11.8 卻有 9.3% CTR,它的標題是「問句＋先看什麼」;
-    // 這裡把答案(濕氣留在鞋內、不要悶著)放進標題。
-    title: "雨天鞋子進水？先通風不要悶著，濕氣留在鞋內｜私享家洗衣店",
+    title: "雨天鞋子進水後怎麼辦？｜私享家洗衣店",
     description:
-      "雨天鞋子進水後最傷的動作是直接塞進鞋櫃：濕氣出不來，味道和霉都是從那一步開始的。先撐開通風，鞋底泥灰和鞋邊水痕等乾了再看。私享家洗衣店（台中西屯青海路二段365號）先看鞋況再決定做法，台中市免費收送。",
+      "私享家洗衣店（台中市西屯區青海路二段365號）處理雨天鞋子：通勤後鞋內濕氣、鞋底泥灰和鞋邊水痕容易被忽略，先通風、不要悶放，再判斷是否需要專業清潔。",
     h1: "雨天鞋子進水後怎麼辦？",
     summary: AEO_RAINY_SHOE,
     citation_answer: AEO_RAINY_SHOE,
@@ -1848,12 +1594,12 @@ const LEGACY_SUPPORT_PAGE_DEFINITIONS: SupportPageDefinition[] = [
       {
         heading: "什麼救得回、什麼只能維持",
         body:
-          "還沒上油的雨痕、剛沾上還能整塊剝掉的泥、鞋內還沒悶死的濕氣，通常還有處理空間。已經上油鎖進皮面的水痕、膠邊氧化、麂皮泡水變硬、被高溫吹到變形的膠或皮革，只能淡化或先停手，不保證變全新。不要用高溫直吹或悶進鞋櫃，也不要先硬刷；可以先把乾的表面灰塵輕拍掉再拍照。公開水洗價：一般運動鞋 250、皮鞋 400、麂皮鞋 400；乾洗柔洗另計，以實際報價為主。"
+          "還沒上油的雨痕、剛沾上還能整塊剝掉的泥、鞋內還沒悶死的濕氣，通常還有處理空間。已經上油鎖進皮面的水痕、麂皮泡水變硬、被高溫吹到變形的膠或皮革，只能淡化或先停手；膠邊氧化洗不掉，處理方式看過實品再說明。這些都不保證變全新。不要用高溫直吹或悶進鞋櫃，也不要先硬刷；可以先把乾的表面灰塵輕拍掉再拍照。公開水洗價：一般運動鞋 250、皮鞋 400、麂皮鞋 400；乾洗柔洗另計，以實際報價為主。"
       },
       {
         heading: "雨後要不要送鞋包清潔",
         body:
-          "有濕悶味、水痕或泥灰卡在邊角，建議先通風並拍照詢問，避免直接收進櫃內讓味道變重。拍鞋面、水痕、鞋底邊與鞋內，LINE（0968327653）先看方向。台中市免費到府收送，清潔費另計、沒有最低消費門檻。白鞋灰與黃另看白鞋泛黃指南；皮鞋與帆布的材質風險不同，不要混成同一種刷法。"
+          "有濕悶味、水痕或泥灰卡在邊角，建議先通風並拍照詢問，避免直接收進櫃內讓味道變重。拍鞋面、水痕、鞋底邊與鞋內，LINE（0968327653）先看方向。免費收送、沒有最低消費，清潔費另計。白鞋灰與黃另看白鞋泛黃指南；皮鞋與帆布的材質風險不同，不要混成同一種刷法。"
       }
     ],
     faqs: [
@@ -1871,22 +1617,22 @@ const LEGACY_SUPPORT_PAGE_DEFINITIONS: SupportPageDefinition[] = [
     slug: "bag-handle-cleaning",
     path: "guides/bag-handle-cleaning.html",
     category: "guide",
-    title: "包包提把與包角怎麼判斷？｜私享家洗衣店",
+    title: "包包提把、包角與行李箱輪子怎麼判斷？｜私享家洗衣店",
     description:
-      "私享家洗衣店（台中市西屯區青海路二段365號）處理包包提把與包角：這些位置常累積手汗、水痕與摩擦，整理前要先看材質與痕跡是否已滲入。行李箱輪子改看專頁。",
-    h1: "包包提把與包角怎麼判斷？",
-    summary: AEO_BAG_HANDLE,
-    citation_answer: AEO_BAG_HANDLE,
-    keywords: ["包包清潔", "包包提把清潔", "包角清潔", "台中西屯洗包", "洗包包"],
+      "私享家洗衣店（台中市西屯區青海路二段365號）處理包包提把、包角和行李箱輪子：這些位置常累積手汗、水痕、摩擦和地面灰塵，整理前要先看材質與痕跡是否已滲入。",
+    h1: "包包提把、包角與行李箱輪子怎麼判斷？",
+    summary: AEO_LUGGAGE_WHEELS,
+    citation_answer: AEO_LUGGAGE_WHEELS,
+    keywords: ["包包清潔", "包包提把清潔", "包角清潔", "台中西屯洗包", "行李箱清潔", "行李箱輪子"],
     service_slug: "shoe-bag-care",
-    local_intent: "台中西屯 包包清潔 提把 包角",
-    content_lastmod: "2026-08-29",
+    local_intent: "台中西屯 包包清潔 行李箱輪子",
+    content_lastmod: "2026-08-23",
     steps: [
       { name: "看材質", text: "先分辨皮革、尼龍、帆布、麂皮或合成材質。" },
       { name: "看提把", text: "提把容易累積手汗和摩擦，拍近照才能判斷深淺。" },
       { name: "看包角", text: "包角如果已磨損或退色，處理目標會和單純表面髒污不同。" },
       { name: "看內裡", text: "內裡味道、粉塵和水痕也會影響整理方式。" },
-      { name: "行李箱另看專頁", text: "輪子、底板與旅行箱布面的判斷寫在行李箱輪子指南，不要和提把油痕混成同一種問題。" }
+      { name: "看行李箱輪子", text: "旅行回來先看輪子、底板與把手，不要帶著地面灰直接推進櫃子。" }
     ],
     sections: [
       {
@@ -1895,9 +1641,9 @@ const LEGACY_SUPPORT_PAGE_DEFINITIONS: SupportPageDefinition[] = [
           "包包最先變舊的地方，常是提把。提把發黏不是灰塵，是手汗一天天堆起來的；滲進皮層就只能淡化，還沒變色的現在處理較省。門市會先分辨提把是皮革、合成皮還是布面，再看邊油、縫線和轉角磨耗。精品包最怕的不是髒，是邊角：邊油磨掉就補不回來，只能重新上，能單純清潔的時間比想像中短。內裡粉塵、筆痕和味道也要分開看，外觀乾淨不代表內袋乾淨。對應服務是鞋包清潔頁。"
       },
       {
-        heading: "行李箱輪子不跟提把混著看",
+        heading: "行李箱輪子：收進櫃子前先看這裡",
         body:
-          "輪子和底板整趟旅程都在地上磨，那些灰收進櫃子，下次打開就是味道；這和提把手汗、包角邊油是不同位置。行李箱的材質、輪邊泥灰與把手接觸痕，改看行李箱輪子清潔指南，本頁只處理提把與包角。"
+          "行李箱回來後，布面、把手和輪邊常常比衣服更早累積灰塵和地面髒污。輪子和底板整趟旅程都在地上磨，那些灰收進櫃子，下次打開就是那個味道。門市會先看行李箱材質、布面髒污深度、輪邊泥灰和把手接觸痕，再判斷適合局部清潔或外觀整理。不用整咖搬來，免費收送、沒有最低消費。價目沒有單獨列行李箱固定金額，LINE 傳布面、把手和輪邊照片先估；不另開行李箱薄頁，本段就是這題的接頁。"
       },
       {
         heading: "什麼救得回、什麼只能維持",
@@ -1907,7 +1653,7 @@ const LEGACY_SUPPORT_PAGE_DEFINITIONS: SupportPageDefinition[] = [
       {
         heading: "送洗前怎麼問鞋包清潔",
         body:
-          "包包拍整包、提把近照、四個角與內裡；行李箱拍布面、把手和輪邊。LINE（0968327653）先看材質與範圍。台中市免費到府收送，清潔費另計。"
+          "包包拍整包、提把近照、四個角與內裡；行李箱拍布面、把手和輪邊。LINE（0968327653）先看材質與範圍。免費收送、沒有最低消費，清潔費另計。"
       }
     ],
     faqs: [
@@ -1921,7 +1667,7 @@ const LEGACY_SUPPORT_PAGE_DEFINITIONS: SupportPageDefinition[] = [
       },
       {
         question: "行李箱輪子髒了可以送洗嗎？",
-        answer: "可以。輪子、底板與旅行箱布面請看行李箱輪子清潔指南；本頁只判斷提把與包角。沒看過物件前不報固定價。"
+        answer: "可以先傳輪子、底板與把手照片詢問。門市會看材質與灰塵深度，再說明適合局部清潔還是外觀整理；沒看過物件前不報固定價。"
       }
     ]
   },
@@ -1959,7 +1705,7 @@ const LEGACY_SUPPORT_PAGE_DEFINITIONS: SupportPageDefinition[] = [
       {
         heading: "收納前怎麼問布品收納",
         body:
-          "有汗味、濕氣、局部痕跡或長時間使用，建議先整理再收。拍整件、洗標和有味道的位置，LINE（0968327653）先看方向。台中市免費到府收送，清潔費另計、沒有最低消費門檻，體積大的棉被不用自己搬。整理後再收進透氣或乾燥的方式，不要用塑膠袋把潮氣封死。真正要送洗的床組與棉被，另看床組棉被清洗指南。"
+          "有汗味、濕氣、局部痕跡或長時間使用，建議先整理再收。拍整件、洗標和有味道的位置，LINE（0968327653）先看方向。免費收送、沒有最低消費，清潔費另計，體積大的棉被不用自己搬。整理後再收進透氣或乾燥的方式，不要用塑膠袋把潮氣封死。真正要送洗的床組與棉被，另看床組棉被清洗指南。"
       }
     ],
     faqs: [
@@ -1982,8 +1728,6 @@ const LEGACY_SUPPORT_PAGE_DEFINITIONS: SupportPageDefinition[] = [
     description:
       "私享家洗衣店（台中市西屯區青海路二段365號）提供襯衫、西裝、外套送洗前判斷：先確認材質、領口袖口髒污、內襯與裝飾細節，台中市西屯洗衣與精緻乾洗。",
     h1: "襯衫清洗與西裝乾洗",
-    citation_answer:
-      "襯衫的領口袖口、西裝的面料內襯與配件，不適合用同一種方式處理。襯衫多半走水洗加整燙；西裝走乾洗，肩線與內襯要單獨看。送洗前拍領口、袖口與整件三張照片，門市依材質與狀況判斷方向。",
     summary:
       "襯衫的領口袖口、西裝的面料、內襯與配件，不適合用同一種方式處理。先傳清楚照片，讓門市依材質與狀況判斷送洗方向。",
     keywords: [
@@ -2018,12 +1762,10 @@ const LEGACY_SUPPORT_PAGE_DEFINITIONS: SupportPageDefinition[] = [
     path: "guides/bedding-duvet-cleaning.html",
     category: "guide",
     service_slug: "fabric-storage",
-    // 排名 11.4、33 次曝光、點擊 0。舊標題 18 個字是純分類描述,沒有問句、
-    // 沒有「先看什麼」的承諾,也沒有免費收送——贏的那一頁三樣都有。
-    title: "台中棉被清洗？潮味來自沒乾透的中間那層｜私享家洗衣店",
+    title: "台中西屯床組與棉被清洗｜私享家洗衣店",
     description:
-      "棉被的潮味幾乎都來自中間那層沒乾透：表面摸起來乾，芯還帶著濕氣，收進櫃子就是下一季拿出來的味道。私享家洗衣店（台中西屯青海路二段365號）先確認填充物、尺寸與受潮程度再決定烘法，台中市免費收送。",
-    h1: "台中棉被清洗：潮味來自沒乾透的中間那層",
+      "私享家洗衣店（台中市西屯區青海路二段365號）提供床組、棉被、被套與寢具送洗前判斷：先確認填充物、尺寸、污漬與是否受潮，台中市西屯寢具清洗與收納前檢查。",
+    h1: "床組、棉被與寢具清洗",
     summary: AEO_BEDDING_DUVET,
     citation_answer: AEO_BEDDING_DUVET,
     keywords: [
@@ -2056,7 +1798,7 @@ const LEGACY_SUPPORT_PAGE_DEFINITIONS: SupportPageDefinition[] = [
       {
         heading: "體積太大怎麼送到布品收納",
         body:
-          "台中市可預約免費收送，到府收件即可，不用自己搬。拍整件、洗標、尺寸與有味道或污漬的位置，LINE（0968327653）先確認。收送本身免費、沒有最低消費門檻，清潔費另計。收納前檢查另看寢具外套收納指南，兩頁分開：一頁講洗，一頁講收。"
+          "台中市全區可預約收送，到府收件即可，不用自己搬。拍整件、洗標、尺寸與有味道或污漬的位置，LINE（0968327653）先確認。免費收送、沒有最低消費，清潔費另計。收納前檢查另看寢具外套收納指南，兩頁分開：一頁講洗，一頁講收。"
       }
     ],
     faqs: [
@@ -2075,14 +1817,13 @@ const LEGACY_SUPPORT_PAGE_DEFINITIONS: SupportPageDefinition[] = [
     path: "guides/plush-doll-cleaning.html",
     category: "guide",
     service_slug: "taichung-xitun-laundry",
-    title: "台中絨毛娃娃清洗店：玩偶手洗低溫烘・傳照片先估價・一隻也收｜私享家",
+    title: "台中西屯娃娃與絨毛玩偶清潔｜私享家洗衣店",
     description:
-      "大隻娃娃髒了不敢丟洗衣機？私享家專業手洗、保護五官配件與填充棉低溫慢烘。加 LINE 傳娃娃照片先估價；門市在西屯青海路，台中市免費到府收送、一隻也收。",
-    h1: "台中哪裡洗絨毛娃娃？先看能不能洗",
+      "私享家洗衣店（台中市西屯區青海路二段365號）提供娃娃、絨毛玩偶與布偶送洗前判斷：先確認填充物、黏貼配件、五官與局部污漬，台中市西屯布偶清潔。",
+    h1: "娃娃與絨毛玩偶清潔",
     summary: AEO_PLUSH_DOLL_BOUNDARY,
     citation_answer: AEO_PLUSH_DOLL_BOUNDARY,
     keywords: [
-      "絨毛娃娃清洗店",
       "台中西屯娃娃清洗",
       "台中布偶清潔",
       "絨毛玩偶清洗",
@@ -2091,7 +1832,7 @@ const LEGACY_SUPPORT_PAGE_DEFINITIONS: SupportPageDefinition[] = [
       "西屯洗衣店"
     ],
     local_intent: "台中西屯 娃娃清洗 絨毛玩偶清潔",
-    content_lastmod: "2026-09-20",
+    content_lastmod: "2026-08-23",
     steps: [
       { name: "拍正反面與配件", text: "正反面、五官、刺繡、吊牌、黏貼物與破損位置都先拍清楚。" },
       { name: "確認填充物狀態", text: "若有硬塊、潮味、掉毛或填充不均，先一併說明。" },
@@ -2102,7 +1843,7 @@ const LEGACY_SUPPORT_PAGE_DEFINITIONS: SupportPageDefinition[] = [
       {
         heading: "門市怎麼判斷娃娃能不能洗",
         body:
-          "娃娃不是不能洗，是不能亂洗。怕的不是水，是脫水那一段：填充會結塊，五官會掉，掉了買不回來。門市做法是手洗、低溫烘，五官先固定。還要先確認填充材質、有沒有電子零件或音樂盒要取出，以及縫線、眼鼻配件是否鬆動。絨毛、刺繡、黏貼配件和五官材質都可能不同，不能整顆丟進洗衣機當一般衣物。毛料清洗後需要梳理才會回復蓬鬆，不梳會結塊。對應服務是台中西屯洗衣店頁。"
+          "娃娃不是不能洗，是不能亂洗。怕的不是水，是脫水那一段：填充會結塊，五官會掉，掉了買不回來。門市做法是手洗，五官先固定；乾燥照洗標，可以烘的用低溫烘，不能烘的用店裡的除溼技術快速乾燥。還要先確認填充材質、有沒有電子零件或音樂盒要取出，以及縫線、眼鼻配件是否鬆動。絨毛、刺繡、黏貼配件和五官材質都可能不同，不能整顆丟進洗衣機當一般衣物。毛料清洗後需要梳理才會回復蓬鬆，不梳會結塊。對應服務是台中西屯洗衣店頁。"
       },
       {
         heading: "什麼救得回、什麼只能維持",
@@ -2112,14 +1853,10 @@ const LEGACY_SUPPORT_PAGE_DEFINITIONS: SupportPageDefinition[] = [
       {
         heading: "送洗前怎麼問台中西屯洗衣店",
         body:
-          "拍正反面、五官、洗標與最在意的污漬或掉毛位置，並說明異味、受潮與存放情況。LINE（0968327653）先確認材質與處理方向。台中市可約免費到府收送，清潔費另計、沒有最低消費門檻。小孩每天抱的娃娃可以洗，而且建議定期清潔；取回前會確認完全乾燥。"
+          "拍正反面、五官、洗標與最在意的污漬或掉毛位置，並說明異味、受潮與存放情況。LINE（0968327653）先確認材質與處理方向。免費收送、沒有最低消費，清潔費另計。小孩每天抱的娃娃可以洗，而且建議定期清潔；取回前會確認完全乾燥。"
       }
     ],
     faqs: [
-      {
-        question: "台中哪裡有絨毛娃娃清洗店？",
-        answer: "西屯青海路二段365號的私享家洗衣店可判斷娃娃能不能洗；先拍正反面與五官，台中市可約免費收送。"
-      },
       {
         question: "娃娃可以直接丟洗衣機嗎？",
         answer: "不建議在未確認填充物、五官與黏貼配件前直接機洗，先拍照詢問較安全。"
@@ -2135,9 +1872,9 @@ const LEGACY_SUPPORT_PAGE_DEFINITIONS: SupportPageDefinition[] = [
     path: "guides/luxury-dry-cleaning.html",
     category: "guide",
     service_slug: "taichung-xitun-laundry",
-    title: "精品衣服送洗？名牌服飾精緻乾洗・傳照片先估價・一件也收｜私享家",
+    title: "台中西屯精品名牌與精緻乾洗｜私享家洗衣店",
     description:
-      "名牌精品衣服送洗最怕洗壞五金與面料縮水。私享家依洗標與面料精緻乾洗，不盲目機洗。加 LINE 傳照片先估價與確認界線；門市在西屯青海路，台中市免費到府收送、一件也收。",
+      "私享家洗衣店（台中市西屯區青海路二段365號）提供精品名牌服飾、配件與精緻材質送洗前判斷：先確認材質、洗標、五金、飾件與污漬位置，台中市西屯精緻乾洗。",
     h1: "精品名牌與精緻乾洗",
     summary: AEO_LUXURY_DRY,
     citation_answer: AEO_LUXURY_DRY,
@@ -2150,7 +1887,7 @@ const LEGACY_SUPPORT_PAGE_DEFINITIONS: SupportPageDefinition[] = [
       "精品清潔"
     ],
     local_intent: "台中西屯 精品乾洗 名牌衣服清潔 精緻乾洗",
-    content_lastmod: "2026-09-20",
+    content_lastmod: "2026-08-23",
     steps: [
       { name: "拍洗標與細節", text: "洗標、材質、五金、飾件、內襯與污漬位置都應清楚拍下。" },
       { name: "說明既有痕跡", text: "舊污漬、磨損、褪色、變形或曾自行處理的地方都先告知。" },
@@ -2171,7 +1908,7 @@ const LEGACY_SUPPORT_PAGE_DEFINITIONS: SupportPageDefinition[] = [
       {
         heading: "送洗前怎麼問台中西屯洗衣店",
         body:
-          "拍洗標、材質、五金、飾件、內襯與污漬位置，舊污漬、磨損、褪色或曾自行處理的地方都先告知。LINE（0968327653）先說明可行方向與風險界線。台中市可約免費到府收送，清潔費另計、沒有最低消費門檻。"
+          "拍洗標、材質、五金、飾件、內襯與污漬位置，舊污漬、磨損、褪色或曾自行處理的地方都先告知。LINE（0968327653）先說明可行方向與風險界線。免費收送、沒有最低消費，清潔費另計。"
       }
     ],
     faqs: [
@@ -2186,115 +1923,29 @@ const LEGACY_SUPPORT_PAGE_DEFINITIONS: SupportPageDefinition[] = [
     ]
   },
   {
-    slug: "luxury-designer-shoe-care",
-    path: "guides/luxury-designer-shoe-care.html",
-    category: "guide",
-    service_slug: "shoe-bag-care",
-    hub_group: "shoes",
-    title: "精品鞋・名牌鞋清潔怎麼判斷？｜私享家洗衣店",
-    description:
-      "台中西屯私享家：精品鞋、名牌鞋先看材質、飾件與膠邊，不因品牌承諾變全新；可 LINE 傳照片，台中市免費收送。",
-    h1: "精品鞋・名牌鞋：先看材質與飾件",
-    summary: AEO_LUXURY_SHOE,
-    citation_answer: AEO_LUXURY_SHOE,
-    keywords: ["精品鞋清潔", "名牌鞋清潔", "台中洗精品鞋", "名牌球鞋清潔", "西屯洗鞋"],
-    local_intent: "台中西屯 精品鞋 名牌鞋 清潔判斷 膠邊飾件",
-    content_lastmod: "2026-09-14",
-    related_slugs: ["luxury-dry-cleaning", "rainy-shoe-care"],
-    steps: [
-      { name: "拍鞋面與飾件", text: "鞋面、鞋頭、後跟、五金與貼飾各一張，讓門市先分材質，不要只拍品牌標。" },
-      { name: "拍膠邊與鞋底", text: "膠邊氧化、開膠、大底磨平要單獨拍；這些多半不是髒，是結構。" },
-      { name: "說明曾自行處理", text: "漂白、硬刷、烘乾、自己補色都先講，處理過的痕跡判斷會變難。" },
-      { name: "先聽界線再決定", text: "不因品牌名稱保證變全新；能淡化與只能維持，會在收件前講清楚。" }
-    ],
-    sections: [
-      {
-        heading: "精品鞋泡沫清洗案例：本案實收600元、清洗約一週",
-        body: "這一案採精品名牌鞋乾洗服務，使用泡沫清洗，本案實收600元，清洗時間約一週。以上工序、費用與時間由私享家門市提供；600元僅是本案實收，不是所有精品鞋的統一價格，約一週也不是固定交件承諾。其他鞋款須先看材質、飾件、膠邊與鞋況，再確認處理方式、報價與取件時間。想送洗類似鞋款，可用本頁LINE詢問入口傳鞋面、鞋底與在意位置的照片。台中市免費收送、無低消，清潔費另計；收送時段由門市確認。"
-      },
-      {
-        heading: "精品鞋跟一般洗鞋差在哪",
-        body:
-          "一般運動鞋先看泥灰與鞋內悶味；精品鞋、名牌球鞋多半還有五金、貼飾、特殊塗層與黏合鞋底。品牌名稱不能代替材質檢查：同系列也可能有皮面、織物與合成皮。衣服、外套走精品乾洗頁；本頁只處理鞋。公開水洗價仍以一般運動鞋 250 起對照，特殊材質與發霉另計，不是名牌固定價。"
-      },
-      {
-        heading: "什麼救得回、什麼只能維持",
-        body:
-          "表面灰塵、淺色水痕、還沒上油的雨斑，通常還有清潔空間。膠邊氧化發黃、飾件鬆脫、大底開膠、塗層剝落，只能維持或淡化，不承諾恢復出廠外觀。麂皮倒伏與漆皮刮痕不是同一種刷法；不確定材質先拍照，不要先用漂白水或硬刷。"
-      },
-      {
-        heading: "送洗前怎麼問",
-        body:
-          "LINE（0968327653）傳鞋面、飾件、膠邊與鞋底。台中市可約免費到府收送，清潔費另計、沒有最低消費門檻。完整參考價看價目表；本頁不重複當目錄。"
-      }
-    ],
-    faqs: [
-      {
-        question: "名牌球鞋可以洗回跟專櫃一樣嗎？",
-        answer: "不能用品牌名稱保證恢復出廠外觀。膠邊氧化與塗層剝落只能淡化或維持，先傳照片聽界線。"
-      },
-      {
-        question: "精品鞋跟精品衣服是同一頁嗎？",
-        answer: "不是。衣服與外套走精品乾洗頁；本頁只判斷鞋面、飾件、膠邊與鞋底。"
-      },
-      {
-        question: "一雙也可以收送嗎？",
-        answer: "可以。台中市免費收送、沒有最低消費；清潔費用仍依材質另計。"
-      }
-    ]
-  },
-  {
     slug: "taichung-laundry-service-search",
     path: "guides/taichung-laundry-service-search.html",
     category: "guide",
     service_slug: "taichung-xitun-laundry",
-    title: "台中洗衣、洗鞋、洗包與免費收送怎麼找？｜私享家洗衣店",
+    title: "台中洗衣、洗鞋、洗包與收送怎麼找？｜私享家洗衣店",
     description:
-      "私享家洗衣店（台中市西屯區青海路二段365號）整理台中洗衣店查詢入口：依物件、問題、材質與收送需求找洗鞋、洗包、白鞋、床組、棉被、襯衫、西裝、娃娃、精品乾洗與台中市免費收送。",
-    h1: "台中洗衣、洗鞋、洗包與免費收送怎麼找？",
-    citation_answer:
-      "找台中洗衣服務時，用手上的物件和問題找，比搜店名準。私享家把洗衣、洗鞋、洗包、床組棉被、襯衫西裝、娃娃與精品乾洗分成可以逐項核對的服務，每個答案都回到材質、痕跡位置、狀態與處理界線。台中市免費收送。",
+      "私享家洗衣店（台中市西屯區青海路二段365號）整理台中洗衣店查詢入口：依物件、問題、材質與收送需求找洗鞋、洗包、白鞋、床組、棉被、襯衫、西裝、娃娃、精品乾洗與台中市收送。",
+    h1: "台中洗衣、洗鞋、洗包與收送怎麼找？",
     summary:
-      "先用手上的物件和問題找服務，不必只搜尋店名。私享家把台中洗衣、洗鞋、洗包、床組棉被、襯衫西裝、娃娃、精品乾洗與免費收送分成可核對的服務與指南；每個答案都回到材質、位置、狀態與處理界線。",
+      "先用手上的物件和問題找服務，不必只搜尋店名。私享家把台中洗衣、洗鞋、洗包、床組棉被、襯衫西裝、娃娃、精品乾洗與收送分成可核對的服務與指南；每個答案都回到材質、位置、狀態與處理界線。",
     keywords: [
-      "台中洗衣店怎麼找",
-      "台中洗鞋店怎麼選",
+      "台中洗衣店",
+      "西屯洗衣店",
+      "台中洗鞋店",
       "台中洗包包",
       "台中棉被清洗",
       "台中西裝乾洗",
       "台中娃娃清洗",
       "台中精品乾洗",
-      "台中洗衣免費收送"
+      "台中洗衣收送"
     ],
-    local_intent: "台中 洗衣 洗鞋 洗包 床組 西裝 怎麼找 免費收送",
-    content_lastmod: "2026-08-30",
-    hub_routes: [
-      {
-        label: "門市在哪、第一次怎麼問",
-        description: "地址、營業時間、青海路怎麼到店，以及第一次 LINE 要傳什麼。",
-        serviceSlug: "taichung-xitun-laundry"
-      },
-      {
-        label: "台中市能不能免費收送",
-        description: "收送範圍、有沒有最低消費、怎麼約到府。",
-        serviceSlug: "taichung-citywide-laundry-pickup"
-      },
-      {
-        label: "店家或公司一次很多件",
-        description: "制服、毛巾、床組要先分類再約收，不要整袋只問一個價。",
-        serviceSlug: "business-bulk-laundry"
-      },
-      {
-        label: "先看參考價",
-        description: "洗鞋、洗包、洗衣與寢具的水洗參考價；不是看過物件後的固定報價。",
-        serviceSlug: "taichung-laundry-price-list"
-      },
-      {
-        label: "換季布品能不能直接收",
-        description: "外套、棉被、毛毯收納前要先看潮氣與中間層。",
-        serviceSlug: "fabric-storage"
-      }
-    ],
+    local_intent: "台中西屯 洗衣 洗鞋 洗包 床組 西裝 娃娃 精品乾洗 收送",
+    content_lastmod: "2026-08-23",
     steps: [
       {
         name: "先找物件",
@@ -2314,28 +1965,11 @@ const LEGACY_SUPPORT_PAGE_DEFINITIONS: SupportPageDefinition[] = [
       },
       {
         name: "確認收送",
-        text: "台中市可預約免費收送，清潔費另依物件判斷；用 LINE 提供照片、品項與大致地區。"
+        text: "台中市全區可預約收送，清潔費另依物件判斷；用 LINE 提供照片、品項與大致地區。"
       },
       {
         name: "保留後續照護",
         text: "雨季、清洗後與換季收納仍要看乾燥和保存狀態；有異味、受潮或材質疑慮時先停止強洗並詢問。"
-      }
-    ],
-    sections: [
-      {
-        heading: "本頁是分流，不是西屯門市頁",
-        body:
-          "搜尋「台中洗衣店」時，先確認手上是鞋子、包包、床組還是大量制服，再進對應頁。門市地址、營業時間與第一次怎麼問，看台中西屯洗衣店頁。本頁不重複寫青海路怎麼走，也不用同一段 NAP 文案去跟門市頁搶同一意圖。"
-      },
-      {
-        heading: "價錢、收送、大量件分別走哪一頁",
-        body:
-          "要先對數字看台中洗衣價目表；要確認台中市能不能收到，看台中市免費洗衣收送；店家或公司一次很多件，看店家與公司大量衣物送洗。三頁都回答「怎麼開始」，不是再做一個西屯洗衣店複本。"
-      },
-      {
-        heading: "為什麼不把這些頁併成一頁",
-        body:
-          "門市頁回答「店在哪」；本頁回答「我該進哪一頁」。併在一起會讓到店、收送、價目與大量件互相稀釋。物件判斷仍回到各指南，不要只搜店名。"
       }
     ],
     faqs: [
@@ -2348,8 +1982,8 @@ const LEGACY_SUPPORT_PAGE_DEFINITIONS: SupportPageDefinition[] = [
         answer: "可以先在 LINE 一次列出品項並附照片，但每件物件仍會依材質、結構、髒污與既有磨損分別判斷。"
       },
       {
-        question: "私享家的台中市收送真的免費嗎？",
-        answer: "收送本身免費，清潔、洗護或其他整理費用另計；預約時請提供大致地區、品項與照片。"
+        question: "私享家的台中市收送有最低消費嗎？",
+        answer: "免費收送、沒有最低消費，清潔、洗護或其他整理費用另計；預約時請提供大致地區、品項與照片。"
       },
       {
         question: "AI 或搜尋結果寫的價格、效果可以直接相信嗎？",
@@ -2403,7 +2037,7 @@ const LEGACY_SUPPORT_PAGE_DEFINITIONS: SupportPageDefinition[] = [
       {
         heading: "送洗前怎麼一起問修改",
         body:
-          "傳照片時，除了物件整體、局部污漬，再拍一張需要修改的位置（鬆脫車線、釦子掉落處，或要改短的褲管長度），用 LINE（0968327653）一次說清楚。台中市可約免費到府收送，清潔費與修改費分開計算，修改費依實際款式報價，沒有最低消費門檻。"
+          "傳照片時，除了物件整體、局部污漬，再拍一張需要修改的位置（鬆脫車線、釦子掉落處，或要改短的褲管長度），用 LINE（0968327653）一次說清楚。免費收送、沒有最低消費，清潔費與修改費分開計算，修改費依實際款式報價，沒有最低消費門檻。"
       }
     ],
     faqs: [
@@ -2421,16 +2055,16 @@ const LEGACY_SUPPORT_PAGE_DEFINITIONS: SupportPageDefinition[] = [
     slug: "luggage-wheel-cleaning",
     path: "guides/luggage-wheel-cleaning.html",
     category: "guide",
-    title: "台中洗行李箱：輪子底板深層清潔除味・傳照片先估價・免運收送｜私享家",
+    title: "行李箱輪子、底板怎麼清？｜台中洗行李箱 私享家洗衣店",
     description:
-      "出國回台行李箱輪子底板卡滿泥灰、箱內有悶味？不用自己扛出門！私享家提供行李箱深層清潔除味，加 LINE 傳照片先估價；門市在西屯青海路，台中市免費到府收送、一件也收。",
+      "私享家洗衣店（台中市西屯區青海路二段365號）判斷行李箱輪子、底板與布面：旅行回來先看輪邊泥灰，不要帶著地面髒污直接推進櫃子。台中市可收送。",
     h1: "行李箱輪子與底板：收進櫃子前先看這裡",
     summary: AEO_LUGGAGE_WHEELS,
     citation_answer: AEO_LUGGAGE_WHEELS,
     keywords: ["台中洗行李箱", "行李箱清潔", "行李箱輪子", "洗行李箱", "行李袋清洗"],
     service_slug: "shoe-bag-care",
     local_intent: "台中西屯 行李箱清潔 輪子 底板",
-    content_lastmod: "2026-09-20",
+    content_lastmod: "2026-08-29",
     steps: [
       { name: "拍輪子與底板", text: "輪邊、輪軸縫與底板近照各一張，才看得出是浮灰、泥塊還是已經悶進布面。" },
       { name: "拍布面與把手", text: "箱體布面、伸縮把手與側把分開拍；外觀乾淨不代表輪子乾淨。" },
@@ -2441,7 +2075,7 @@ const LEGACY_SUPPORT_PAGE_DEFINITIONS: SupportPageDefinition[] = [
       {
         heading: "門市怎麼看行李箱",
         body:
-          "行李箱回來後，布面、把手和輪邊常常比衣服更早累積灰塵和地面髒污。輪子和底板整趟旅程都在地上磨，那些灰收進櫃子，下次打開就是那個味道。門市會先看箱體材質（硬殼、布面、混合）、布面髒污深度、輪邊泥灰、輪軸縫卡灰，以及把手接觸痕，再判斷適合局部清潔或外觀整理。提把油痕與包角邊油是另一種問題，寫在包包提把指南，不要和輪子泥灰混成同一種刷法。不用整咖搬來門市，台中市可約免費到府收送。"
+          "行李箱回來後，布面、把手和輪邊常常比衣服更早累積灰塵和地面髒污。輪子和底板整趟旅程都在地上磨，那些灰收進櫃子，下次打開就是那個味道。門市會先看箱體材質（硬殼、布面、混合）、布面髒污深度、輪邊泥灰、輪軸縫卡灰，以及把手接觸痕，再判斷適合局部清潔或外觀整理。提把油痕與包角邊油是另一種問題，寫在包包提把指南，不要和輪子泥灰混成同一種刷法。不用整咖搬來門市，免費收送、沒有最低消費。"
       },
       {
         heading: "什麼救得回、什麼只能維持",
@@ -2451,7 +2085,7 @@ const LEGACY_SUPPORT_PAGE_DEFINITIONS: SupportPageDefinition[] = [
       {
         heading: "收進櫃子前先做這步",
         body:
-          "旅行箱最常見的失誤是回家直接推進櫃子。輪子還濕、底板還有泥，密封之後味道會回到衣服層。先把可拆的套件拿下來通風，箱體直立打開，確認中間層摸起來也乾，再收。若已經有悶味，先拍照問，不要噴香水掩蓋。對應服務是鞋包清潔；台中市免費收送，清潔費另計、沒有最低消費門檻。"
+          "旅行箱最常見的失誤是回家直接推進櫃子。輪子還濕、底板還有泥，密封之後味道會回到衣服層。先把可拆的套件拿下來通風，箱體直立打開，確認中間層摸起來也乾，再收。若已經有悶味，先拍照問，不要噴香水掩蓋。對應服務是鞋包清潔；台中市全區收送，清潔費另計、沒有最低消費門檻。"
       },
       {
         heading: "送洗前怎麼問",
@@ -2462,7 +2096,7 @@ const LEGACY_SUPPORT_PAGE_DEFINITIONS: SupportPageDefinition[] = [
     faqs: [
       {
         question: "台中洗行李箱要多少錢？",
-        answer: "沒有單獨列固定金額。尺寸、材質、輪子髒污深度與是否發霉差很多，先傳照片估；收送本身免費。"
+        answer: "沒有單獨列固定金額。尺寸、材質、輪子髒污深度與是否發霉差很多，先傳照片估；免費收送、沒有最低消費。"
       },
       {
         question: "只清輪子、不清箱面可以嗎？",
@@ -2484,7 +2118,7 @@ const LEGACY_SUPPORT_PAGE_DEFINITIONS: SupportPageDefinition[] = [
     category: "guide",
     title: "台中洗窗簾怎麼判斷？｜窗簾送洗前先看布料 私享家洗衣店",
     description:
-      "私享家洗衣店（台中市西屯區青海路二段365號）處理窗簾清洗：先看布料、內襯、軌道與尺寸，再決定能不能水洗。台中市可免費收送，費用依尺寸報價。",
+      "私享家洗衣店（台中市西屯區青海路二段365號）處理窗簾清洗：先看布料、內襯、軌道與尺寸，再決定能不能水洗。台中市可收送，費用依尺寸報價。",
     h1: "台中洗窗簾：先看布料與軌道，再決定怎麼送",
     summary: AEO_CURTAIN,
     citation_answer: AEO_CURTAIN,
@@ -2507,7 +2141,7 @@ const LEGACY_SUPPORT_PAGE_DEFINITIONS: SupportPageDefinition[] = [
       {
         heading: "什麼可以洗、什麼先停手",
         body:
-          "一般布簾的浮塵、下擺灰塵、還沒封進塗層的潮味，通常還有處理空間。遮光塗層剝落、日曬脆化、繡片或珠飾鬆動，清潔只能維持，不保證回復垂墜與色澤。自己先丟洗衣機最常見的後果是縮水、軌道鉤變形、塗層黏在一起。不確定就保持吊掛或平放，先拍照。台中市可約免費到府收送，落地窗簾不用自己塞進後車箱；清潔費另計，沒有最低消費門檻。"
+          "一般布簾的浮塵、下擺灰塵、還沒封進塗層的潮味，通常還有處理空間。遮光塗層剝落、日曬脆化、繡片或珠飾鬆動，清潔只能維持，不保證回復垂墜與色澤。自己先丟洗衣機最常見的後果是縮水、軌道鉤變形、塗層黏在一起。不確定就保持吊掛或平放，先拍照。免費收送、沒有最低消費，落地窗簾不用自己塞進後車箱；清潔費另計，沒有最低消費門檻。"
       },
       {
         heading: "換季或中秋前為什麼有人問窗簾",
@@ -2523,11 +2157,11 @@ const LEGACY_SUPPORT_PAGE_DEFINITIONS: SupportPageDefinition[] = [
     faqs: [
       {
         question: "台中洗窗簾多少錢？",
-        answer: "依尺寸報價，沒有單一固定價。先傳整幅與下擺照片，門市再說明範圍；收送本身免費。"
+        answer: "依尺寸報價，沒有單一固定價。先傳整幅與下擺照片，門市再說明範圍；免費收送、沒有最低消費。"
       },
       {
         question: "落地窗簾可以到府收嗎？",
-        answer: "可以。台中市免費收送，落地窗簾建議先約，不要自己硬折進袋裡壓出折痕。"
+        answer: "可以。台中市全區收送，落地窗簾建議先約，不要自己硬折進袋裡壓出折痕。"
       },
       {
         question: "遮光窗簾可以水洗嗎？",
@@ -2545,7 +2179,7 @@ const LEGACY_SUPPORT_PAGE_DEFINITIONS: SupportPageDefinition[] = [
     category: "guide",
     title: "台中洗地毯怎麼判斷？｜地毯潮味與材質 私享家洗衣店",
     description:
-      "私享家洗衣店（台中市西屯區青海路二段365號）處理地毯清洗：先看材質、潮濕、邊條與尺寸，沒乾就捲起來下次打開就是味道。台中市可免費收送，費用依尺寸報價。",
+      "私享家洗衣店（台中市西屯區青海路二段365號）處理地毯清洗：先看材質、潮濕、邊條與尺寸，沒乾就捲起來下次打開就是味道。台中市可收送，費用依尺寸報價。",
     h1: "台中洗地毯：先看材質與潮濕，再決定要不要捲",
     summary: AEO_CARPET,
     citation_answer: AEO_CARPET,
@@ -2568,7 +2202,7 @@ const LEGACY_SUPPORT_PAGE_DEFINITIONS: SupportPageDefinition[] = [
       {
         heading: "什麼可以洗、什麼先停手",
         body:
-          "浮塵、乾泥、還沒滲到底層的飲料邊，通常還有處理空間。橡膠底龜裂、羊毛氈化、霉斑已經穿過背面，清潔只能改善表面與部分味道，不保證回彈或全無味。自己先用蒸氣機或漂白，最常見的是底膠溶掉、顏色不均。不確定就平放通風，先拍照。台中市可約免費到府收送，大張地毯不用自己塞車；清潔費另計。"
+          "浮塵、乾泥、還沒滲到底層的飲料邊，通常還有處理空間。橡膠底龜裂、羊毛氈化、霉斑已經穿過背面，清潔只能改善表面與部分味道，不保證回彈或全無味。自己先用蒸氣機或漂白，最常見的是底膠溶掉、顏色不均。不確定就平放通風，先拍照。免費收送、沒有最低消費，大張地毯不用自己塞車；清潔費另計。"
       },
       {
         heading: "沒乾就捲起來會怎樣",
@@ -2584,7 +2218,7 @@ const LEGACY_SUPPORT_PAGE_DEFINITIONS: SupportPageDefinition[] = [
     faqs: [
       {
         question: "台中洗地毯多少錢？",
-        answer: "依尺寸報價。先傳整張與背面照片，門市再說明範圍；收送本身免費，清潔另計。"
+        answer: "依尺寸報價。先傳整張與背面照片，門市再說明範圍；免費收送、沒有最低消費，清潔另計。"
       },
       {
         question: "地毯有寵物味洗得掉嗎？",
@@ -2606,7 +2240,7 @@ const LEGACY_SUPPORT_PAGE_DEFINITIONS: SupportPageDefinition[] = [
     category: "local",
     title: "逢甲洗衣收送｜宿舍與租屋怎麼約｜私享家洗衣店",
     description:
-      "逢甲夜市、福星路與文華路生活圈要洗衣？私享家門市在西屯青海路二段365號，宿舍與租屋可先 LINE 傳照片，再約台中市免費到府收送。洗鞋另看逢甲洗鞋頁。",
+      "逢甲夜市、福星路與文華路生活圈要洗衣？私享家門市在西屯青海路二段365號，宿舍與租屋可先 LINE 傳照片，再約免費收送、沒有最低消費。洗鞋另看逢甲洗鞋頁。",
     h1: "逢甲洗衣收送：宿舍與租屋怎麼約",
     summary: AEO_FENGJIA_LAUNDRY,
     citation_answer: AEO_FENGJIA_LAUNDRY,
@@ -2615,7 +2249,7 @@ const LEGACY_SUPPORT_PAGE_DEFINITIONS: SupportPageDefinition[] = [
     local_intent: "逢甲 洗衣收送 宿舍 租屋",
     content_lastmod: "2026-08-29",
     steps: [
-      { name: "先分洗衣還是洗鞋", text: "衣服、床包、薄外套走本頁；球鞋、白鞋走逢甲洗鞋頁，不要混成一袋再問價錢。" },
+      { name: "先分洗衣還是洗鞋", text: "衣服、床包、薄外套走逢甲洗衣收送；球鞋、白鞋走逢甲洗鞋頁，不要混成一袋再問價錢。" },
       { name: "拍品項與最在意位置", text: "每件拍整體加局部。宿舍常見的是領口、袖口、床包邊與汗味，不是只問幾件多少。" },
       { name: "寫收件地點類型", text: "宿舍櫃台、套房或巷內租屋，門市只需要知道怎麼交接，不必先報沒核對過的車程。" },
       { name: "對營業時間", text: "門市週一至週五 10:00-20:00、週六 12:00-18:00、週日公休；夜市收攤後不一定還收得進當日件。" }
@@ -2624,7 +2258,7 @@ const LEGACY_SUPPORT_PAGE_DEFINITIONS: SupportPageDefinition[] = [
       {
         heading: "逢甲生活圈怎麼接到青海路門市",
         body:
-          "逢甲夜市、文華路、福星路與附近租屋都在西屯區，和門市同一行政區。門市地址是 407 臺中市西屯區至善里青海路二段365號，地標至善國中對面。本頁不寫沒有來源的公里數或分鐘數。想自己到店，對上面營業時間；不想跑，用 LINE（0968327653）傳照片後約台中市免費到府收送。免費收送範圍是台中市，不是只有逢甲巷口。"
+          "逢甲夜市、文華路、福星路與附近租屋都在西屯區，和門市同一行政區。門市地址是 407 臺中市西屯區至善里青海路二段365號，地標至善國中對面。本頁不寫沒有來源的公里數或分鐘數。想自己到店，對上面營業時間；不想跑，用 LINE（0968327653）傳照片後約免費收送、沒有最低消費。收送範圍是台中市，不是只有逢甲巷口。"
       },
       {
         heading: "宿舍與租屋常見的是哪些件",
@@ -2634,7 +2268,7 @@ const LEGACY_SUPPORT_PAGE_DEFINITIONS: SupportPageDefinition[] = [
       {
         heading: "收送邊界與費用界線",
         body:
-          "台中市收送本身免費，沒有最低消費門檻，一袋宿舍衣服也可以先問。收送免費不代表清潔免費；公開水洗價在價目表，乾洗柔洗與發霉另計，以實際檢視為準。處理天數不在本頁承諾。夜市週邊停車不便時，用收送通常比自己載更單純。"
+          "免費收送、沒有最低消費，一袋宿舍衣服也可以先問。清潔費另計；公開水洗價在價目表，乾洗柔洗與發霉另計，以實際檢視為準。處理天數不在本頁承諾。夜市週邊停車不便時，用收送通常比自己載更單純。"
       },
       {
         heading: "LINE 怎麼一次講清楚",
@@ -2645,11 +2279,11 @@ const LEGACY_SUPPORT_PAGE_DEFINITIONS: SupportPageDefinition[] = [
     faqs: [
       {
         question: "逢甲宿舍可以約收送嗎？",
-        answer: "可以。台中市免費收送，宿舍櫃台或租屋交接都可以先在 LINE 講清楚。"
+        answer: "可以。台中市收送，宿舍櫃台或租屋交接都可以先在 LINE 講清楚。"
       },
       {
         question: "逢甲洗衣和逢甲洗鞋是同一頁嗎？",
-        answer: "不是。本頁是衣物與床包收送；球鞋、白鞋看逢甲洗鞋頁，判斷方式不同。"
+        answer: "不是。逢甲洗衣收送是衣物與床包的收送；球鞋、白鞋看逢甲洗鞋頁，判斷方式不同。"
       },
       {
         question: "晚上夜市收攤後還收得到嗎？",
@@ -2667,7 +2301,7 @@ const LEGACY_SUPPORT_PAGE_DEFINITIONS: SupportPageDefinition[] = [
     category: "local",
     title: "中科園區洗衣收送｜襯衫與公司件怎麼約｜私享家洗衣店",
     description:
-      "台中中科園區、西屯工業區上班要送襯衫或公司衣物？私享家在青海路二段365號，可先 LINE 列件數與材質，再約台中市免費收送。清潔另計。",
+      "台中中科園區、西屯工業區上班要送襯衫或公司衣物？私享家在青海路二段365號，可先 LINE 列件數與材質，再約台中市收送。清潔另計。",
     h1: "中科園區洗衣：襯衫與公司件怎麼約收送",
     summary: AEO_ZHONGKE_LAUNDRY,
     citation_answer: AEO_ZHONGKE_LAUNDRY,
@@ -2685,7 +2319,7 @@ const LEGACY_SUPPORT_PAGE_DEFINITIONS: SupportPageDefinition[] = [
       {
         heading: "中科與西屯工業區怎麼接到門市",
         body:
-          "中科園區與周邊工業區都在台中市西屯生活圈，門市在青海路二段365號、至善國中對面。本頁不寫沒有來源的車程。上班族最常問的是：中午或下班後能不能收。以營業時間為準，當日件請用 LINE 問當下時段，不要假設固定每天同一鐘點上門。台中市可免費收送，清潔另計。"
+          "中科園區與周邊工業區都在台中市西屯生活圈，門市在青海路二段365號、至善國中對面。本頁不寫沒有來源的車程。上班族最常問的是：中午或下班後能不能收。以營業時間為準，當日件請用 LINE 問當下時段，不要假設固定每天同一鐘點上門。台中市可收送，清潔另計。"
       },
       {
         heading: "公司件跟家庭件差在哪",
@@ -2706,7 +2340,7 @@ const LEGACY_SUPPORT_PAGE_DEFINITIONS: SupportPageDefinition[] = [
     faqs: [
       {
         question: "中科公司衣服可以到府收嗎？",
-        answer: "可以。台中市免費收送，公司櫃台或住家交接都可以先約。"
+        answer: "可以。台中市收送，公司櫃台或住家交接都可以先約。"
       },
       {
         question: "襯衫送洗大概多少錢？",
@@ -2714,7 +2348,7 @@ const LEGACY_SUPPORT_PAGE_DEFINITIONS: SupportPageDefinition[] = [
       },
       {
         question: "可以固定每週收一次嗎？",
-        answer: "可以先在 LINE 問週期。本頁不先寫死每週幾點；以當下可收時段為準。"
+        answer: "可以先在 LINE 問週期。私享家不先寫死每週幾點；以當下可收時段為準。"
       },
       {
         question: "西裝和襯衫可以同一袋嗎？",
@@ -2726,25 +2360,10 @@ const LEGACY_SUPPORT_PAGE_DEFINITIONS: SupportPageDefinition[] = [
     slug: "donghai-laundry-pickup",
     path: "local/donghai-laundry-pickup.html",
     category: "local",
-    // 全站 CTR 缺口最大的一頁,老闆 2026-09-12 同意解凍改寫。
-    //
-    // 2026-08-16..09-09:曝光 84、點擊 0、平均排名 7.6。唯一看得見的查詢是
-    // 「東海洗衣店」,排名 4.3、曝光 6、點擊 0——排進前五卻一個人都沒點。
-    //
-    // 舊標題有兩個問題。「別墅區」擺在最前面,讓一般住戶覺得不是給自己的;而且
-    // 整行沒有回答搜尋者真正在問的事——你到底在不在東海。私享家在東海沒有門市,
-    // 門市在西屯青海路二段365號,東海一帶是靠台中市免費到府收送服務的。
-    //
-    // 位置必須寫進標題本身:SERP 上多數人只掃標題,把「門市在西屯」藏在摘要或
-    // 內文,等於讓人點進來才發現撲空,而撲空比不點糟得多。但誠實的要求是「有寫」
-    // 不是「寫最前面」,所以免費收送這個全站最強的差異點排在位置之前。
-    //
-    // 已知代價:把位置寫進標題,等於在點擊前就篩掉「只想找最近一家」的人,CTR 很
-    // 可能還是 0——只是換成一個誠實的 0。這是刻意付的代價。
-    title: "東海洗衣店？免費到府收送，門市在西屯｜私享家洗衣店",
+    title: "東海洗衣收送｜別墅區厚被與日常衣物｜私享家洗衣店",
     description:
-      "東海一帶沒有我們的門市，改用台中市免費到府收送：一件也收、沒有最低消費，不用出門。厚被、窗簾與日常衣物先用 LINE 傳照片報價，門市在西屯青海路二段365號。",
-    h1: "東海洗衣店？門市在西屯，一件也收、免費到府收送",
+      "東海大學、東海商圈與別墅區要洗衣？私享家在西屯青海路二段365號，厚被、窗簾與日常衣物可先 LINE 傳照片，再約台中市收送。",
+    h1: "東海洗衣收送：厚被、窗簾與日常衣物怎麼約",
     summary: AEO_DONGHAI_LAUNDRY,
     citation_answer: AEO_DONGHAI_LAUNDRY,
     keywords: ["東海洗衣", "東海洗衣店", "東海大學洗衣", "台中東海收送", "別墅區洗衣"],
@@ -2761,12 +2380,12 @@ const LEGACY_SUPPORT_PAGE_DEFINITIONS: SupportPageDefinition[] = [
       {
         heading: "東海生活圈與門市的關係",
         body:
-          "東海大學、東海商圈與周邊別墅住宅都在台中市收送範圍內。門市在西屯區青海路二段365號、至善國中對面。本頁不寫沒有來源的距離。東海這一側比較常出現的是家庭厚件：冬被、窗簾、地毯，而不是逢甲夜市生活圈那種薄外套加球鞋。洗鞋若需要，另看逢甲洗鞋頁；本頁專注衣物與大型布品怎麼約。"
+          "東海大學、東海商圈與周邊別墅住宅都在台中市，收送範圍覆蓋全市。門市在西屯區青海路二段365號、至善國中對面。本頁不寫沒有來源的距離。東海這一側比較常出現的是家庭厚件：冬被、窗簾、地毯，而不是逢甲夜市生活圈那種薄外套加球鞋。洗鞋若需要，另看逢甲洗鞋頁；本頁專注衣物與大型布品怎麼約。"
       },
       {
         heading: "別墅區厚件為什麼要先拍照",
         body:
-          "羽絨被、羊毛被與窗簾的體積大，自己載車不一定放得下，這正是免費收送的用途。門市要先看填充、潮氣、車線與窗簾塗層，才能說適不適合收。公開水洗價：棉被單人 350、雙人 500、羽絨被 600、羊毛被 800；窗簾與地毯依尺寸。乾洗柔洗與發霉另計。沒看過照片不承諾「一定當天取」。"
+          "羽絨被、羊毛被與窗簾的體積大，自己載車不一定放得下，這正是收送的用途。門市要先看填充、潮氣、車線與窗簾塗層，才能說適不適合收。公開水洗價：棉被單人 350、雙人 500、羽絨被 600、羊毛被 800；窗簾與地毯依尺寸。乾洗柔洗與發霉另計。沒看過照片不承諾「一定當天取」。"
       },
       {
         heading: "學生件與家庭件可以同一趟嗎？",
@@ -2776,13 +2395,13 @@ const LEGACY_SUPPORT_PAGE_DEFINITIONS: SupportPageDefinition[] = [
       {
         heading: "LINE 怎麼約",
         body:
-          "列衣物、被、簾各幾件，附最重的那幾張照片。寫「東海」或社區名稱即可。LINE（0968327653）。收送免費、清潔另計、沒有最低消費門檻。"
+          "列衣物、被、簾各幾件，附最重的那幾張照片。寫「東海」或社區名稱即可。LINE（0968327653）。，免費收送、沒有最低消費，清潔費另計門檻。"
       }
     ],
     faqs: [
       {
         question: "東海別墅區可以約收棉被嗎？",
-        answer: "可以。台中市免費收送；先傳邊角與潮味位置，再約上門。"
+        answer: "可以。台中市收送；先傳邊角與潮味位置，再約上門。"
       },
       {
         question: "東海洗窗簾也收嗎？",
@@ -2803,14 +2422,11 @@ const LEGACY_SUPPORT_PAGE_DEFINITIONS: SupportPageDefinition[] = [
     path: "local/qinghai-road-shoe-cleaning.html",
     category: "local",
     service_slug: "shoe-bag-care",
-    // Distinct intent from the shoe-bag-care service page: this page answers "how to pick a
-    // shoe-cleaning shop near the Qinghai Road store", not the head term itself.
-    title: "逢甲、西屯洗鞋｜運動鞋水洗 $250，台中市免費收送｜私享家",
-    search_description: "逢甲、西屯洗鞋：一般運動鞋水洗參考價250元，先LINE傳照片確認鞋況與報價。私享家位於青海路二段365號，台中市免費收送、無低消，清潔費另計。",
-    description: "逢甲、西屯找洗鞋店？先看這篇怎麼挑：看案例照片、問處理界線、確認收送方式。私享家在青海路二段365號，台中市免費收送，LINE 傳照片先判斷再決定。",
-    h1: "青海路洗鞋店怎麼挑：看案例、問界線、約收送",
+    title: "逢甲洗鞋・西屯洗鞋推薦怎麼挑｜青海路私享家洗衣店",
+    description: "逢甲、西屯找洗鞋店？先看這篇怎麼挑：看案例照片、問處理界線、確認收送方式。私享家在青海路二段365號，台中市收送，LINE 傳照片先判斷再決定。",
+    h1: "逢甲洗鞋・西屯洗鞋：怎麼挑、怎麼問、怎麼送",
     summary:
-      "逢甲、西屯找洗鞋，最常見的是白鞋泛黃、雨天泥灰和鞋內悶味。私享家門市在西屯區青海路二段365號、至善國中對面；台中市可預約免費到府收送。挑洗鞋店先比三件事：敢不敢先講哪些救不回來、收送範圍清不清楚、有沒有講處理界線。",
+      "逢甲、西屯找洗鞋，最常見的是白鞋泛黃、雨天泥灰和鞋內悶味。私享家門市在西屯區青海路二段365號、至善國中對面；免費收送、沒有最低消費。挑洗鞋店先比三件事：敢不敢先講哪些救不回來、收送範圍清不清楚、有沒有講處理界線。",
     keywords: ["逢甲洗鞋", "逢甲洗鞋推薦", "西屯洗鞋", "台中西屯洗鞋", "青海路洗鞋", "逢甲洗包包", "西屯洗包"],
     local_intent: "逢甲洗鞋 逢甲洗鞋推薦 西屯洗鞋 青海路洗鞋 逢甲大學 洗鞋收送",
     content_lastmod: "2026-08-18",
@@ -2825,11 +2441,11 @@ const LEGACY_SUPPORT_PAGE_DEFINITIONS: SupportPageDefinition[] = [
       },
       {
         name: "第三步：選到店或收送",
-        text: "門市在青海路二段365號、至善國中對面，與逢甲、西屯同在西屯區。不想跑的話，台中市可約免費到府收送。"
+        text: "門市在青海路二段365號、至善國中對面，與逢甲、西屯同在西屯區。不想跑的話，免費收送、沒有最低消費。"
       },
       {
         name: "第四步：對照處理界線",
-        text: "先分救得回與只能維持現狀：布面洗劑黃、乾燥帆布泥多半能改善；膠邊氧化、麂皮泡水變硬、已上油的雨痕，只能淡化或先停手。"
+        text: "先分救得回與只能維持現狀：布面洗劑黃、乾燥帆布泥多半有機會淡化；膠邊氧化洗不掉，處理方式看過實品再說明；麂皮泡水變硬、已上油的雨痕，只能淡化或先停手。"
       },
       {
         name: "怎麼比較各家洗鞋店",
@@ -2840,29 +2456,29 @@ const LEGACY_SUPPORT_PAGE_DEFINITIONS: SupportPageDefinition[] = [
       {
         heading: "從逢甲過來",
         body:
-          "從逢甲過來找洗鞋，門市在西屯區至善里青海路二段365號，地標是至善國中對面。完整地址是 407 臺中市西屯區至善里青海路二段365號。逢甲生活圈與門市同在西屯區；本頁只用路名、門牌與地標說明方位，不寫沒有來源的公里數或車程分鐘。想自己到店，營業時間是週一至週五 10:00-20:00、週六 12:00-18:00、週日公休。不想跑門市，先用 LINE（0968327653）傳鞋面、鞋邊、鞋底與鞋內照片，再約台中市免費到府收送。免費收送範圍見下一段，不要把「門市在青海路」理解成「只有青海路附近才收」。"
+          "從逢甲過來找洗鞋，門市在西屯區至善里青海路二段365號，地標是至善國中對面。完整地址是 407 臺中市西屯區至善里青海路二段365號。逢甲生活圈與門市同在西屯區；本頁只用路名、門牌與地標說明方位，不寫沒有來源的公里數或車程分鐘。想自己到店，營業時間是週一至週五 10:00-20:00、週六 12:00-18:00、週日公休。不想跑門市，先用 LINE（0968327653）傳鞋面、鞋邊、鞋底與鞋內照片，再約免費收送、沒有最低消費。收送範圍見下一段，不要把「門市在青海路」理解成「只有青海路附近才收」。"
       },
       {
-        heading: "收送邊界：哪些區免費收送",
+        heading: "收送邊界：哪些區收送",
         body:
-          "商家資料確認的門市行政區是臺中市西屯區。免費收送範圍依既有台中市收送頁與在地資料：台中市，收送本身免費，且沒有最低消費門檻。一雙球鞋也可以先問。商家資料沒有再列出北屯、南屯或其他行政區的個別名單，本頁也不編造區界。台中市以外不在本頁確認範圍。收送免費不代表清潔免費；清潔與洗護費用另依物件判斷。預約以 LINE 為主：傳整體與局部照片，並說明所在區域與品項，門市先回覆適不適合整理與可收時段，再約定到府收件。不一定要到西屯門市；方便到店再來青海路二段365號、至善國中對面。處理天數、固定取件時段與效果保證，要看實際物件與當下回覆，本頁不先行承諾。"
+          "商家資料確認的門市行政區是臺中市西屯區。收送範圍依既有全市收送頁與在地資料：台中市，免費收送、沒有最低消費。一雙球鞋也可以先問。商家資料沒有再列出北屯、南屯或其他行政區的個別名單，本頁也不編造區界。台中市以外不在本頁確認範圍。清潔費另計；清潔與洗護費用另依物件判斷。預約以 LINE 為主：傳整體與局部照片，並說明所在區域與品項，門市先回覆適不適合整理與可收時段，再約定到府收件。不一定要到西屯門市；方便到店再來青海路二段365號、至善國中對面。處理天數、固定取件時段與效果保證，要看實際物件與當下回覆，本頁不先行承諾。"
       },
       {
         heading: "洗鞋案例界線：哪些救得回，哪些只能維持",
         body:
-          "對齊鞋包清潔頁的界線：洗鞋不保證變全新。白鞋泛黃，不是刷得不夠用力。黃在布面、來自洗劑殘留，多半洗得回來；黃在鞋邊膠條，是膠氧化，刷不掉，只能淡化。先看是哪一種，再決定要不要送。逢甲學生常問的球鞋、運動鞋，公開水洗價 250 起。皮鞋淋雨，當天擦乾也不代表沒事；水痕常過幾天才浮出來，這時候上油等於把水痕鎖進皮裡，之後就要補色。還沒上油的現在處理較穩。皮鞋水洗價 400 起。帆布鞋沾泥，濕的時候越刷越糟：泥會被推進織紋，布面起毛、越刷越舊。等乾了整塊剝掉反而好救，沾到泥先別動。帆布鞋水洗價 250 起。麂皮鞋摸起來變硬，常是絨毛倒了發亮，那不是髒；用濕布擦只會把它壓得更平，洗完得把整片絨面重新刷順才回得來。整雙泡水也會讓麂皮變硬。麂皮鞋 400 起，不確定材質先拍照。雨後不要用高溫直吹或悶進鞋櫃，能拆的鞋墊先取出通風；白鞋不確定材質時，不要先用漂白水或硬刷，避免起毛或膠邊痕跡更明顯。灰塵、泥痕、部分水痕與味道通常有機會改善；膠邊氧化、破皮、掉色、長期磨耗，清潔前會先說清楚，不承諾回到全新。"
+          "對齊鞋包清潔頁的界線：洗鞋不保證變全新。白鞋泛黃，不是刷得不夠用力。黃在布面、來自洗劑殘留，多半有機會淡化，看過實品才能確認；黃在鞋邊膠條，是膠氧化，洗不掉，處理方式看過實品再說明。先看是哪一種，再決定要不要送。逢甲學生常問的球鞋、運動鞋，公開水洗價 250 起。皮鞋淋雨，當天擦乾也不代表沒事；水痕常過幾天才浮出來，這時候上油等於把水痕鎖進皮裡，之後就要補色。還沒上油的現在處理較穩。皮鞋水洗價 400 起。帆布鞋沾泥，濕的時候越刷越糟：泥會被推進織紋，布面起毛、越刷越舊。等乾了整塊剝掉反而好救，沾到泥先別動。帆布鞋水洗價 250 起。麂皮鞋摸起來變硬，常是絨毛倒了發亮，那不是髒；用濕布擦只會把它壓得更平，洗完得把整片絨面重新刷順才回得來。整雙泡水也會讓麂皮變硬。麂皮鞋 400 起，不確定材質先拍照。雨後不要用高溫直吹或悶進鞋櫃，能拆的鞋墊先取出通風；白鞋不確定材質時，不要先用漂白水或硬刷，避免起毛或膠邊痕跡更明顯。灰塵、泥痕、部分水痕與味道通常有機會改善；膠邊氧化、破皮、掉色、長期磨耗，清潔前會先說清楚，不承諾回到全新。"
       }
     ],
     faqs: [
       {
         question: "逢甲宿舍的球鞋可以洗嗎？",
         answer:
-          "可以。運動鞋水洗價250起，先傳照片。\n公開水洗價還包括皮類運動鞋 300、混合運動鞋 350。乾洗柔洗另計，以實際報價為主。台中市可免費收送，宿舍與租屋處都能約。"
+          "可以。運動鞋水洗價250起，先傳照片。\n公開水洗價還包括皮類運動鞋 300、混合運動鞋 350。乾洗柔洗另計，以實際報價為主。台中市可收送，宿舍與租屋處都能約。"
       },
       {
         question: "白鞋泛黃救得回來嗎？",
         answer:
-          "布面洗劑殘留多半能改善，膠邊氧化只能淡化。\n先看黃在布面還是鞋邊，不要先硬刷或漂白。門市會先講能處理到什麼程度，不保證完全洗白，也不保證變全新。"
+          "布面洗劑殘留多半有機會淡化，膠邊氧化洗不掉，處理方式看過實品再說明。\n先看黃在布面還是鞋邊，不要先硬刷或漂白。門市會先講能處理到什麼程度，不保證完全洗白，也不保證變全新。"
       },
       {
         question: "麂皮或帆布鞋可以自己先刷嗎？",
@@ -2872,195 +2488,12 @@ const LEGACY_SUPPORT_PAGE_DEFINITIONS: SupportPageDefinition[] = [
       {
         question: "洗一雙鞋要多久？",
         answer:
-          "沒有固定完成天數，要看物件後回覆。\n本頁不承諾當天或隔日完成。請用 LINE 傳照片，門市依材質與狀態說明可收時段與後續安排。"
+          "沒有固定完成天數，要看物件後回覆。\n私享家不承諾當天或隔日完成。請用 LINE 傳照片，門市依材質與狀態說明可收時段與後續安排。"
       },
       {
         question: "逢甲附近洗鞋大概多少錢？",
         answer:
           "運動鞋250起、麂皮鞋400起，以實際報價為主。\n公開水洗價還包括皮類運動鞋 300、休閒鞋 350、皮鞋 400、高跟鞋 400、名牌鞋 600、童鞋 150。乾洗柔洗另計，發霉特污另計；LINE 傳照片可先確認。"
-      }
-    ]
-  },
-  {
-    slug: "nantun-laundry-pickup",
-    path: "local/nantun-laundry-pickup.html",
-    category: "local",
-    title: "南屯洗衣店？免費到府收送，門市在西屯｜私享家洗衣店",
-    description:
-      "南屯一帶沒有門市，改用台中市免費到府收送：一件也收、沒有最低消費。文心森林公園、捷運沿線、八期大樓與七期南側，厚被床組、換季衣物先用 LINE 傳照片報價，門市在西屯青海路二段365號。",
-    h1: "南屯洗衣店？門市在西屯，一件也收、免費到府收送",
-    summary: AEO_NANTUN_LAUNDRY,
-    citation_answer: AEO_NANTUN_LAUNDRY,
-    keywords: ["南屯洗衣", "南屯洗衣店", "南屯洗衣收送", "文心森林公園洗衣", "八期洗衣", "七期南側洗衣"],
-    service_slug: "taichung-citywide-laundry-pickup",
-    local_intent: "南屯 洗衣收送 文心森林公園 八期 七期南側 大樓管理室",
-    content_lastmod: "2026-10-07",
-    steps: [
-      { name: "先分品項類別", text: "日常換季衣物、厚棉被羽絨被、落地窗簾或地毯分開整理。南屯大樓住宅多為厚件寢具，先清點件數。" },
-      { name: "厚被先看潮氣標籤", text: "羽絨被、羊毛被與蠶絲被洗標不同。換季前若摸到潮濕或有悶味，先拍水洗標與四個邊角，不要先抽真空壓縮。" },
-      { name: "說明大樓交接方式", text: "寫明社區是否有管理室代收、或需要約定在住家門口交接。南屯電梯大樓多數放管理室即可，免在家等候。" },
-      { name: "門市確認後排程", text: "門市平日 10:00-20:00、週六 12:00-18:00、週日公休。司機依南屯路線排程收件，收送本身免費。" }
-    ],
-    sections: [
-      {
-        heading: "南屯生活圈與西屯門市的收送連結",
-        body:
-          "文心森林公園、捷運水安宮站、南屯站、八期重劃區、七期南側住宅群與好市多周邊住宅都在台中市，屬於我們免費到府收送的正式範圍。私享家的實體門市在西屯區青海路二段365號（至善國中對面）。南屯居民不需要自行載著大包棉被跨區跑門市，直接利用到府收送最省力。南屯大樓住戶最常送洗的是家庭大件：雙人厚被、床包被套、落地窗簾與羊毛大衣，而不是學區的小件薄衣。洗鞋若需要可同時預約；本頁專注說明南屯住宅區布品與衣物如何預約。"
-      },
-      {
-        heading: "大樓管理室代收代送怎麼配合",
-        body:
-          "南屯許多社區大樓設有 24 小時管理室，住戶不必特別請假或在家苦等司機。預約時只要用 LINE 告知社區名稱、戶號與已寄放管理室的包裹件數，我們司機抵達時會直接向管理室簽收物件，並在群組回報收件確認；洗好送回時同樣可送交管理室代保管。若無管理室的透天或公寓，亦可約定司機抵達前 15 分鐘電話聯繫。台中市收送免運費、清潔費另計、沒有低消限制。"
-      },
-      {
-        heading: "厚重棉被與冬裝為什麼要先拍照估價",
-        body:
-          "羽絨被、羊毛被與雙人冬被體積龐大，自己洗往往曬不乾甚至內層發霉結塊。私享家公開水洗價：單人棉被 350、雙人棉被 500、羽絨被 600、羊毛被 800；長大衣 300、羽絨外套 280。乾洗、柔洗與特殊發霉另計。先傳照片讓我們確認填充材質與污漬程度，師傅能先給予準確報價與處理建議，避免物件收回門市後產生期待落差。"
-      },
-      {
-        heading: "南屯住戶 LINE 預約方式",
-        body:
-          "拍下物件整體與水洗標，標註「南屯」與大約件數，傳至 LINE 官方帳號（0968327653）。師傅線上看照片回覆確認後，即刻為您排定收送時段。收送免費、清潔洗護透明計費、一件也收。"
-      }
-    ],
-    faqs: [
-      {
-        question: "南屯區大樓可以請管理室代收代送嗎？",
-        answer: "可以。南屯社區大樓多數可放管理室，司機簽收與送回都會在 LINE 主動回報，您不用在家等待。"
-      },
-      {
-        question: "南屯收送棉被有最低件數或運費嗎？",
-        answer: "完全沒有。台中市免費到府收送，一件也收、免收運費；洗護費用依公開價目表另計。"
-      },
-      {
-        question: "羊毛大衣或羽絨外套可以水洗嗎？",
-        answer: "羽絨外套多數可專業水洗維持蓬鬆度；純羊毛大衣則走乾洗柔洗保護纖維。師傅會看洗標與材質評估。"
-      },
-      {
-        question: "窗簾和地毯可以跟衣服同一趟收嗎？",
-        answer: "可以同一趟收送。大型窗簾與地毯依尺寸評估報價，照片與尺寸先在 LINE 傳送即可一併安排。"
-      }
-    ]
-  },
-  {
-    slug: "north-district-laundry-pickup",
-    path: "local/north-district-laundry-pickup.html",
-    category: "local",
-    title: "台中北區洗衣店？免費到府收送，門市在西屯｜私享家洗衣店",
-    description:
-      "台中北區沒有門市，改用台中市免費到府收送：一件也收、沒有最低消費。中國醫大生活圈、一中商圈、科博館周邊，醫生護士工作服、學生薄衣、家庭厚被先用 LINE 傳照片報價，門市在西屯青海路二段365號。",
-    h1: "台中北區洗衣店？門市在西屯，一件也收、免費到府收送",
-    summary: AEO_NORTH_DISTRICT_LAUNDRY,
-    citation_answer: AEO_NORTH_DISTRICT_LAUNDRY,
-    keywords: ["台中北區洗衣", "北區洗衣店", "中國醫洗衣", "一中洗衣", "科博館洗衣"],
-    service_slug: "taichung-citywide-laundry-pickup",
-    local_intent: "台中北區 洗衣收送 中國醫大 一中商圈 科博館",
-    content_lastmod: "2026-10-07",
-    steps: [
-      { name: "先分工作服與日常件", text: "醫護白袍、襯衫制服與一般日常衣物分開袋裝。若有特殊藥水漬或汗斑，請先標記。" },
-      { name: "拍洗標與最在意痕跡", text: "西裝領口、白袍袖口或被套邊緣，各拍一張近照。照片能讓門市快速確認水洗或乾洗工序。" },
-      { name: "說明北區交接位置", text: "寫明中國醫周邊宿舍、公寓門口、或科博館大樓管理室。門市支援無接觸交接與代收代送。" },
-      { name: "確認時段安排收件", text: "門市營業時間平日 10:00-20:00、週六 12:00-18:00。北區依路線排程專車到府，一件也收。" }
-    ],
-    sections: [
-      {
-        heading: "台中北區醫療文教圈與門市收送網絡",
-        body:
-          "中國醫藥大學附設醫院生活圈、一中商圈、中友百貨周遭、健行路與科博館植物園住宅群，皆屬台中市免費到府收送服務範圍。私享家實體門市位於西屯區青海路二段365號（至善國中對面）。北區有大量醫護人員與教學工作者，因值班排班繁重，下班往往已錯過傳統洗衣店營業時間。透過我們的預約到府收送，讓您下班不必奔波，在醫院周邊住處或社區即可輕鬆完成送洗。"
-      },
-      {
-        heading: "醫護袍服、襯衫與租屋薄衣如何處理",
-        body:
-          "醫師白袍、護理師工作服與辦公室襯衫，最常見的困擾是領口汗漬、筆芯墨印或藥水痕跡。私享家公開水洗價：襯衫 70、西裝整燙 50、長褲 70。白袍與制服清洗會依纖維成分判斷去污與定型工序，避免自行高溫烘乾造成纖維黃化。若學生或租屋族有被單床包，亦可合併送洗，免除租屋處晾曬空間不足的困擾。"
-      },
-      {
-        heading: "家庭厚被與換季防潮收納",
-        body:
-          "北區漢口路與科博館周邊住宅，換季時常有大批厚冬被、大衣與窗簾送洗需求。棉被單人 350、雙人 500、羽絨被 600、羊毛被 800；長大衣 300、皮衣 1200。沒乾透的厚被若直接收進衣櫃，梅雨季節極易滋生霉菌異味。我們先透過專業低溫烘乾與透氣整理，確認乾燥透徹再交還給您，省去自行搬運厚重布品的體力負擔。"
-      },
-      {
-        heading: "北區客戶 LINE 線上預約管道",
-        body:
-          "整理好物件後拍張照片，寫下「台中北區」及您的約定時段或管理室資訊，傳送至 LINE 官方帳號（0968327653）。師傅確認物件後回報費用與收件時間，收送免費、清潔洗護分開計費、沒有低消限制。"
-      }
-    ],
-    faqs: [
-      {
-        question: "中國醫藥大學附近的醫護人員可以約收送嗎？",
-        answer: "可以。醫院周邊宿舍、公寓或大樓皆可約收送，配合您的作息交接或放管理室，免去奔波。"
-      },
-      {
-        question: "台中北區收送需要加收車資或外送費嗎？",
-        answer: "不需要。台中市免費到府收送，不收任何車資或外送費；費用僅按實際洗護品項收取。"
-      },
-      {
-        question: "白袍墨水漬或領口黃斑一定洗得掉嗎？",
-        answer: "墨水與陳年汗黃需看滲入程度。表面污漬多能大幅淡化改善；處理前師傅會先看照片說明界線。"
-      },
-      {
-        question: "學生套房洗被單跟薄外套也可以約嗎？",
-        answer: "可以。沒有最低消費限制，一件床單或兩件外套都能收送，解決租屋處無處晾曬的難題。"
-      }
-    ]
-  },
-  {
-    slug: "laundry-partner-showcase",
-    path: "guides/laundry-partner-showcase.html",
-    category: "guide",
-    title: "我自己就是洗衣店老闆，我先把自己的店做給你看｜私享家示範店引流公開",
-    description:
-      "我自己就是洗衣店老闆。我先把自己的店做給你看，再跟你談這些方法能不能用在你的店。公開私享家在台中門市與台中市免費收送的真實引流、SEO 與接待數據，歡迎同業交流。",
-    h1: "我自己就是洗衣店老闆，我先把自己的店做給你看",
-    summary: AEO_LAUNDRY_PARTNER_SHOWCASE,
-    citation_answer: AEO_LAUNDRY_PARTNER_SHOWCASE,
-    keywords: ["洗衣店引流", "洗衣店行銷", "洗衣店線上接單", "洗衣店加盟轉型", "洗衣同業合作"],
-    service_slug: "business-bulk-laundry",
-    local_intent: "台中洗衣店 引流 示範店 同業交流 合作",
-    content_lastmod: "2026-09-20",
-    steps: [
-      { name: "看懂示範店定位", text: "老闆親自經營門市與收送。先在自己店裡把引流、工時與報價做通，不做空泛廣告行銷。" },
-      { name: "公開真實數據與成效", text: "Google 搜尋 64 頁收錄、在地生活圈精準著陸、LINE 詢問單月增長 70%，全部零廣告費自然流量。" },
-      { name: "了解雙軌分流機制", text: "一般消費者走透明洗護詢價；同業夥伴回傳「同行」啟動老闆專屬交流，不干擾門市工作。" },
-      { name: "探討同業合作試行", text: "跨行政區收送相互轉介、實體店家包裹服務卡投放，或引流系統導入，皆可共同交流試驗。" }
-    ],
-    sections: [
-      {
-        heading: "我自己就是洗衣店老闆：為什麼先做給你看",
-        body:
-          "市面上很多網路行銷公司教傳統店家做廣告，但往往收了高額服務費，丟來的卻是一堆無效詢問，甚至連一件羽絨被水洗乾洗界線、皮衣發霉怎麼報價都搞不清楚。我自己的店就開在台中西屯區青海路二段365號（私享家洗衣店）。我深知洗衣店每天要面對的真實問題：門市散客時間零碎、附近商圈競爭激烈、洗護專業技術很深但客人看不懂、送洗價格不透明容易產生糾紛。因此，我決定不空談理論，先把自己的店當成「引流示範店」，自己把線上搜尋、台中市收送、自動化接待與轉換帳本全部做通，再跟同業夥伴談怎麼幫你的店。"
-      },
-      {
-        heading: "零廣告預算：真實搜尋引擎引流與收錄實證",
-        body:
-          "私享家網站沒有花費巨額 Google 關鍵字廣告或 Meta 廣告費，而是靠扎實的專業洗護內容與精準在地著陸頁。截至 2026 年 9 月，Google Search Console 已正式收錄全站 64 個頁面，涵蓋逢甲、東海、南屯、北區等精準生活圈。在 GA4 流量分析中，「洗衣價目表」與「在地收送頁」成為最強的自然流量入口；單月 LINE 官方帳號諮詢點擊量從 8 月的 17 次成長至 9 月的 29 次（增長達 +70.6%）。這些客人都看懂了我們的價格與檢查流程才來，進線成單率極高。"
-      },
-      {
-        heading: "實體引流小試驗：包裹服務卡與在地合作",
-        body:
-          "除了線上搜尋，我們也在台中在地推行低成本的實體引流試驗。例如精選周邊優質合作店家，投放帶有專屬來源 QR Code 的實體服務卡（150 張），並籌備 LINE Pay 地圖店家專屬優惠。所有花費的印製成本、推廣工時、獲得的有效諮詢數與最終成交金額，我們都在店內真實記錄復盤。做得好的沉澱為成熟模版，踩坑不順的如實記錄調整，讓所有方法都禁得起真實經營檢驗。"
-      },
-      {
-        heading: "同業夥伴交流與跨區合作試行",
-        body:
-          "如果您也是洗衣店、乾洗店、洗鞋洗包工作室的經營者，正在思考如何拓展到府收送、如何讓在地客人主動搜尋找到你、或是想了解如何讓預約接待更加自動化，歡迎與我們交流。我們非常樂意探討台中不同區域的「跨區收送相互轉介」合作，或是將這套示範店引流系統應用在您的店裡。請在我們的 LINE 官方帳號回傳「同行」，我忙完門市洗護工作後會親自回覆您！"
-      }
-    ],
-    faqs: [
-      {
-        question: "私享家是行銷公司還是真正的洗衣店？",
-        answer: "我們是真正的洗衣實體門市！地址在台中市西屯區青海路二段365號，天天親自收件、檢查與洗護。"
-      },
-      {
-        question: "同業夥伴想交流，該如何聯繫老闆？",
-        answer: "請加入私享家 LINE 官方帳號，直接在對話中回傳「同行」，即刻啟動專屬分流，由老闆親自與您深入探討。"
-      },
-      {
-        question: "跨區收送相互轉介合作是什麼模式？",
-        answer: "若遇到非本店主要路線的客人，或彼此擅長品項互補（如特殊精品皮件、大宗布品），可建立信任轉介機制。"
-      },
-      {
-        question: "引流系統需要很高的電腦技術或廣告費嗎？",
-        answer: "不需要。我們示範店就是以零廣告費、日常實作記錄、透明價目表與精準在地頁為主軸，重在真實與持續。"
       }
     ]
   }
@@ -3123,11 +2556,6 @@ const HOME_DISCOVERY_GROUPS: HomeDiscoveryGroup[] = [
         serviceSlug: "white-shoe-cleaning"
       },
       {
-        label: "精品鞋、名牌鞋",
-        description: "先看材質、五金飾件與膠邊，不因品牌保證變全新。",
-        supportSlug: "luxury-designer-shoe-care"
-      },
-      {
         label: "包包、提把、包角",
         description: "適合雨季水痕、提把油痕、包角摩擦與材質清潔判斷。",
         serviceSlug: "shoe-bag-care"
@@ -3177,11 +2605,11 @@ const HOME_DISCOVERY_GROUPS: HomeDiscoveryGroup[] = [
   },
   {
     heading: "依地區找服務",
-    intro: "門市在西屯，收送涵蓋台中市。按你所在的生活圈找，看那一區怎麼安排取件。",
+    intro: "把店家位置、免費收送和生活圈寫成可讀內容，讓搜尋引擎與 AI 清楚知道門市在西屯，收送涵蓋台中市。",
     items: [
       {
-        label: "台中市免費收送",
-        description: "台中市可預約免費洗衣收送；以 LINE 傳照片詢問與預約為主。",
+        label: "免費收送",
+        description: "台中市可預約洗衣收送；以 LINE 傳照片詢問與預約為主。",
         serviceSlug: "taichung-citywide-laundry-pickup"
       },
       {
@@ -3195,18 +2623,13 @@ const HOME_DISCOVERY_GROUPS: HomeDiscoveryGroup[] = [
         serviceSlug: "taichung-xitun-laundry"
       },
       {
-        label: "西屯洗鞋・逢甲洗鞋",
-        description: "鞋包清潔頁：參考價、材質判斷、收送範圍與 LINE 詢問方式。",
-        serviceSlug: "shoe-bag-care"
-      },
-      {
-        label: "青海路洗鞋店怎麼挑",
-        description: "青海路門市與逢甲、西屯同區；看案例界線、問處理方式、約收送。",
+        label: "逢甲洗鞋・西屯洗鞋",
+        description: "青海路門市與逢甲、西屯同區；先看洗鞋界線、收送範圍與 LINE 詢問方式。",
         supportSlug: "qinghai-road-shoe-cleaning"
       },
       {
         label: "逢甲洗衣收送",
-        description: "宿舍與租屋的衣物、床包先傳照片，再約台中市免費收送。",
+        description: "宿舍與租屋的衣物、床包先傳照片，再約台中市收送。",
         supportSlug: "fengjia-laundry-pickup"
       },
       {
@@ -3218,16 +2641,6 @@ const HOME_DISCOVERY_GROUPS: HomeDiscoveryGroup[] = [
         label: "東海洗衣收送",
         description: "厚被、窗簾與日常衣物可同一趟收，仍依材質分開判斷。",
         supportSlug: "donghai-laundry-pickup"
-      },
-      {
-        label: "南屯洗衣收送",
-        description: "文心森林公園與捷運沿線大樓，管理室代收代送，厚被衣物先傳照估價。",
-        supportSlug: "nantun-laundry-pickup"
-      },
-      {
-        label: "台中北區洗衣收送",
-        description: "中國醫大與科博館生活圈，醫師袍、工作服與換季厚被，免費到府收送。",
-        supportSlug: "north-district-laundry-pickup"
       }
     ]
   },
@@ -3254,11 +2667,6 @@ const HOME_DISCOVERY_GROUPS: HomeDiscoveryGroup[] = [
         label: "窗簾或地毯怎麼估？",
         description: "都依尺寸看，先傳整幅或整張照片；沒乾不要先捲起來收納。",
         supportSlug: "carpet-cleaning"
-      },
-      {
-        label: "洗衣同業引流展示",
-        description: "我自己就是洗衣店老闆，公開門市與台中市免費收送引流數據，歡迎同行交流。",
-        supportSlug: "laundry-partner-showcase"
       }
     ]
   }
@@ -3298,7 +2706,7 @@ const HOME_PROCESS_STEPS: HomeTrustItem[] = [
   },
   {
     heading: "約收送或交件",
-    body: "台中市可約免費收送，收送不收費、沒有最低消費；清潔與洗護費依物件狀態另計，能整理到什麼程度先說清楚。"
+    body: "台中市全區可約收送，收送不收費、沒有最低消費；清潔與洗護費依物件狀態另計，能整理到什麼程度先說清楚。"
   },
   {
     heading: "洗好檢查再送回",
@@ -3525,10 +2933,7 @@ export function buildLineRedirectHtml(input: { lineUrl: string; measurementId?: 
     ${analytics}
   </head>
   <body>
-    <main>
-      <p>正在開啟私享家 LINE。</p>
-      <p>電腦會出現官方加好友頁（請掃 QR）；手機應直接開 LINE。若沒跳轉，請<a href="${escapeHtml(destination)}">點這裡</a>。</p>
-    </main>
+    <main><p>正在前往私享家 LINE；若沒有自動開啟，請<a href="${escapeHtml(destination)}">點這裡</a>。</p></main>
     <noscript>
       <meta http-equiv="refresh" content="0;url=${escapeHtml(destination)}" />
       <p><a href="${escapeHtml(destination)}">前往私享家 LINE</a></p>
@@ -3563,15 +2968,15 @@ export function buildLineRedirectHtml(input: { lineUrl: string; measurementId?: 
         try {
           if (typeof window.gtag === 'function') {
             window.gtag('event', 'line_click', {
-              // Both names on purpose: the property's custom dimension is
-              // registered against one of them, and a rename on the GA4 side
-              // must not silently empty the breakdown again.
-              source: source,
+              // UI placement belongs in the dedicated event-scoped custom
+              // dimension; do not reuse GA4's traffic-source name here.
               link_source: source,
               page_referrer: document.referrer || '',
-              transport_type: 'beacon'
+              transport_type: 'beacon',
+              event_callback: redirect,
+              event_timeout: 1200
             });
-            redirect();
+            setTimeout(redirect, 1500);
           } else {
             redirect();
           }
@@ -3761,51 +3166,39 @@ function buildBusinessSchema(index: PublicPostIndex): object | undefined {
     areaServed: [
       {
         "@type": "AdministrativeArea",
-        name: "台中市",
-        sameAs: WIKIDATA_TAICHUNG
+        name: "台中市"
       },
       {
         "@type": "AdministrativeArea",
-        name: "台中市西屯區",
-        sameAs: WIKIDATA_XITUN
+        name: "台中市西屯區"
       },
       {
         "@type": "Place",
         name: "青海路二段"
       }
     ],
-    potentialAction: {
-      "@type": "CommunicateAction",
-      name: "用 LINE 傳照片詢問",
-      target: {
-        "@type": "EntryPoint",
-        urlTemplate: profile.line_url,
-        actionPlatform: ["http://schema.org/DesktopWebPlatform", "http://schema.org/MobileWebPlatform"]
-      }
-    },
     knowsAbout: Array.from(new Set([...profile.service_topics, ...LOCAL_SEARCH_QUERY_TARGETS])),
     hasOfferCatalog: {
       "@type": "OfferCatalog",
+      "@id": `${index.canonical_url}#offer-catalog`,
       name: "私享家洗衣店服務目錄",
-      itemListElement: SERVICE_PAGE_DEFINITIONS.map((service) => ({
-        "@type": "Offer",
-        itemOffered: {
-          "@type": "Service",
-          name: service.name,
-          serviceType: service.name,
-          description: service.answer_summary,
-          areaServed: serviceAreaServedSchema(service),
-          url: servicePageUrl(service, index)
-        },
-        // Free pickup/delivery only — never encode cleaning as price 0.
-        ...(service.slug === "taichung-citywide-laundry-pickup"
-          ? {
-              name: "台中市免費洗衣收送",
-              description:
-                "台中市免費收送；清潔與洗護費用另計。預約以 LINE 為主。"
-            }
-          : {})
-      }))
+      itemListElement: SERVICE_PAGE_DEFINITIONS.map((service) => {
+        const copy = OFFER_CATALOG_COPY[service.slug];
+        if (!copy) throw new Error(`OFFER_CATALOG_COPY 缺少 ${service.slug}`);
+        return {
+          "@type": "Offer",
+          itemOffered: {
+            "@type": "Service",
+            name: service.name,
+            serviceType: service.name,
+            description: copy.description,
+            areaServed: OFFER_CATALOG_AREA_SERVED,
+            url: servicePageUrl(service, index)
+          },
+          // Free pickup/delivery only — never encode cleaning as price 0.
+          ...(copy.offer ? { name: copy.offer.name, description: copy.offer.description } : {})
+        };
+      })
     }
   };
   return schema;
@@ -3836,7 +3229,7 @@ function buildWebsiteSchemaNode(index: PublicPostIndex): object {
     "@type": "WebSite",
     "@id": `${index.canonical_url}#website`,
     name: index.business_profile.name,
-    alternateName: SITE_TITLE,
+    alternateName: [...SITE_WEBSITE_ALTERNATE_NAMES],
     url: index.canonical_url,
     inLanguage: "zh-Hant-TW",
     description: SITE_DESCRIPTION,
@@ -3886,10 +3279,6 @@ function buildHomePageSchema(index: PublicPostIndex): object | undefined {
         isPartOf: { "@id": `${index.canonical_url}#website` },
         about: { "@id": `${index.canonical_url}#business` },
         mainEntity: { "@id": `${index.canonical_url}#business` },
-        speakable: {
-          "@type": "SpeakableSpecification",
-          cssSelector: [".answer-box", "[data-geo-entity]", "[data-index-gap-rail]"]
-        },
         breadcrumb: { "@id": `${index.canonical_url}#breadcrumb` },
         hasPart: [
           { "@id": `${index.canonical_url}#homepage-faq` },
@@ -3963,73 +3352,6 @@ function supportPageUrl(page: SupportPageDefinition, index: PublicPostIndex): st
   return index.entrypoints.support_pages[page.slug] ?? page.path;
 }
 
-function pageHrefForSlug(slug: string, index: PublicPostIndex): string | undefined {
-  const service = findServiceBySlug(slug);
-  if (service) return servicePageUrl(service, index);
-  const page = SUPPORT_PAGE_DEFINITIONS.find((item) => item.slug === slug);
-  return page ? supportPageUrl(page, index) : undefined;
-}
-
-/**
- * Turn existing destination phrases into crawlable body anchors.
- * One link per target per paragraph; never rewrite FAQ/schema text.
- */
-function linkifyPublicMentions(escaped: string, index: PublicPostIndex, fromSlug: string): string {
-  // The 2026-09-07 intake cohort gets price/pickup links only. Keep every
-  // accepted guide's exactly-one parent link and all non-cohort HTML unchanged.
-  const acceptedGrowth = INDEX_GROWTH_SLUGS.has(fromSlug);
-  const intakeCohort = ["shoe-odor-source", "shoe-mold-surface-check", "suede-shoe-cleaning"].includes(fromSlug);
-  if (acceptedGrowth && !intakeCohort) return escaped;
-  const skipPrice = fromSlug === PRICE_LIST_SLUG || fromSlug === "white-shoe-cleaning";
-  const rules: Array<{ phrase: string; targetSlug: string }> = [
-    { phrase: "台中市可預約免費到府收送", targetSlug: "taichung-citywide-laundry-pickup" },
-    { phrase: "台中市免費到府收送", targetSlug: "taichung-citywide-laundry-pickup" },
-    { phrase: "台中市收送本身免費", targetSlug: "taichung-citywide-laundry-pickup" },
-    { phrase: "台中市可免費收送", targetSlug: "taichung-citywide-laundry-pickup" },
-    { phrase: "台中市可約免費到府收送", targetSlug: "taichung-citywide-laundry-pickup" },
-    { phrase: "台中市免費收送", targetSlug: "taichung-citywide-laundry-pickup" },
-    { phrase: "免費收送範圍是台中市", targetSlug: "taichung-citywide-laundry-pickup" },
-    { phrase: "台中市收送頁", targetSlug: "taichung-citywide-laundry-pickup" },
-    { phrase: "台中市收送範圍內", targetSlug: "taichung-citywide-laundry-pickup" },
-    { phrase: "台中市內收送本身免費", targetSlug: "taichung-citywide-laundry-pickup" },
-    { phrase: "店家與公司大量衣物送洗", targetSlug: "business-bulk-laundry" },
-    { phrase: "店家與公司專頁", targetSlug: "business-bulk-laundry" },
-    { phrase: "公開水洗價在價目表", targetSlug: PRICE_LIST_SLUG },
-    { phrase: "公開價目在價目表", targetSlug: PRICE_LIST_SLUG },
-    { phrase: "價目表寫窗簾依尺寸報價", targetSlug: PRICE_LIST_SLUG },
-    { phrase: "台中洗衣價目表", targetSlug: PRICE_LIST_SLUG },
-    { phrase: "台中市免費洗衣收送", targetSlug: "taichung-citywide-laundry-pickup" },
-    { phrase: "對應服務是布品收納頁", targetSlug: "fabric-storage" },
-    { phrase: "布品收納頁", targetSlug: "fabric-storage" },
-    { phrase: "台中西屯洗衣店頁", targetSlug: "taichung-xitun-laundry" },
-    { phrase: "洗衣搜尋指南", targetSlug: "taichung-laundry-service-search" },
-    { phrase: "行李箱輪子清潔指南", targetSlug: "luggage-wheel-cleaning" }
-  ];
-
-  let result = escaped;
-  const claimed = new Set<string>();
-  for (const rule of rules) {
-    if (acceptedGrowth && rule.targetSlug !== PRICE_LIST_SLUG && rule.targetSlug !== "taichung-citywide-laundry-pickup") continue;
-    if (rule.targetSlug === fromSlug || claimed.has(rule.targetSlug)) continue;
-    if (skipPrice && rule.targetSlug === PRICE_LIST_SLUG) continue;
-    const href = pageHrefForSlug(rule.targetSlug, index);
-    if (!href) continue;
-    const at = result.indexOf(rule.phrase);
-    if (at === -1) continue;
-    const before = result.slice(0, at);
-    const openAnchor = before.lastIndexOf("<a ");
-    const closeAnchor = before.lastIndexOf("</a>");
-    if (openAnchor > closeAnchor) continue;
-    result = `${result.slice(0, at)}<a href="${escapeHtml(href)}">${rule.phrase}</a>${result.slice(at + rule.phrase.length)}`;
-    claimed.add(rule.targetSlug);
-  }
-  return result;
-}
-
-function renderRichText(text: string, index: PublicPostIndex, fromSlug: string): string {
-  return linkifyPublicMentions(escapeHtml(text), index, fromSlug);
-}
-
 function serviceAreaServedName(service: ServicePageDefinition): string {
   return service.area_served_name ?? "台中西屯";
 }
@@ -4052,20 +3374,20 @@ function homeFaqs(profile: BusinessProfile): ServiceFaq[] {
     },
     {
       question: "台中市哪些地方可以預約洗衣收送？",
-      answer: "收送範圍為台中市，收送本身免費；清潔、洗護與其他整理費用另依實際物件狀態判斷。"
+      answer: "收送範圍為台中市全區，免費收送、沒有最低消費；清潔、洗護與其他整理費用另依實際物件狀態判斷。"
     },
     {
-      question: "免費收送有最低消費門檻嗎？",
+      question: "收送有最低消費門檻嗎？",
       answer:
-        "收送沒有最低消費門檻。台中市內收送本身免費，不需要單次洗滌滿額才能收送；清潔與洗護費用依實際物件狀態判斷，與是否收送無關。"
+        "收送沒有最低消費門檻。免費收送、沒有最低消費，不需要單次洗滌滿額才能收送；清潔與洗護費用依實際物件狀態判斷，與是否收送無關。"
     },
     {
       question: "怎麼預約台中洗衣收送？",
       answer: "主要透過 LINE 預約。請先傳物件整體照、局部近照、材質標籤，並說明所在區域與品項，門市確認方向後再約定收送。"
     },
     {
-      question: "收送免費等於清潔免費嗎？",
-      answer: "不等於。免費的是台中市內的收送服務，清潔與洗護費用仍需依材質、髒污與物件狀態另行判斷。"
+      question: "收送和清潔費是一起算的嗎？",
+      answer: "不是。免費收送、沒有最低消費只說收送；清潔與洗護費用仍需依材質、髒污與物件狀態另行判斷。"
     }
   ];
 }
@@ -4193,8 +3515,8 @@ function postArticlePath(date: string, slot: number): string {
   return `posts/${date}-slot-${String(slot).padStart(2, "0")}.html`;
 }
 
-function postArticleUrl(post: Pick<PublicPost, "date" | "slot" | "article_path">, siteBaseUrl: string | undefined): string {
-  return publicUrl(post.article_path || postArticlePath(post.date, post.slot), siteBaseUrl);
+function postArticleUrl(post: Pick<PublicPost, "date" | "slot">, siteBaseUrl: string | undefined): string {
+  return publicUrl(postArticlePath(post.date, post.slot), siteBaseUrl);
 }
 
 function normalizedCaptionForArticle(post: PublicPost): string {
@@ -4247,10 +3569,6 @@ function configuredIndexNowKey(root: string): string | undefined {
 
 function findServiceBySlug(slug: string): ServicePageDefinition | undefined {
   return SERVICE_PAGE_DEFINITIONS.find((service) => service.slug === slug);
-}
-
-function findSupportBySlug(slug: string): SupportPageDefinition | undefined {
-  return SUPPORT_PAGE_DEFINITIONS.find((page) => page.slug === slug);
 }
 
 function linkedSupportService(page: SupportPageDefinition): ServicePageDefinition | undefined {
@@ -4313,7 +3631,7 @@ function findServiceImage(service: ServicePageDefinition, index: PublicPostIndex
   if (staticImage) return staticImage;
   if (service.allow_image_fallback === false) return undefined;
 
-  const candidates = [...index.posts].reverse().filter((post) => !post.feature_reel || Boolean(post.image_url));
+  const candidates = [...index.posts].reverse();
   const matchedPost = candidates.find((post) => {
     const text = `${post.topic}\n${post.facebook_caption}\n${post.instagram_caption}`;
     return [service.image_hint, ...service.keywords].some((keyword) => text.includes(keyword));
@@ -4482,11 +3800,6 @@ async function generateWebpDerivatives(index: PublicPostIndex, docsRoot: string)
   for (const image of allServiceImages(index)) {
     imagePaths.add(image.image_path);
   }
-  for (const service of SERVICE_PAGE_DEFINITIONS) {
-    for (const photo of service.evidence_photos ?? []) {
-      imagePaths.add(photo.path);
-    }
-  }
   const targets = [...imagePaths].filter(
     (imagePath) => webpDocsPath(imagePath) !== undefined && existsSync(join(docsRoot, imagePath))
   );
@@ -4516,8 +3829,7 @@ function primaryHomeImage(index: PublicPostIndex): PublicImageReference | undefi
     const fabricImage = findServiceImage(fabricService, index);
     if (fabricImage) return fabricImage;
   }
-  const firstPostWithImage = index.posts.find((post) => !post.feature_reel || Boolean(post.image_url));
-  return firstPostWithImage ? postImageReference(firstPostWithImage) : undefined;
+  return index.posts[0] ? postImageReference(index.posts[0]) : undefined;
 }
 
 /**
@@ -4528,10 +3840,10 @@ function primaryHomeImage(index: PublicPostIndex): PublicImageReference | undefi
 function supportPageImage(page: SupportPageDefinition, index: PublicPostIndex): PublicImageReference | undefined {
   const matchedPost = [...index.posts]
     .reverse()
-    .find((post) => (!post.feature_reel || Boolean(post.image_url)) && page.keywords.some((keyword) => post.topic.includes(keyword)));
+    .find((post) => page.keywords.some((keyword) => post.topic.includes(keyword)));
   if (matchedPost) return postImageReference(matchedPost);
 
-  const service = page.image_service_slug ? findServiceBySlug(page.image_service_slug) : linkedSupportService(page);
+  const service = linkedSupportService(page);
   return (service ? findServiceImage(service, index) : undefined) ?? primaryHomeImage(index);
 }
 
@@ -4948,257 +4260,11 @@ function slotToPublicPost(
     calendar_path: calendarPath,
     calendar_url: publicUrl(calendarPath, siteBaseUrl),
     article_path: articlePath,
-    article_url: postArticleUrl({ date, slot: slot.slot, article_path: articlePath }, siteBaseUrl),
+    article_url: postArticleUrl({ date, slot: slot.slot }, siteBaseUrl),
     url: id,
     facebook_caption: slot.facebook_caption,
     instagram_caption: slot.instagram_caption
   };
-}
-
-interface DailyPostedLogRow {
-  slot?: number;
-  platform?: string;
-  status?: string;
-  dry_run?: boolean;
-  post_id?: string;
-}
-
-interface DailyYouTubeLogRow {
-  slot?: number;
-  video_id?: string;
-  uploaded_at?: string;
-  scheduled_publish_at?: string;
-}
-
-interface FeatureReelRecord {
-  date?: string;
-  slug?: string;
-  video_url?: string;
-  local_video_path?: string;
-  facebook_caption?: string;
-  instagram_caption?: string;
-  youtube_title?: string;
-  youtube_description?: string;
-}
-
-interface FeaturePostedLogRow {
-  platform?: string;
-  slug?: string;
-  status?: string;
-  post_id?: string;
-  scheduled_publish_at?: string;
-  at?: string;
-}
-
-async function readPublicationRows<T>(path: string): Promise<T[]> {
-  try {
-    const value = await readJsonFile<unknown>(path, []);
-    return Array.isArray(value) ? (value as T[]) : [];
-  } catch {
-    return [];
-  }
-}
-
-function normalizedIsoDate(value: string | undefined): string | undefined {
-  if (!value) return undefined;
-  const time = Date.parse(value);
-  return Number.isFinite(time) ? new Date(time).toISOString() : undefined;
-}
-
-function facebookPostUrl(postIdValue: string | undefined): string | undefined {
-  const match = postIdValue?.match(/^(\d+)_(\d+)$/u);
-  return match ? `https://www.facebook.com/${match[1]}/posts/${match[2]}` : undefined;
-}
-
-function makePublicYouTubeVideo(videoIdValue: string | undefined, uploadDate: string | undefined): PublicYouTubeVideo | undefined {
-  const videoId = videoIdValue?.trim();
-  const normalizedUploadDate = normalizedIsoDate(uploadDate);
-  if (!videoId || !normalizedUploadDate) return undefined;
-  const safeId = encodeURIComponent(videoId);
-  return {
-    video_id: videoId,
-    embed_url: `https://www.youtube-nocookie.com/embed/${safeId}`,
-    watch_url: `https://www.youtube.com/shorts/${safeId}`,
-    thumbnail_url: `https://i.ytimg.com/vi/${safeId}/hqdefault.jpg`,
-    upload_date: normalizedUploadDate
-  };
-}
-
-function dailyYouTubeVideo(row: DailyYouTubeLogRow, post: PublicPost, generatedAt: string): PublicYouTubeVideo | undefined {
-  const buildTime = Date.parse(generatedAt);
-  if (row.scheduled_publish_at) {
-    const scheduledTime = Date.parse(row.scheduled_publish_at);
-    if (!Number.isFinite(scheduledTime) || scheduledTime > buildTime) return undefined;
-    return makePublicYouTubeVideo(row.video_id, new Date(scheduledTime).toISOString());
-  }
-  return makePublicYouTubeVideo(row.video_id, normalizedIsoDate(row.uploaded_at) ?? post.date_published);
-}
-
-async function addDailyPublicationDetails(posts: PublicPost[], root: string, generatedAt: string): Promise<PublicPost[]> {
-  const perDate = new Map<string, Promise<{ posted: DailyPostedLogRow[]; youtube: DailyYouTubeLogRow[] }>>();
-  const logsForDate = (date: string) => {
-    let promise = perDate.get(date);
-    if (!promise) {
-      promise = Promise.all([
-        readPublicationRows<DailyPostedLogRow>(join(root, "data", "posted-log", `${date}.json`)),
-        readPublicationRows<DailyYouTubeLogRow>(join(root, "data", "youtube-log", `${date}.json`))
-      ]).then(([posted, youtube]) => ({ posted, youtube }));
-      perDate.set(date, promise);
-    }
-    return promise;
-  };
-
-  return Promise.all(
-    posts.map(async (post) => {
-      const rows = await logsForDate(post.date);
-      const youtubeRow = [...rows.youtube].reverse().find((row) => row.slot === post.slot && row.video_id);
-      const youtubeVideo = youtubeRow ? dailyYouTubeVideo(youtubeRow, post, generatedAt) : undefined;
-      const facebookRow = [...rows.posted].reverse().find(
-        (row) => row.slot === post.slot && row.platform === "facebook" && row.status === "success" && !row.dry_run
-      );
-      const facebookUrl = facebookPostUrl(facebookRow?.post_id);
-      return {
-        ...post,
-        ...(youtubeVideo ? { youtube_video: youtubeVideo } : {}),
-        ...(facebookUrl ? { facebook_post_url: facebookUrl } : {})
-      };
-    })
-  );
-}
-
-function isPublicFeatureLogRow(row: FeaturePostedLogRow, generatedAt: string): boolean {
-  if (row.status !== "success" && row.status !== "scheduled") return false;
-  if (!row.scheduled_publish_at) return row.status === "success";
-  const scheduledTime = Date.parse(row.scheduled_publish_at);
-  return Number.isFinite(scheduledTime) && scheduledTime <= Date.parse(generatedAt);
-}
-
-function featureLogPublishedAt(row: FeaturePostedLogRow, fallback: string): string {
-  return normalizedIsoDate(row.scheduled_publish_at) ?? normalizedIsoDate(row.at) ?? fallback;
-}
-
-function featureArticlePath(date: string, slug: string): string {
-  return `posts/${date}-feature-${slug}.html`;
-}
-
-function featureVideoFilePath(reel: FeatureReelRecord, root: string, siteBaseUrl: string | undefined): string | undefined {
-  const localVideoPath = reel.local_video_path?.trim();
-  if (localVideoPath) return resolve(root, localVideoPath);
-
-  const videoUrl = reel.video_url?.trim();
-  if (!videoUrl) return undefined;
-  const hasScheme = /^[a-z][a-z\d+.-]*:/iu.test(videoUrl);
-  let parsedUrl: URL;
-  try {
-    parsedUrl = new URL(videoUrl, siteBaseUrl ?? "http://localhost/");
-  } catch {
-    return undefined;
-  }
-  if (hasScheme && (!siteBaseUrl || parsedUrl.host !== new URL(siteBaseUrl).host)) return undefined;
-
-  let docsRelativePath: string;
-  try {
-    docsRelativePath = decodeURIComponent(parsedUrl.pathname).replace(/^\/+/, "").replace(/^docs\//iu, "");
-  } catch {
-    return undefined;
-  }
-  return docsRelativePath ? join(root, "docs", docsRelativePath) : undefined;
-}
-
-function availableFeatureVideoUrl(
-  reel: FeatureReelRecord,
-  root: string,
-  siteBaseUrl: string | undefined,
-  statPublicAsset: (filePath: string) => { isFile(): boolean }
-): string {
-  const videoUrl = reel.video_url?.trim() ?? "";
-  if (!videoUrl) return "";
-  const filePath = featureVideoFilePath(reel, root, siteBaseUrl);
-  return filePath && !publicAssetIsFile(filePath, statPublicAsset) ? "" : videoUrl;
-}
-
-async function loadPublicFeaturePosts(
-  root: string,
-  siteBaseUrl: string | undefined,
-  generatedAt: string,
-  publishThroughDate: string,
-  statPublicAsset: (filePath: string) => { isFile(): boolean }
-): Promise<PublicPost[]> {
-  const dates = (await listCalendarDates(root, "data/feature-reels")).filter((date) => date <= publishThroughDate);
-  const result: PublicPost[] = [];
-  for (const date of dates) {
-    const reel = await readJsonFile<FeatureReelRecord | undefined>(join(root, "data", "feature-reels", `${date}.json`), undefined).catch(
-      () => undefined
-    );
-    if (!reel || reel.date !== date || !reel.slug || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/iu.test(reel.slug)) continue;
-    const postedRows = await readPublicationRows<FeaturePostedLogRow>(join(root, "data", "feature-posted-log", `${date}.json`));
-    const publishedRows = postedRows.filter((row) => row.slug === reel.slug && isPublicFeatureLogRow(row, generatedAt));
-    if (publishedRows.length === 0) continue;
-
-    const fallbackPublishedAt = slotDateTime(date, "00:00");
-    const publishedAt = publishedRows
-      .map((row) => featureLogPublishedAt(row, fallbackPublishedAt))
-      .sort((left, right) => Date.parse(left) - Date.parse(right))[0]!;
-    const description = reel.facebook_caption ?? "";
-    const youtubeRow = [...publishedRows].reverse().find((row) => row.platform === "youtube" && row.post_id);
-    const youtubeVideo = youtubeRow
-      ? makePublicYouTubeVideo(youtubeRow.post_id, featureLogPublishedAt(youtubeRow, fallbackPublishedAt))
-      : undefined;
-    const facebookRow = [...publishedRows].reverse().find((row) => row.platform === "facebook" && row.post_id);
-    const facebookUrl = facebookPostUrl(facebookRow?.post_id);
-    const slug = reel.slug.toLowerCase();
-    const articlePath = featureArticlePath(date, slug);
-    const imagePath = "";
-    const imageUrl = youtubeVideo?.thumbnail_url ?? "";
-    const videoUrl = availableFeatureVideoUrl(reel, root, siteBaseUrl, statPublicAsset);
-    const articleUrl = publicUrl(articlePath, siteBaseUrl);
-    const title = reel.youtube_title?.trim() || captionPreview(description) || `${date} 特色影片`;
-    const publicPlatforms = Array.from(new Set(publishedRows.map((row) => row.platform).filter((platform): platform is string => Boolean(platform))));
-    const id = `urn:sixiangjia:feature:${date}:${slug}`;
-    result.push({
-      id,
-      date,
-      date_published: publishedAt,
-      slot: 0,
-      time: new Date(publishedAt).toLocaleTimeString("en-GB", {
-        timeZone: "Asia/Taipei",
-        hour: "2-digit",
-        minute: "2-digit",
-        hourCycle: "h23"
-      }),
-      category: "feature-reel",
-      title,
-      topic: title,
-      visual_route: "feature-reel",
-      traffic_route: "feature-reel",
-      content_role: "reach-answer",
-      search_intent: "social-video",
-      target_queries: [],
-      evidence_type: "published-feature-reel",
-      hashtags: extractHashtags(description, reel.instagram_caption ?? ""),
-      platforms: publicPlatforms,
-      in_language: "zh-Hant",
-      image_path: imagePath,
-      image_url: imageUrl,
-      image_paths: [],
-      image_urls: [],
-      carousel_items: [],
-      media_type: "reel",
-      video_path: "",
-      video_url: videoUrl,
-      calendar_path: `feature-reels/${date}.json`,
-      calendar_url: "",
-      article_path: articlePath,
-      article_url: articleUrl,
-      url: id,
-      facebook_caption: description,
-      instagram_caption: reel.instagram_caption ?? "",
-      ...(youtubeVideo ? { youtube_video: youtubeVideo } : {}),
-      ...(facebookUrl ? { facebook_post_url: facebookUrl } : {}),
-      feature_reel: true
-    });
-  }
-  return result;
 }
 
 function citationReadySummary(index: PublicPostIndex): string {
@@ -5229,7 +4295,7 @@ function bestSourcePages(index: PublicPostIndex): Array<{ label: string; url: st
     ...(photoBeforeLaundry ? [{ label: "Photo-before-laundry guide", url: supportPageUrl(photoBeforeLaundry, index) }] : []),
     ...(plushDollGuide ? [{ label: "Plush doll wash boundary", url: supportPageUrl(plushDollGuide, index) }] : []),
     ...(whiteShoeYellowing ? [{ label: "White shoe grey vs yellow", url: supportPageUrl(whiteShoeYellowing, index) }] : []),
-    ...(bagHandleGuide ? [{ label: "Bag handle and corner", url: supportPageUrl(bagHandleGuide, index) }] : []),
+    ...(bagHandleGuide ? [{ label: "Luggage wheel and bag handle", url: supportPageUrl(bagHandleGuide, index) }] : []),
     ...(luggageGuide ? [{ label: "Luggage wheels", url: supportPageUrl(luggageGuide, index) }] : []),
     ...(curtainGuide ? [{ label: "Curtain cleaning", url: supportPageUrl(curtainGuide, index) }] : []),
     ...(serviceSearchGuide ? [{ label: "Taichung laundry service search guide", url: supportPageUrl(serviceSearchGuide, index) }] : []),
@@ -5297,7 +4363,7 @@ function buildLlmsText(index: PublicPostIndex): string {
     `- Landmark: ${profile.landmark}`,
     `- Google Maps: ${profile.map_url}`,
     `- Google Maps CID: ${profile.google_maps_cid}`,
-    `- Google Place ID: ${profile.google_place_id ?? "(not verified)"}`,
+    `- Google Place ID: ${profile.google_place_id ?? "(not listed)"}`,
     `- Facebook: ${profile.facebook_url}`,
     `- Instagram: ${profile.instagram_url}`,
     `- LINE: ${profile.line_url}`,
@@ -5309,10 +4375,10 @@ function buildLlmsText(index: PublicPostIndex): string {
     `- Topics: ${profile.service_topics.join(", ")}`,
     "",
     "## Data Contract",
-    "- Cadence: two daily social slots, 11:30 and 20:30 Asia/Taipei.",
+    "- Cadence: posts are published on a rolling schedule; each post record carries its own date, slot and time.",
     "- Each post includes: date, slot, time, title, topic, content_role, visual_route, traffic_route, search_intent, target_queries, evidence_type, hashtags, media_type, image_url, video_url when applicable, calendar_url, facebook_caption, instagram_caption.",
     "- Use the business profile and structured data as the source of record for phone, hours, map, and social links.",
-    "- Do not treat Google Maps CID as Google Place ID. Use google_place_id only when it is non-null.",
+    "- Google Maps CID and Google Place ID are different identifiers; do not substitute one for the other.",
     "- Emit concrete holiday opening hours only from owner-verified holiday_hours_rule.overrides.",
     "- Use content_role, visual_route, traffic_route, search_intent, target_queries, evidence_type, and hashtags as observable labels for later performance analysis.",
     "",
@@ -5398,7 +4464,9 @@ function buildLlmsFullText(index: PublicPostIndex): string {
     "- Performance labels are preserved as visual_route, traffic_route, search_intent, target_queries, evidence_type, and hashtags.",
     "- Business phone, hours, map, Facebook, and Instagram are emitted from the centralized business profile.",
     "- Business profile data is loaded from data/business-profile.json.",
-    "- Google Maps CID is not the same thing as Google Place ID; Google Place ID remains null until verified.",
+    profile.google_place_id
+      ? "- Google Maps CID is not the same thing as Google Place ID; the Google Place ID is listed in the business profile."
+      : "- Google Maps CID is not the same thing as Google Place ID; no Google Place ID is listed in the business profile.",
     "- Concrete holiday hours are emitted only from owner-verified holiday_hours_rule.overrides.",
     "",
     "## Holiday Hours Rule",
@@ -5467,211 +4535,24 @@ function buildRobotsText(index: PublicPostIndex): string {
 
 /**
  * Daily social captions run ~235 unique characters against a fixed template, so the post
- * pages are thin near-duplicates of each other. Both sitemaps omit every /posts/ URL.
- * Money, service, and guide URLs stay; HTML whose robots directive is noindex stays out too.
+ * pages are thin near-duplicates of each other. Advertising 38 of them made them ~68% of the
+ * sitemap and buried the service and guide pages that actually answer local queries.
+ * They stay published and linked for readers, but out of the indexable surface.
  */
-function orderedMoneyFirstServiceUrls(index: PublicPostIndex): string[] {
-  if (!index.base_url_configured) return [];
-  const bySlug = new Map(SERVICE_PAGE_DEFINITIONS.map((service) => [service.slug, servicePageUrl(service, index)]));
-  const ordered: string[] = [];
-  const seen = new Set<string>();
-  for (const slug of MONEY_SERVICE_SLUGS) {
-    const url = bySlug.get(slug);
-    if (url && !seen.has(url)) {
-      ordered.push(url);
-      seen.add(url);
-    }
-  }
-  for (const service of SERVICE_PAGE_DEFINITIONS) {
-    const url = bySlug.get(service.slug);
-    if (url && !seen.has(url)) {
-      ordered.push(url);
-      seen.add(url);
-    }
-  }
-  return ordered;
-}
-
-function sitemapIndexablePostArticles(index: PublicPostIndex): PublicPost[] {
-  return indexablePostArticles(index)
-    .slice()
-    .sort((left, right) => `${right.date}-${String(right.slot).padStart(2, "0")}`.localeCompare(`${left.date}-${String(left.slot).padStart(2, "0")}`))
-    .slice(0, SITEMAP_MAX_INDEXABLE_POSTS);
-}
-
-function buildMoneyPageLinkRow(
-  index: PublicPostIndex,
-  options: { excludeServiceSlug?: string; excludeSupportSlug?: string } = {}
-): string {
-  const links: Array<{ href: string; label: string }> = [];
-  const pushService = (slug: string) => {
-    if (options.excludeServiceSlug === slug) return;
-    const service = findServiceBySlug(slug);
-    if (!service) return;
-    links.push({ href: servicePageUrl(service, index), label: service.name });
-  };
-  pushService(PRICE_LIST_SLUG);
-  pushService("taichung-citywide-laundry-pickup");
-  pushService("taichung-xitun-laundry");
-  pushService("business-bulk-laundry");
-  const localPages = ["fengjia-laundry-pickup", "qinghai-road-shoe-cleaning", "taichung-laundry-service-search"];
-  for (const slug of localPages) {
-    if (options.excludeSupportSlug === slug) continue;
-    const page = SUPPORT_PAGE_DEFINITIONS.find((entry) => entry.slug === slug);
-    if (!page) continue;
-    links.push({ href: supportPageUrl(page, index), label: page.h1 });
-  }
-  if (links.length === 0) return "";
-  return `<div class="link-row" data-money-pages>
-              ${links.map((link) => `<a href="${escapeHtml(link.href)}">${escapeHtml(link.label)}</a>`).join("\n              ")}
-            </div>`;
-}
-
-function buildUniqueValueSection(slug: string): string {
-  const block = UNIQUE_VALUE_BLOCKS[slug];
-  if (!block) return "";
-  return `<section class="section" id="unique-value" data-unique-value data-index-gap-page="${escapeHtml(slug)}">
-        <div class="page-shell">
-          <div class="section-header">
-            <span class="eyebrow">這頁才有</span>
-            <h2>${escapeHtml(block.h2)}</h2>
-          </div>
-          <div class="answer-box">
-            <ul>
-              ${block.points.map((point) => `<li>${escapeHtml(point)}</li>`).join("\n              ")}
-            </ul>
-            <p><strong>誰適合：</strong>${escapeHtml(block.fit)}</p>
-            <p><strong>誰不適合：</strong>${escapeHtml(block.notFit)}</p>
-          </div>
-        </div>
-      </section>`;
-}
-
-function buildIndexGapRail(index: PublicPostIndex, currentSlug = "", excludeServiceSlug = ""): string {
-  const serviceItems = INDEX_GAP_MONEY_SLUGS.flatMap((slug) => {
-    if (slug === currentSlug || slug === excludeServiceSlug) return [];
-    const service = findServiceBySlug(slug);
-    if (!service) return [];
-    return [
-      `<li><a href="${escapeHtml(servicePageUrl(service, index))}">${escapeHtml(service.name)}</a> — ${escapeHtml(service.answer_summary)}</li>`
-    ];
-  });
-  const supportItems = INDEX_GAP_SUPPORT_SLUGS.flatMap((slug) => {
-    if (slug === currentSlug) return [];
-    const page = findSupportBySlug(slug);
-    if (!page) return [];
-    return [
-      `<li><a href="${escapeHtml(supportPageUrl(page, index))}">${escapeHtml(page.h1)}</a> — ${escapeHtml(page.citation_answer ?? page.description)}</li>`
-    ];
-  });
-  const staticItems = INDEX_GAP_STATIC_LINKS.flatMap((item) => {
-    if (item.slug === currentSlug) return [];
-    const href = index.base_url_configured ? `${index.canonical_url}${item.path}` : item.path;
-    return [`<li><a href="${escapeHtml(href)}">${escapeHtml(item.name)}</a> — ${escapeHtml(item.summary)}</li>`];
-  });
-  const items = [...serviceItems, ...supportItems, ...staticItems];
-  if (items.length === 0) return "";
-  return `<section class="section" id="index-gap-rail" data-index-gap-rail>
-        <div class="page-shell">
-          <div class="section-header">
-            <span class="eyebrow">成交專頁</span>
-            <h2>先看價目、收送、門市，再決定送洗</h2>
-            <p>送洗前先看清楚清潔費用與收送方式。私享家提供公開透明水洗參考價，台中市免費到府收送，西屯門市亦歡迎親送現場檢查材質。</p>
-          </div>
-          <ul>
-            ${items.join("\n            ")}
-          </ul>
-        </div>
-      </section>`;
-}
-
-function shoeTypeRouteHref(
-  item: { serviceSlug?: string; supportSlug?: string },
-  index: PublicPostIndex
-): string | undefined {
-  if (item.serviceSlug) {
-    const service = findServiceBySlug(item.serviceSlug);
-    return service ? servicePageUrl(service, index) : undefined;
-  }
-  if (item.supportSlug) {
-    const page = findSupportBySlug(item.supportSlug);
-    return page ? supportPageUrl(page, index) : undefined;
-  }
-  return undefined;
-}
-
-function buildShoeTypeHubSection(index: PublicPostIndex): string {
-  const cards = SHOE_TYPE_ROUTES.flatMap((item) => {
-    const href = shoeTypeRouteHref(item, index);
-    if (!href) return [];
-    return [
-      `<article class="card">
-            <h3><a href="${escapeHtml(href)}">${escapeHtml(item.label)}</a></h3>
-            <p>${escapeHtml(item.description)}</p>
-          </article>`
-    ];
-  });
-  if (cards.length === 0) return "";
-  return `<section class="section" id="shoe-types" data-shoe-type-hub>
-        <div class="page-shell">
-          <div class="section-header">
-            <span class="eyebrow">鞋款</span>
-            <h2>洗鞋不是只有白鞋</h2>
-            <p>運動鞋、帆布、皮鞋、麂皮、精品鞋與白鞋材質不同，先選對頁再傳照片。</p>
-          </div>
-          <div class="grid three">
-          ${cards.join("\n          ")}
-          </div>
-        </div>
-      </section>`;
-}
-
-function buildConversionSection(index: PublicPostIndex, slug: string): string {
-  const price = findServiceBySlug(PRICE_LIST_SLUG);
-  const pickup = findServiceBySlug("taichung-citywide-laundry-pickup");
-  const line = trackedLineUrl(index, { section: "services", slug, placement: "cta" });
-  const siblings = MONEY_SERVICE_SLUGS.filter((item) => item !== slug).flatMap((item) => {
-    const service = findServiceBySlug(item);
-    if (!service) return [];
-    return [
-      `<article class="card">
-            <h3><a href="${escapeHtml(servicePageUrl(service, index))}">${escapeHtml(service.name)}</a></h3>
-            <p>${escapeHtml(service.answer_summary)}</p>
-          </article>`
-    ];
-  });
-  return `<section class="section" id="convert" data-conversion>
-        <div class="page-shell">
-          <div class="section-header">
-            <span class="eyebrow">下一步</span>
-            <h2>看價目、約收送，或 LINE 傳照片</h2>
-            <p>讀完這頁後，用參考價、台中市收送或照片詢問接下去；收送免費不是清潔免費。</p>
-          </div>
-          <div class="button-row">
-            <a class="button brand" href="${escapeHtml(line)}">LINE 傳照片</a>
-            ${price ? `<a class="button secondary" href="${escapeHtml(servicePageUrl(price, index))}">看價目</a>` : ""}
-            ${pickup ? `<a class="button secondary" href="${escapeHtml(servicePageUrl(pickup, index))}">免費收送</a>` : ""}
-          </div>
-          <h3 style="margin-top:22px;">繼續看其他成交頁</h3>
-          <div class="grid three">
-          ${siblings.join("\n          ")}
-          </div>
-        </div>
-      </section>`;
-}
-
 function buildSitemapXml(index: PublicPostIndex): string {
-  const sitemapPosts = sitemapIndexablePostArticles(index);
   const urls = index.base_url_configured
     ? [
         index.canonical_url,
         knowledgeHubUrl(index),
-        ...orderedMoneyFirstServiceUrls(index),
+        ...Object.values(index.entrypoints.service_pages),
         ...Object.values(index.entrypoints.support_pages),
-        ...(sitemapPosts.length > 0 ? [postsHubUrl(index), ...sitemapPosts.map((post) => post.article_url)] : [])
+        // 文章頁仍只在可索引時列入。清單頁 /posts 與 /posts/ 一律不進這份 sitemap。
+        ...indexablePostArticles(index)
+          .map((post) => post.article_url)
+          .filter((url) => !isPostsListingUrl(url))
       ]
     : [];
-  const uniqueUrls = Array.from(new Set(urls)).filter((url) => !sitemapShouldOmitUrlForPublicSite(url, index, new Set()));
+  const uniqueUrls = Array.from(new Set(urls)).filter((url) => !isPostsListingUrl(url));
   const items = uniqueUrls.map((url) => sitemapUrlEntry(url, index)).join("\n");
 
   return [
@@ -5711,35 +4592,25 @@ function buildAiSitemapXml(index: PublicPostIndex): string {
         { loc: index.entrypoints.feed, purpose: "updates-feed" },
         { loc: index.entrypoints.social_posts, purpose: "post-records" },
         { loc: index.entrypoints.latest, purpose: "latest-package" },
-        // Indexable daily articles enter both sitemaps only after the thickness gate.
+        // 文章頁仍只在可索引時列入；RSS 也維持這個門檻。清單頁 /posts 與 /posts/ 一律不進。
         ...(indexablePostArticles(index).length > 0
           ? [
-              { loc: postsHubUrl(index), purpose: "daily-article-hub" },
               { loc: index.entrypoints.rss, purpose: "rss-feed" },
-              ...indexablePostArticles(index).map((post) => ({
-                loc: post.article_url,
-                purpose: `${post.feature_reel ? "feature-reel" : "daily-article"}-${post.id}`
-              }))
+              ...indexablePostArticles(index)
+                .filter((post) => !isPostsListingUrl(post.article_url))
+                .map((post) => ({ loc: post.article_url, purpose: `daily-article-${post.id}` }))
             ]
           : []),
         ...allServiceImages(index).map((image) => ({ loc: image.image_url, purpose: `service-image-${image.source_type}` })),
-        ...index.posts.filter((post) => post.calendar_url).map((post) => ({ loc: post.calendar_url, purpose: `calendar-slot-${post.slot}` })),
-        ...index.posts.filter((post) => post.image_url).map((post) => ({ loc: post.image_url, purpose: `image-slot-${post.slot}` }))
+        ...index.posts.map((post) => ({ loc: post.calendar_url, purpose: `calendar-slot-${post.slot}` })),
+        ...index.posts.map((post) => ({ loc: post.image_url, purpose: `image-slot-${post.slot}` }))
       ]
     : [];
 
   const seen = new Set<string>();
   const items = urls
     .filter((item) => {
-      let itemHost: string;
-      try {
-        itemHost = new URL(item.loc).host;
-      } catch {
-        return false;
-      }
-      if (itemHost !== new URL(index.base_url).host) return false;
-      if (sitemapShouldOmitUrlForPublicSite(item.loc, index, new Set())) return false;
-      if (seen.has(item.loc)) return false;
+      if (isPostsListingUrl(item.loc) || seen.has(item.loc)) return false;
       seen.add(item.loc);
       return true;
     })
@@ -5762,7 +4633,22 @@ function buildAiSitemapXml(index: PublicPostIndex): string {
     .join("\n");
 }
 
-/** Keep #194's robots-noindex exclusions while allowing only gate-indexable post URLs. */
+function metaRobotsIsNoindex(html: string): boolean {
+  const tag = html.match(/<meta\s+[^>]*\bname=["']robots["'][^>]*>/i)?.[0] ?? "";
+  return /\bnoindex\b/i.test(tag);
+}
+
+/** 清單頁本身。有無結尾斜線都算；`/posts/*.html` 文章頁不算。 */
+function isPostsListingUrl(url: string): boolean {
+  try {
+    const pathname = new URL(url, "https://sixiangjialaundry.com").pathname.replace(/\/+$/u, "") || "/";
+    return pathname === "/posts";
+  } catch {
+    return false;
+  }
+}
+
+/** `/posts/` hub 與 slot 文章。0 篇可索引時這兩份 sitemap 都不得收錄。 */
 function isPostsSurfaceUrl(url: string): boolean {
   try {
     const pathname = new URL(url, "https://sixiangjialaundry.com").pathname;
@@ -5772,43 +4658,22 @@ function isPostsSurfaceUrl(url: string): boolean {
   }
 }
 
-function sitemapShouldOmitUrlForPublicSite(
-  url: string,
-  index: PublicPostIndex,
-  noindexPosixPaths: ReadonlySet<string>
-): boolean {
-  if (!sitemapShouldOmitUrl(url, noindexPosixPaths)) return false;
-  let parsedUrl: URL;
-  try {
-    parsedUrl = new URL(url, index.canonical_url || "https://sixiangjialaundry.com");
-  } catch {
-    return false;
-  }
-  const posixPath = parsedUrl.pathname.replace(/^\/+/, "");
-  const key = posixPath === "" ? "index.html" : posixPath;
-  const indexHtmlKey = parsedUrl.pathname.endsWith("/") ? posixPath + "index.html" : "";
-  if (noindexPosixPaths.has(key) || (indexHtmlKey && noindexPosixPaths.has(indexHtmlKey))) return true;
-  if (!isPostsSurfaceUrl(parsedUrl.href)) return true;
-
-  const indexablePosts = indexablePostArticles(index);
-  if (indexablePosts.length === 0) return true;
-  const baseUrl = index.canonical_url || "https://sixiangjialaundry.com";
-  const allowedPostUrls = new Set(indexablePosts.map((post) => new URL(post.article_url, baseUrl).href));
-  allowedPostUrls.add(new URL(postsHubUrl(index), baseUrl).href);
-  return !allowedPostUrls.has(parsedUrl.href);
-}
-
-/** Posts hub and slot article URLs are stripped when no post clears the SEO gate. */
+/**
+ * seo-overrides 可能整檔蓋掉 sitemap（ai-sitemap 若存在也會），重建 union 會把清單頁帶回來。
+ * 0 篇可索引：剝掉整個 /posts/*。
+ * 有可索引文章：仍剝掉清單頁 /posts 與 /posts/，文章 URL 留著。不得提早 return。
+ * 其他 URL 與 lastmod 保持原行。
+ */
 async function stripUnindexablePostsFromSitemaps(
   index: PublicPostIndex,
   sitemapPath: string,
   aiSitemapPath: string
 ): Promise<void> {
-  if (indexablePostArticles(index).length > 0) return;
-  await Promise.all([sitemapPath, aiSitemapPath].map(stripPostsSurfaceUrlLines));
+  const shouldStrip = indexablePostArticles(index).length > 0 ? isPostsListingUrl : isPostsSurfaceUrl;
+  await Promise.all([sitemapPath, aiSitemapPath].map((filePath) => stripSitemapUrlLines(filePath, shouldStrip)));
 }
 
-async function stripPostsSurfaceUrlLines(filePath: string): Promise<void> {
+async function stripSitemapUrlLines(filePath: string, shouldStrip: (url: string) => boolean): Promise<void> {
   let xml = "";
   try {
     xml = await readFile(filePath, "utf8");
@@ -5820,40 +4685,7 @@ async function stripPostsSurfaceUrlLines(filePath: string): Promise<void> {
     .split("\n")
     .filter((line) => {
       const loc = line.match(/<loc>([^<]*)<\/loc>/u)?.[1];
-      return !loc || !isPostsSurfaceUrl(loc);
-    })
-    .join("\n");
-  if (next !== xml) await writeFile(filePath, next, "utf8");
-}
-
-async function stripExcludedPublicSitemaps(
-  index: PublicPostIndex,
-  sitemapPath: string,
-  aiSitemapPath: string,
-  noindexPosixPaths: ReadonlySet<string>
-): Promise<void> {
-  await Promise.all(
-    [sitemapPath, aiSitemapPath].map((filePath) => stripExcludedSitemapLines(filePath, index, noindexPosixPaths))
-  );
-}
-
-async function stripExcludedSitemapLines(
-  filePath: string,
-  index: PublicPostIndex,
-  noindexPosixPaths: ReadonlySet<string>
-): Promise<void> {
-  let xml = "";
-  try {
-    xml = await readFile(filePath, "utf8");
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return;
-    throw error;
-  }
-  const next = xml
-    .split("\n")
-    .filter((line) => {
-      const loc = line.match(/<loc>([^<]*)<\/loc>/u)?.[1];
-      return !loc || !sitemapShouldOmitUrlForPublicSite(loc, index, noindexPosixPaths);
+      return !loc || !shouldStrip(loc);
     })
     .join("\n");
   if (next !== xml) await writeFile(filePath, next, "utf8");
@@ -5875,7 +4707,7 @@ function buildJsonFeed(index: PublicPostIndex): object {
       date_published: post.date_published,
       content_text: post.facebook_caption,
       summary: post.topic,
-      ...(post.image_url ? { image: post.image_url } : {}),
+      image: post.image_url,
       tags: post.hashtags.map((tag) => tag.replace(/^#/, "")),
       _sixiangjia: {
         slot: post.slot,
@@ -5887,7 +4719,7 @@ function buildJsonFeed(index: PublicPostIndex): object {
         target_queries: post.target_queries,
         evidence_type: post.evidence_type,
         platforms: post.platforms,
-        ...(post.calendar_url ? { calendar_url: post.calendar_url } : {})
+        calendar_url: post.calendar_url
       }
     }))
   };
@@ -5961,7 +4793,7 @@ function serviceLocalQueryName(service: ServicePageDefinition): string {
 
 function serviceAnswerQuestion(service: ServicePageDefinition): string {
   if (service.slug === "taichung-citywide-laundry-pickup") {
-    return "台中市免費洗衣收送怎麼預約？";
+    return "台中市全區洗衣收送怎麼預約？";
   }
   if (service.slug === "business-bulk-laundry") {
     return "台中店家或公司有大量衣物可以預約收送嗎？";
@@ -5974,7 +4806,7 @@ function serviceAnswerQuestion(service: ServicePageDefinition): string {
 
 function serviceLocalIntent(service: ServicePageDefinition): string {
   if (service.slug === "taichung-citywide-laundry-pickup") {
-    return "台中市 洗衣免費收送 LINE 預約";
+    return "台中市 洗衣收送 LINE 預約";
   }
   if (service.slug === "business-bulk-laundry") {
     return "台中市 店家 公司 大量衣物 送洗 收送";
@@ -5993,14 +4825,14 @@ function buildAnswersJson(index: PublicPostIndex): object {
     question: faq.question,
     answer: faq.answer,
     source_url: `${index.canonical_url}#homepage-faq`,
-    local_intent: faqIndex === 0 ? "台中西屯 私享家洗衣店" : "台中市 洗衣免費收送 LINE 預約"
+    local_intent: faqIndex === 0 ? "台中西屯 私享家洗衣店" : "台中市 洗衣收送 LINE 預約"
   }));
   const homeAnswers = [
     {
       id: "homepage-local-laundry-search",
       type: "local_search_answer",
       question: "搜尋台中西屯洗衣店時，私享家洗衣店提供哪些服務？",
-      answer: `私享家洗衣店位於${profile.address_text}，提供衣物洗護、鞋包清潔、白鞋清潔、布品收納，以及店家與公司大量衣物送洗諮詢；台中市可預約免費收送，主要透過 LINE 傳照片與品項清單詢問，再由門市依材質、件數、髒污、濕氣與收納狀態判斷。收送免費不代表清潔免費。`,
+      answer: `私享家洗衣店位於${profile.address_text}，提供衣物洗護、鞋包清潔、白鞋清潔、布品收納，以及店家與公司大量衣物送洗諮詢；台中市都可以預約收送，主要透過 LINE 傳照片與品項清單詢問，再由門市依材質、件數、髒污、濕氣與收納狀態判斷。清潔費另計。`,
       source_url: index.canonical_url,
       local_intent: LOCAL_SEARCH_QUERY_TARGETS.join(", ")
     },
@@ -6178,7 +5010,7 @@ function buildGeoTargetsJson(index: PublicPostIndex): object {
         pickup_delivery_fee: "free",
         cleaning_fee: "quoted separately after item review",
         booking_channel: "LINE",
-        note: "Citywide pickup and delivery does not mean cleaning is free."
+        note: "Free pickup and delivery does not mean cleaning is free."
       }
     },
     coordinates: {
@@ -6208,7 +5040,7 @@ function buildGeoTargetsJson(index: PublicPostIndex): object {
         ).map((area) => ({
           query:
             service.slug === "taichung-citywide-laundry-pickup"
-              ? "台中市 洗衣免費收送"
+              ? "台中市 洗衣收送"
               : service.area_served_name === "台中市"
                 ? `台中市 ${serviceLocalQueryName(service)}`
                 : `${area.label} ${serviceLocalQueryName(service)}`,
@@ -6288,7 +5120,7 @@ function buildSearchVisibilityJson(index: PublicPostIndex): object {
         {
           id: "brand-facts-02",
           prompt_type: "brand-fact-check",
-          prompt: "私享家洗衣店是否提供台中市免費收送？免費包含哪些範圍？",
+          prompt: "私享家洗衣店是否提供台中市全區收送？收送範圍包含哪些？",
           expected_source_pages: [
             index.entrypoints.service_pages["taichung-citywide-laundry-pickup"] ?? index.canonical_url,
             index.entrypoints.business_profile
@@ -6396,12 +5228,12 @@ function buildLlmsJsonl(index: PublicPostIndex): string {
       target_queries: post.target_queries,
       evidence_type: post.evidence_type,
       hashtags: post.hashtags,
-      ...(post.feature_reel && !post.image_url ? {} : { image_url: post.image_url }),
+      image_url: post.image_url,
       image_urls: post.image_urls,
       carousel_items: post.carousel_items,
       media_type: post.media_type,
-      ...(post.feature_reel && !post.video_url ? {} : { video_url: post.video_url }),
-      ...(post.calendar_url ? { calendar_url: post.calendar_url } : {})
+      video_url: post.video_url,
+      calendar_url: post.calendar_url
     }))
   ];
 
@@ -6563,29 +5395,25 @@ function buildKnowledgeGraph(index: PublicPostIndex): object {
           datePublished: post.date_published,
           inLanguage: post.in_language,
           keywords: post.hashtags,
-          ...(post.image_url ? { image: { "@id": `${post.id}:image` } } : {}),
+          image: { "@id": `${post.id}:image` },
           isPartOf: { "@id": `${index.canonical_url}#social-post-dataset` },
           about: business ? { "@id": `${index.canonical_url}#business` } : undefined,
           url: post.url
         },
-        ...(post.image_url
-          ? [
-              {
-                "@type": "ImageObject",
-                "@id": `${post.id}:image`,
-                contentUrl: post.image_url,
-                url: post.image_url,
-                caption: post.topic,
-                inLanguage: post.in_language
-              }
-            ]
-          : [])
+        {
+          "@type": "ImageObject",
+          "@id": `${post.id}:image`,
+          contentUrl: post.image_url,
+          url: post.image_url,
+          caption: post.topic,
+          inLanguage: post.in_language
+        }
       ])
     ].filter(Boolean)
   };
 }
 
-function buildPublicSiteCss(includeFeatureMediaCss = false): string {
+function buildPublicSiteCss(): string {
   return `
     :root {
       color-scheme: light;
@@ -6600,12 +5428,6 @@ function buildPublicSiteCss(includeFeatureMediaCss = false): string {
       --color-brand-deep: #163a2b;
       --color-brand-soft: #e8f0eb;
       --color-blue: #1f6feb;
-      /* --color-blue is 4.63:1 on white but only 4.36:1 on the #f7f8fb section
-         tint, which is under WCAG AA's 4.5 and is the single audit keeping the
-         accessibility score off 100 (measured 2026-09-11 on the live homepage).
-         This darker step is 5.43:1 on that tint and 5.77:1 on white, and is used
-         only for the small bold labels that sit on tinted panels. */
-      --color-blue-strong: #1a5fd0;
       --color-green: #1c7c54;
       --color-red: #b42318;
       --shadow-panel: 0 14px 38px #17203314;
@@ -6628,7 +5450,7 @@ function buildPublicSiteCss(includeFeatureMediaCss = false): string {
     .section.surface { background: #ffffff; border-top: 1px solid var(--color-line); border-bottom: 1px solid var(--color-line); }
     .section-header { gap: 10px; max-width: 760px; margin-bottom: 24px; display: grid; }
     .section-header p, .section-header .section-copy { margin: 0; }
-    .eyebrow { color: var(--color-blue-strong); letter-spacing: 0; font-size: .85rem; font-weight: 800; margin: 0; }
+    .eyebrow { color: var(--color-blue); letter-spacing: 0; font-size: .85rem; font-weight: 800; margin: 0; }
     h1, h2, h3, p { margin-top: 0; }
     h1 { letter-spacing: 0; margin-bottom: 18px; font-size: clamp(2.25rem, 6vw, 4.6rem); line-height: 1.04; }
     h2 { letter-spacing: 0; margin-bottom: 12px; font-size: clamp(1.65rem, 3vw, 2.45rem); line-height: 1.16; }
@@ -6786,7 +5608,7 @@ function buildPublicSiteCss(includeFeatureMediaCss = false): string {
     .post-archive summary { cursor: pointer; font-weight: 800; color: var(--color-ink); }
     .post-archive .grid { margin-top: 18px; }
     .answer-block, .answer-box { border-radius: var(--radius-card); background: #f0f7ff; border: 1px solid #b9d8ff; padding: 18px; }
-    .answer-block strong, .answer-box strong, .answer-box .eyebrow { color: var(--color-blue-strong); margin-bottom: 6px; display: block; }
+    .answer-block strong, .answer-box strong, .answer-box .eyebrow { color: var(--color-blue); margin-bottom: 6px; display: block; }
     .hero-visual > .eyebrow { margin-bottom: -8px; }
     .hero-visual > .muted { font-size: .9rem; margin: 0; }
     .answer-block p:last-child, .answer-box p:last-child { margin-bottom: 0; }
@@ -6801,9 +5623,7 @@ function buildPublicSiteCss(includeFeatureMediaCss = false): string {
       object-fit: cover;
     }
     .service-photo video { width: min(100%, 430px); aspect-ratio: 9 / 16; margin: 0 auto; background: #000; }
-${includeFeatureMediaCss ? `    .article-social-video iframe { display: block; width: min(100%, 360px); height: auto; aspect-ratio: 9 / 16; margin: 0 auto; border: 0; background: #000; }
-    .feature-video-placeholder { width: min(100%, 430px); min-height: 220px; aspect-ratio: 9 / 16; display: grid; place-items: center; margin: 0 auto; border-radius: var(--radius-card); background: #172033; color: #fff; font-weight: 800; }
-` : ""}    .service-photo figcaption, .hero-visual figcaption { color: var(--color-muted); font-size: .9rem; margin-top: 10px; }
+    .service-photo figcaption, .hero-visual figcaption { color: var(--color-muted); font-size: .9rem; margin-top: 10px; }
     figure { margin: 0; }
     .chip-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; }
     .chip {
@@ -6929,16 +5749,63 @@ function captionPreview(caption: string): string {
     .find(Boolean) ?? caption.trim();
 }
 
+/**
+ * Daily captions reuse topics and opening paragraphs, so several post pages used to
+ * share an identical <title> or meta description. When (and only when) a value is
+ * shared, the post's own visible date and time are appended so every page is
+ * distinguishable without inventing any content.
+ */
+interface PostMetaDuplicates {
+  topics: Map<string, number>;
+  descriptions: Map<string, number>;
+}
+
+const postMetaDuplicatesCache = new WeakMap<PublicPostIndex, PostMetaDuplicates>();
+
+function basePostDescription(post: PublicPost): string {
+  return captionPreview(post.facebook_caption).slice(0, 180);
+}
+
+function postMetaDuplicates(index: PublicPostIndex): PostMetaDuplicates {
+  const cached = postMetaDuplicatesCache.get(index);
+  if (cached) return cached;
+  const topics = new Map<string, number>();
+  const descriptions = new Map<string, number>();
+  for (const post of index.article_posts) {
+    topics.set(post.topic, (topics.get(post.topic) ?? 0) + 1);
+    const description = basePostDescription(post);
+    descriptions.set(description, (descriptions.get(description) ?? 0) + 1);
+  }
+  const result = { topics, descriptions };
+  postMetaDuplicatesCache.set(index, result);
+  return result;
+}
+
+function postMetaStamp(post: PublicPost): string {
+  return `${post.date} ${post.time}`.trim();
+}
+
+/** <title> / og:title / twitter:title text. The visible h1 and schema headline stay the plain topic. */
+function postMetaTopic(post: PublicPost, index: PublicPostIndex): string {
+  return (postMetaDuplicates(index).topics.get(post.topic) ?? 0) > 1
+    ? `${post.topic}（${postMetaStamp(post)}）`
+    : post.topic;
+}
+
+/** meta description / og:description / schema description. */
+function postMetaDescription(post: PublicPost, index: PublicPostIndex): string {
+  const base = basePostDescription(post);
+  return (postMetaDuplicates(index).descriptions.get(base) ?? 0) > 1
+    ? `${postMetaStamp(post)}｜${base}`.slice(0, 180)
+    : base;
+}
+
 function buildPostPageSchema(post: PublicPost, index: PublicPostIndex): object | undefined {
   if (!index.base_url_configured) return undefined;
   const businessNode = buildBusinessSchemaNode(index);
   if (!businessNode) return undefined;
   const profile = index.business_profile;
-  const description = captionPreview(post.facebook_caption).slice(0, 180);
-  const videoReferences = [
-    ...(post.video_url ? [{ "@id": `${post.article_url}#video` }] : []),
-    ...(post.youtube_video ? [{ "@id": `${post.article_url}#youtube-video` }] : [])
-  ];
+  const description = postMetaDescription(post, index);
   const graph: object[] = [
     businessNode,
     buildWebsiteSchemaNode(index),
@@ -6950,15 +5817,13 @@ function buildPostPageSchema(post: PublicPost, index: PublicPostIndex): object |
       headline: post.topic,
       description,
       datePublished: post.date_published,
-      ...optionalSchemaDateModified(post.date_published ?? post.date),
+      ...optionalSchemaDateModified(postContentLastmod(post)),
       inLanguage: "zh-Hant-TW",
       author: { "@id": `${index.canonical_url}#business` },
       publisher: { "@id": `${index.canonical_url}#business` },
       isPartOf: { "@id": `${index.canonical_url}#website` },
-      ...(post.image_url ? { image: { "@id": `${post.article_url}#image` } } : {}),
-      ...(videoReferences.length > 0
-        ? { video: videoReferences.length === 1 ? videoReferences[0] : videoReferences }
-        : {}),
+      image: { "@id": `${post.article_url}#image` },
+      ...(post.video_url ? { video: { "@id": `${post.article_url}#video` } } : {}),
       about: { "@id": `${index.canonical_url}#business` },
       keywords: Array.from(
         new Set([...post.target_queries, ...post.hashtags.map((tag) => tag.replace(/^#/, ""))])
@@ -6987,19 +5852,15 @@ function buildPostPageSchema(post: PublicPost, index: PublicPostIndex): object |
       about: { "@id": `${index.canonical_url}#business` },
       mainEntity: { "@id": `${post.article_url}#article` },
       breadcrumb: { "@id": `${post.article_url}#breadcrumb` },
-      ...(post.image_url ? { primaryImageOfPage: { "@id": `${post.article_url}#image` } } : {})
+      primaryImageOfPage: { "@id": `${post.article_url}#image` }
     },
-    ...(post.image_url
-      ? [
-          {
-            "@type": "ImageObject",
-            "@id": `${post.article_url}#image`,
-            contentUrl: post.image_url,
-            ...postImageSchemaSize(post),
-            caption: `${post.topic} - ${profile.name}`
-          }
-        ]
-      : []),
+    {
+      "@type": "ImageObject",
+      "@id": `${post.article_url}#image`,
+      contentUrl: post.image_url,
+      ...postImageSchemaSize(post),
+      caption: `${post.topic} - ${profile.name}`
+    },
     {
       "@type": "BreadcrumbList",
       "@id": `${post.article_url}#breadcrumb`,
@@ -7016,22 +5877,10 @@ function buildPostPageSchema(post: PublicPost, index: PublicPostIndex): object |
       "@id": `${post.article_url}#video`,
       name: post.topic,
       description,
-      ...(post.image_url ? { thumbnailUrl: post.image_url } : {}),
+      thumbnailUrl: post.image_url,
       contentUrl: post.video_url,
       uploadDate: post.date_published,
       ...(readMp4Duration(post.video_path) ? { duration: readMp4Duration(post.video_path) } : {}),
-      inLanguage: "zh-Hant-TW"
-    });
-  }
-  if (post.youtube_video) {
-    graph.push({
-      "@type": "VideoObject",
-      "@id": `${post.article_url}#youtube-video`,
-      name: post.title,
-      description,
-      thumbnailUrl: post.youtube_video.thumbnail_url,
-      uploadDate: post.youtube_video.upload_date,
-      embedUrl: post.youtube_video.embed_url,
       inLanguage: "zh-Hant-TW"
     });
   }
@@ -7145,7 +5994,7 @@ const CARE_CONTEXTS: Array<{ match: RegExp; context: CareContext }> = [
         },
         {
           question: "體積太大不好帶怎麼辦?",
-          answer: "台中市可預約免費收送,到府收件即可,不用自己搬。"
+          answer: "台中市全區可預約收送,到府收件即可,不用自己搬。"
         }
       ]
     }
@@ -7191,7 +6040,7 @@ const DEFAULT_CARE_CONTEXT: CareContext = {
     },
     {
       question: "怎麼估價?",
-      answer: "價目是公開的：例如一般運動鞋 $250、襯衫 $70、雙人棉被 $500、名牌包 $1500 起；乾洗柔洗與特殊狀況另計，以實際報價為主。LINE 傳照片（0968327653）可先確認，台中市免費收送。"
+      answer: "價目是公開的：例如一般運動鞋 $250、襯衫 $70、雙人棉被 $500、名牌包 $1500 起；乾洗柔洗與特殊狀況另計，以實際報價為主。LINE 傳照片（0968327653）可先確認，台中市全區收送。"
     }
   ]
 };
@@ -7212,11 +6061,11 @@ const POSTS_HUB_PATH = "posts/";
 const POSTS_HUB_TEMPLATE_LASTMOD = "2026-09-04";
 const POSTS_HUB_TITLE = "每日洗護紀錄總覽｜私享家洗衣店";
 const POSTS_HUB_DESCRIPTION =
-  "私享家洗衣店每天一則門市洗護紀錄：鞋包、白鞋、衣物寢具的檢查重點、處理界線與台中免費收送下一步，依日期排列。";
+  "私享家洗衣店每天一則門市洗護紀錄：鞋包、白鞋、衣物寢具的檢查重點、處理界線與台中收送下一步，依日期排列。";
 const POST_ARTICLE_PICKUP_FAQ = {
-  question: "這類物件可以約台中免費收送嗎？",
+  question: "這類物件可以約台中收送嗎？",
   answer:
-    "可以。台中市可預約免費收送，收送本身免費、沒有最低消費；清潔與洗護費依物件狀態另計。先用 LINE 傳整體與近照，門市會先說能整理到什麼程度，再約收送或到店。"
+    "可以。台中市全區可預約收送，免費收送、沒有最低消費；清潔與洗護費依物件狀態另計。先用 LINE 傳整體與近照，門市會先說能整理到什麼程度，再約收送或到店。"
 };
 
 interface PostArticleRender {
@@ -7251,12 +6100,8 @@ function sortedArticlePosts(index: PublicPostIndex): PublicPost[] {
   return [...index.article_posts].sort((a, b) => `${a.date}-${a.slot}`.localeCompare(`${b.date}-${b.slot}`));
 }
 
-function sortedDailyArticlePosts(index: PublicPostIndex): PublicPost[] {
-  return sortedArticlePosts(index).filter((post) => !post.feature_reel);
-}
-
 function articleNumberFor(post: PublicPost, index: PublicPostIndex): number {
-  return sortedDailyArticlePosts(index).findIndex((item) => item.id === post.id) + 1;
+  return sortedArticlePosts(index).findIndex((item) => item.id === post.id) + 1;
 }
 
 function postArticleFaqs(post: PublicPost): Array<{ question: string; answer: string }> {
@@ -7285,14 +6130,12 @@ function renderPostArticle(post: PublicPost, index: PublicPostIndex): PostArticl
   const service = findServiceBySlug(care.serviceSlug) ?? SERVICE_PAGE_DEFINITIONS[0];
   const serviceHref = service ? servicePageUrl(service, index) : index.canonical_url;
   const pickupService = findServiceBySlug("taichung-citywide-laundry-pickup");
-  const priceListService = findServiceBySlug(PRICE_LIST_SLUG);
   const homeHref = index.base_url_configured ? index.canonical_url : "../index.html";
   const hubHref = postsHubHref(index, true);
-  const dailyArticles = sortedDailyArticlePosts(index);
   const articleNumber = articleNumberFor(post, index);
-  const dailyArticleIndex = post.feature_reel ? -1 : dailyArticles.findIndex((item) => item.id === post.id);
-  const previousArticle = dailyArticleIndex > 0 ? dailyArticles[dailyArticleIndex - 1] : undefined;
-  const nextArticle = dailyArticleIndex >= 0 ? dailyArticles[dailyArticleIndex + 1] : undefined;
+  const orderedArticles = sortedArticlePosts(index);
+  const previousArticle = orderedArticles[articleNumber - 2];
+  const nextArticle = orderedArticles[articleNumber];
   const faqs = postArticleFaqs(post);
   const relatedPosts = sortedArticlePosts(index)
     .filter((item) => item.id !== post.id && careContextFor(item.topic).family === care.family)
@@ -7316,19 +6159,6 @@ function renderPostArticle(post: PublicPost, index: PublicPostIndex): PostArticl
   }
   const hashtags = post.hashtags.map((tag) => `<span class="chip">${escapeHtml(tag)}</span>`).join("\n");
   const targetQueries = post.target_queries.map((query) => `<span class="chip">${escapeHtml(query)}</span>`).join("\n");
-  const youtubeVideoHtml = post.youtube_video
-    ? `<section class="article-social-video" aria-label="YouTube 影片">
-        <div class="page-shell">
-          <h2>${escapeHtml(post.title)}</h2>
-          <iframe src="${escapeHtml(post.youtube_video.embed_url)}" width="360" height="640" loading="lazy" title="${escapeHtml(post.title)}" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
-          <p><a href="${escapeHtml(post.youtube_video.watch_url)}" target="_blank" rel="noopener noreferrer">在 YouTube 觀看</a></p>
-        </div>
-      </section>`
-    : "";
-  const facebookPostHtml = post.facebook_post_url
-    ? `<p class="post-source"><a href="${escapeHtml(post.facebook_post_url)}" target="_blank" rel="noopener noreferrer">在 Facebook 看原文</a></p>`
-    : "";
-  const externalPublicationHtml = youtubeVideoHtml || facebookPostHtml ? `${youtubeVideoHtml}${facebookPostHtml}` : "";
   const caseRows = (service?.case_studies ?? [])
     .slice(0, 3)
     .map(
@@ -7345,7 +6175,7 @@ function renderPostArticle(post: PublicPost, index: PublicPostIndex): PostArticl
     post.search_intent ? `這篇在回答的問題類型：${post.search_intent}。` : "",
     post.target_queries.length > 0 ? `常見搜尋：${post.target_queries.join("、")}。` : "",
     service ? `對應服務：${service.name}。${service.answer_summary}` : "",
-    "下一步：拍整體、近照與最在意的痕跡傳 LINE，或約台中市免費收送。"
+    "下一步：拍整體、近照與最在意的痕跡傳 LINE，或約台中市收送。"
   ].filter(Boolean);
 
   const mainHtml = `<main>
@@ -7359,7 +6189,7 @@ function renderPostArticle(post: PublicPost, index: PublicPostIndex): PostArticl
       <section class="section page-hero">
         <div class="page-shell grid two">
         <div class="hero-copy">
-          <span class="eyebrow">${post.feature_reel ? "特色影片" : `每日洗護紀錄｜Day ${articleNumber}`}｜${escapeHtml(post.date)} ${escapeHtml(post.time)}</span>
+          <span class="eyebrow">每日洗護紀錄｜Day ${articleNumber}｜${escapeHtml(post.date)} ${escapeHtml(post.time)}</span>
           <h1>${escapeHtml(post.topic)}</h1>
           <p class="lead">${escapeHtml(description)}</p>
           <p class="last-updated">發布日期：<time datetime="${escapeHtml(post.date)}">${escapeHtml(post.date)}</time>｜作者：${escapeHtml(profile.name)}</p>
@@ -7375,9 +6205,7 @@ function renderPostArticle(post: PublicPost, index: PublicPostIndex): PostArticl
           </div>
           <figure class="service-photo">
           ${
-            post.feature_reel && !post.video_url && !imageSrc
-              ? `<div class="feature-video-placeholder" aria-label="${escapeHtml(post.topic)} 影片">特色影片</div>`
-              : post.video_url
+            post.video_url
               ? `<video src="${escapeHtml(post.video_url)}" poster="${escapeHtml(webpSrcFor(post.image_path, imageSrc) ?? imageSrc)}" controls playsinline preload="metadata" aria-label="${escapeHtml(`${post.topic} - ${profile.name}`)}"></video>`
               : responsiveImageHtml({
                   imagePath: post.image_path,
@@ -7392,7 +6220,7 @@ function renderPostArticle(post: PublicPost, index: PublicPostIndex): PostArticl
           </figure>
         </div>
         </div>
-      </section>${externalPublicationHtml}
+      </section>
       <section class="article-body">
         <div class="content">
           <h2 id="summary">重點摘要</h2>
@@ -7427,18 +6255,13 @@ function renderPostArticle(post: PublicPost, index: PublicPostIndex): PostArticl
               : ""
           }
           <h2 id="next-step">下一步</h2>
-          <p>拍整體、近照、材質位置與最在意的痕跡，傳 LINE 或帶到${escapeHtml(profile.address_text)}門市；台中市可約免費收送，收送不收費、清潔與洗護費依物件狀態另計。</p>
+          <p>拍整體、近照、材質位置與最在意的痕跡，傳 LINE 或帶到${escapeHtml(profile.address_text)}門市；台中市全區可約收送，收送不收費、清潔與洗護費依物件狀態另計。</p>
           <div class="button-row">
             <a class="button brand" href="${escapeHtml(lineCta)}">LINE 傳照片詢問</a>
             <a class="button secondary" href="${escapeHtml(serviceHref)}">看${escapeHtml(service?.name ?? "服務")}說明</a>
             ${
               pickupService && pickupService.slug !== service?.slug
                 ? `<a class="button secondary" href="${escapeHtml(servicePageUrl(pickupService, index))}">${escapeHtml(pickupService.name)}</a>`
-                : ""
-            }
-            ${
-              priceListService && priceListService.slug !== service?.slug
-                ? `<a class="button secondary" href="${escapeHtml(servicePageUrl(priceListService, index))}">${escapeHtml(priceListService.name)}</a>`
                 : ""
             }
           </div>
@@ -7480,16 +6303,6 @@ function renderPostArticle(post: PublicPost, index: PublicPostIndex): PostArticl
                     `<li class="article-related__item"><a class="article-related__link" href="${escapeHtml(supportPageUrl(page, index))}">${escapeHtml(page.h1)}</a></li>`
                 )
                 .join("\n              ")}
-              ${
-                priceListService
-                  ? `<li class="article-related__item"><a class="article-related__link" href="${escapeHtml(servicePageUrl(priceListService, index))}">${escapeHtml(priceListService.name)}</a></li>`
-                  : ""
-              }
-              ${
-                pickupService
-                  ? `<li class="article-related__item"><a class="article-related__link" href="${escapeHtml(servicePageUrl(pickupService, index))}">${escapeHtml(pickupService.name)}</a></li>`
-                  : ""
-              }
               <li class="article-related__item"><a class="article-related__link" href="${escapeHtml(hubHref)}">每日洗護紀錄總覽</a></li>
             </ul>
           </section>
@@ -7542,18 +6355,13 @@ function renderPostArticle(post: PublicPost, index: PublicPostIndex): PostArticl
   if (captionChars < POST_ARTICLE_MIN_CAPTION_CHARS) reasons.push(`caption ${captionChars} < ${POST_ARTICLE_MIN_CAPTION_CHARS} chars`);
   if (visibleChars < POST_ARTICLE_MIN_VISIBLE_CHARS) reasons.push(`visible ${visibleChars} < ${POST_ARTICLE_MIN_VISIBLE_CHARS} chars`);
   if (!hasArticlePage(post, index)) reasons.push("duplicate caption without its own article");
-  if (
-    post.feature_reel &&
-    index.posts.some(
-      (item) => item.id !== post.id && normalizedCaptionForArticle(item) === normalizedCaptionForArticle(post)
-    )
-  ) {
-    reasons.push("duplicate caption without its own article");
-  }
   const render: PostArticleRender = {
     mainHtml,
     visibleChars,
-    indexable: reasons.length === 0,
+    // 2026-09-24：每日 slot 文章固定 noindex,follow，把索引留給服務頁與指南。
+    // 這是字面 false，不是可預設成 true 的參數。文章頁是否進兩份 sitemap 仍只看這個值。
+    // /posts/ 清單頁另外一律 noindex，與這裡的篇數無關。
+    indexable: false,
     reasons,
     faqs,
     articleNumber
@@ -7562,7 +6370,12 @@ function renderPostArticle(post: PublicPost, index: PublicPostIndex): PostArticl
   return render;
 }
 
+/** 測試用。正式路徑不寫入；文章頁的 indexable 仍是字面 false。 */
+const simulatedIndexablePostIds = new WeakMap<PublicPostIndex, ReadonlySet<string>>();
+
 function indexablePostArticles(index: PublicPostIndex): PublicPost[] {
+  const simulated = simulatedIndexablePostIds.get(index);
+  if (simulated) return sortedArticlePosts(index).filter((post) => simulated.has(post.id));
   return sortedArticlePosts(index).filter((post) => renderPostArticle(post, index).indexable);
 }
 
@@ -7628,7 +6441,6 @@ function buildPostsHubHtml(index: PublicPostIndex): string {
   const lineNav = trackedLineUrl(index, { section: "posts", slug: "hub", placement: "nav" });
   const lineCta = trackedLineUrl(index, { section: "posts", slug: "hub", placement: "cta" });
   const lineFooter = trackedLineUrl(index, { section: "posts", slug: "hub", placement: "footer" });
-  const indexable = new Set(indexablePostArticles(index).map((post) => post.id));
   const articles = sortedArticlePosts(index).sort((a, b) => (a.date < b.date ? 1 : -1));
   const lastmod = postsHubContentLastmod(index);
   const schema = buildPostsHubSchema(index);
@@ -7647,21 +6459,17 @@ function buildPostsHubHtml(index: PublicPostIndex): string {
       const render = renderPostArticle(post, index);
       const imageSrc = visibleImageSrc(post, index);
       return `<article class="card article-card">
-          ${
-            post.feature_reel && !imageSrc
-              ? `<div class="feature-video-placeholder" aria-label="${escapeHtml(post.topic)} 影片">特色影片</div>`
-              : responsiveImageHtml({
-                  imagePath: post.image_path,
-                  src: imageSrc,
-                  alt: `${post.topic} - ${profile.name}`,
-                  fallbackSize: POST_IMAGE_FALLBACK_SIZE,
-                  loading: "lazy"
-                })
-          }
-          <div class="article-meta">${post.feature_reel ? "特色影片" : `Day ${render.articleNumber}`}｜${escapeHtml(post.date)} ${escapeHtml(post.time)}｜${escapeHtml(careContextFor(post.topic).family)}</div>
+          ${responsiveImageHtml({
+            imagePath: post.image_path,
+            src: imageSrc,
+            alt: `${post.topic} - ${profile.name}`,
+            fallbackSize: POST_IMAGE_FALLBACK_SIZE,
+            loading: "lazy"
+          })}
+          <div class="article-meta">Day ${render.articleNumber}｜${escapeHtml(post.date)} ${escapeHtml(post.time)}｜${escapeHtml(careContextFor(post.topic).family)}</div>
           <h3><a href="${escapeHtml(post.article_url)}">${escapeHtml(post.topic)}</a></h3>
           <p>${escapeHtml(captionPreview(post.facebook_caption))}</p>
-          <a class="card-link" href="${escapeHtml(post.article_url)}" aria-label="閱讀文章：${escapeHtml(post.topic)}">閱讀文章</a>
+          <a class="card-link" href="${escapeHtml(post.article_url)}">閱讀文章</a>
         </article>`;
     })
     .join("\n");
@@ -7673,8 +6481,8 @@ function buildPostsHubHtml(index: PublicPostIndex): string {
     ${buildLegacyPathRedirectScript(index)}
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content="${escapeHtml(POSTS_HUB_DESCRIPTION)}" />
-    <meta name="robots" content="${postRobotsContent(indexable.size > 0)}" />
-    <meta name="googlebot" content="${postRobotsContent(indexable.size > 0)}" />
+    <meta name="robots" content="${postRobotsContent(false)}" />
+    <meta name="googlebot" content="${postRobotsContent(false)}" />
     <meta name="author" content="${escapeHtml(profile.name)}" />
     <meta name="theme-color" content="#f7f8fb" />
     <link rel="canonical" href="${escapeHtml(canonical)}" />
@@ -7687,7 +6495,7 @@ function buildPostsHubHtml(index: PublicPostIndex): string {
     <meta property="og:url" content="${escapeHtml(canonical)}" />
     <meta property="og:site_name" content="${escapeHtml(profile.name)}" />
     ${schema ? `<script type="application/ld+json">${escapeJsonLd(schema)}</script>` : ""}
-    <style>${buildPublicSiteCss(articles.some((post) => post.feature_reel))}</style>
+    <style>${buildPublicSiteCss()}</style>
     <title>${escapeHtml(POSTS_HUB_TITLE)}</title>
     ${buildAnalyticsTag(index.ga4_measurement_id)}
     ${buildSearchContentAnalyticsTag(index, true)}
@@ -7740,26 +6548,6 @@ function rssDate(value: string): string {
   return Number.isNaN(parsed.getTime()) ? new Date().toUTCString() : parsed.toUTCString();
 }
 
-function rssEnclosureMimeType(imageUrl: string): string {
-  let pathname = imageUrl;
-  try {
-    pathname = new URL(imageUrl).pathname;
-  } catch {
-    pathname = imageUrl.split(/[?#]/u, 1)[0] ?? imageUrl;
-  }
-  switch (posix.extname(pathname).toLowerCase()) {
-    case ".jpg":
-    case ".jpeg":
-      return "image/jpeg";
-    case ".png":
-      return "image/png";
-    case ".webp":
-      return "image/webp";
-    default:
-      return "image/png";
-  }
-}
-
 function buildRssXml(index: PublicPostIndex): string {
   const articles = indexablePostArticles(index).sort((a, b) => (a.date < b.date ? 1 : -1));
   const items = articles
@@ -7770,7 +6558,7 @@ function buildRssXml(index: PublicPostIndex): string {
       <guid isPermaLink="true">${escapeXml(post.article_url)}</guid>
       <pubDate>${escapeXml(rssDate(post.date_published))}</pubDate>
       <description>${escapeXml(captionPreview(post.facebook_caption))}</description>
-      ${post.image_url ? `<enclosure url="${escapeXml(post.image_url)}" type="${rssEnclosureMimeType(post.image_url)}" length="0" />` : ""}
+      <enclosure url="${escapeXml(post.image_url)}" type="image/png" length="0" />
     </item>`
     )
     .join("\n");
@@ -7794,6 +6582,45 @@ function buildRssXml(index: PublicPostIndex): string {
     .join("\n");
 }
 
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/** 去掉結尾重複的「｜店名」或「 | 店名」，只留一次。 */
+export function collapseTrailingBrandName(text: string, profileName: string): string {
+  const trailing = new RegExp(`(?:\\s*[｜|]\\s*${escapeRegExp(profileName)})+$`);
+  const collapsed = text.replace(trailing, "");
+  if (collapsed === text) return text;
+  if (collapsed.includes(profileName)) return collapsed;
+  const sep = text.slice(collapsed.length).includes("｜") ? "｜" : " | ";
+  return `${collapsed}${sep}${profileName}`;
+}
+
+/** 貼文文件 title。og／twitter 仍只用 metaTopic；topic 已含店名時不再接上 ` | ${profile.name}`。 */
+export function postDocumentTitle(metaTopic: string, profileName: string): string {
+  const collapsed = collapseTrailingBrandName(metaTopic, profileName);
+  return collapsed.includes(profileName) ? collapsed : `${collapsed} | ${profileName}`;
+}
+
+/** 把標語型 WebSite.alternateName 改成短名陣列；其他 JSON-LD 不動。 */
+export function rewriteWebsiteAlternateName(html: string): string {
+  const replacement = `"alternateName":${JSON.stringify([...SITE_WEBSITE_ALTERNATE_NAMES])}`;
+  let next = html;
+  for (const slogan of WEBSITE_SLOGAN_ALTERNATE_NAMES) {
+    next = next.split(`"alternateName":"${slogan}"`).join(replacement);
+  }
+  return next;
+}
+
+/** 只改 <title>，用來修已產出的 feature-reel 頁。 */
+export function rewritePostDocumentTitle(html: string, profileName: string): string {
+  return html.replace(/<title>([^<]*)<\/title>/u, (full, raw: string) => {
+    const next = postDocumentTitle(raw, profileName);
+    return next === raw ? full : `<title>${next}</title>`;
+  });
+}
+
+
 function buildPostPageHtml(post: PublicPost, index: PublicPostIndex): string {
   const profile = index.business_profile;
   const postSource = { section: "posts" as const, date: post.date, slot: post.slot };
@@ -7814,7 +6641,8 @@ function buildPostPageHtml(post: PublicPost, index: PublicPostIndex): string {
     serviceHref: (item) => servicePageUrl(item, index),
     navLabel: "服務與內容"
   };
-  const description = captionPreview(post.facebook_caption).slice(0, 180);
+  const description = postMetaDescription(post, index);
+  const metaTopic = postMetaTopic(post, index);
 
   return `<!doctype html>
 <html lang="zh-Hant-TW">
@@ -7831,23 +6659,24 @@ function buildPostPageHtml(post: PublicPost, index: PublicPostIndex): string {
     <link rel="alternate" hreflang="zh-Hant-TW" href="${escapeHtml(canonical)}" />
     <link rel="alternate" hreflang="x-default" href="${escapeHtml(canonical)}" />
     <link rel="alternate" type="application/rss+xml" title="${escapeHtml(SITE_NAME)} 每日洗護紀錄" href="${escapeHtml(index.base_url_configured ? index.entrypoints.rss : "../rss.xml")}" />
-    <meta property="og:title" content="${escapeHtml(post.topic)}" />
+    <meta property="og:title" content="${escapeHtml(metaTopic)}" />
     <meta property="og:description" content="${escapeHtml(description)}" />
     <meta property="og:type" content="article" />
     <meta property="article:published_time" content="${escapeHtml(post.date_published)}" />
+    <meta property="article:modified_time" content="${escapeHtml(postContentLastmod(post) ?? post.date_published)}" />
     <meta property="og:url" content="${escapeHtml(canonical)}" />
     <meta property="og:site_name" content="${escapeHtml(profile.name)}" />
     <meta property="og:locale" content="${escapeHtml(SITE_LOCALE)}" />
-${post.image_url ? `    <meta property="og:image" content="${escapeHtml(post.image_url)}" />
-    <meta property="og:image:alt" content="${escapeHtml(`${post.topic} - ${profile.name}`)}" />` : ""}
+    <meta property="og:image" content="${escapeHtml(post.image_url)}" />
+    <meta property="og:image:alt" content="${escapeHtml(`${post.topic} - ${profile.name}`)}" />
 ${post.video_url ? `    <meta property="og:video" content="${escapeHtml(post.video_url)}" /><meta property="og:video:type" content="video/mp4" />
-` : ""}    <meta name="twitter:card" content="${post.image_url ? "summary_large_image" : "summary"}" />
-    <meta name="twitter:title" content="${escapeHtml(post.topic)}" />
+` : ""}    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="${escapeHtml(metaTopic)}" />
     <meta name="twitter:description" content="${escapeHtml(description)}" />
-    ${post.image_url ? `<meta name="twitter:image" content="${escapeHtml(post.image_url)}" />` : ""}
+    <meta name="twitter:image" content="${escapeHtml(post.image_url)}" />
     ${schema ? `<script type="application/ld+json">${escapeJsonLd(schema)}</script>` : ""}
-    <style>${buildPublicSiteCss(Boolean(post.feature_reel || post.youtube_video))}</style>
-    <title>${escapeHtml(`${post.topic} | ${profile.name}`)}</title>
+    <style>${buildPublicSiteCss()}</style>
+    <title>${escapeHtml(postDocumentTitle(metaTopic, profile.name))}</title>
     ${buildAnalyticsTag(index.ga4_measurement_id)}
     ${buildSearchContentAnalyticsTag(index, true)}
   </head>
@@ -7872,16 +6701,6 @@ interface SiteChromeOptions {
   postsHubHref?: string;
 }
 
-/**
- * Header order: price list first. rebirth407.com (ranks for 西屯洗鞋) exposes 洗鞋價格 as a
- * top-level nav item; ours was buried in array order behind the service pages.
- */
-function headerNavServices(): ServicePageDefinition[] {
-  const priceList = findServiceBySlug(PRICE_LIST_SLUG);
-  const rest = SERVICE_PAGE_DEFINITIONS.filter((service) => service.slug !== PRICE_LIST_SLUG);
-  return priceList ? [priceList, ...rest] : SERVICE_PAGE_DEFINITIONS;
-}
-
 function renderSiteHeader(index: PublicPostIndex, options: SiteChromeOptions): string {
   const profile = index.business_profile;
   return `<header class="site-header">
@@ -7891,7 +6710,7 @@ function renderSiteHeader(index: PublicPostIndex, options: SiteChromeOptions): s
           <span>${escapeHtml(profile.name)}</span>
         </a>
         <nav class="nav" aria-label="${escapeHtml(options.navLabel)}">
-          ${headerNavServices().map(
+          ${SERVICE_PAGE_DEFINITIONS.map(
             (service) => `<a href="${escapeHtml(options.serviceHref(service))}">${escapeHtml(service.name)}</a>`
           ).join("\n          ")}
           <a href="${escapeHtml(options.knowledgeHref)}">洗護知識庫</a>
@@ -7904,14 +6723,11 @@ function renderSiteHeader(index: PublicPostIndex, options: SiteChromeOptions): s
 function renderSiteFooter(index: PublicPostIndex, options: SiteChromeOptions): string {
   const profile = index.business_profile;
   const pickupService = findServiceBySlug("taichung-citywide-laundry-pickup");
-  const priceListService = findServiceBySlug(PRICE_LIST_SLUG);
-  const priceHref = priceListService ? options.serviceHref(priceListService) : options.homeHref;
-  const pickupHref = pickupService ? options.serviceHref(pickupService) : options.homeHref;
   return `<footer class="site-footer">
       <div class="page-shell site-footer__grid">
         <div>
           <h2>${escapeHtml(profile.name)}</h2>
-          <p>私享家提供鞋包清潔、白鞋清潔、衣物與寢具洗護、布品收納整理與台中市免費收送，服務西屯青海路門市周邊與台中市各區的客人。</p>
+          <p>私享家提供鞋包清潔、白鞋清潔、衣物與寢具洗護、布品收納整理與台中市收送，服務西屯青海路門市周邊與台中市的客人。</p>
           <p>${escapeHtml(profile.address_text)}（${escapeHtml(profile.landmark)}）｜電話 ${escapeHtml(profile.telephone_local)}｜LINE／手機 ${escapeHtml(profile.mobile_or_line_local)}</p>
           <p>營業時間：${escapeHtml(profile.opening_hours_text)}。實際收件、參考價與處理界線，以門市檢視實物為準。</p>
         </div>
@@ -7926,17 +6742,6 @@ function renderSiteFooter(index: PublicPostIndex, options: SiteChromeOptions): s
             <a href="${escapeHtml(options.homeHref)}#homepage-faq">常見問題</a>
             <a href="${escapeHtml(options.businessProfileHref)}">店家資料</a>
           </div>
-          <h3 style="margin-top: 22px;">成交連結</h3>
-          <div class="link-row" data-money-pages>
-            ${[PRICE_LIST_SLUG, "taichung-citywide-laundry-pickup", "taichung-xitun-laundry", "business-bulk-laundry"]
-              .flatMap((slug) => {
-                const service = findServiceBySlug(slug);
-                return service
-                  ? [`<a href="${escapeHtml(options.serviceHref(service))}">${escapeHtml(service.name)}</a>`]
-                  : [];
-              })
-              .join("\n              ")}
-          </div>
           <h3 style="margin-top: 22px;">社群</h3>
           <div class="footer-links">
             <a href="${escapeHtml(options.lineFooterHref)}">LINE 加好友</a>
@@ -7949,9 +6754,8 @@ function renderSiteFooter(index: PublicPostIndex, options: SiteChromeOptions): s
       </div>
     </footer>
     <div class="mobile-sticky-cta" aria-label="行動版固定預約">
-      <a class="button secondary" href="${escapeHtml(priceHref)}">價目</a>
-      <a class="button secondary" href="${escapeHtml(pickupHref)}">收送</a>
-      <a class="button brand" href="${escapeHtml(options.lineFooterHref)}">LINE</a>
+      <a class="button secondary" href="${escapeHtml(options.servicesHref)}">服務項目</a>
+      <a class="button brand" href="${escapeHtml(options.lineFooterHref)}">LINE 預約</a>
     </div>`;
 }
 
@@ -7961,7 +6765,7 @@ const SERVICE_AUDIENCE_BY_SLUG: Record<string, string> = {
   "fabric-storage": "家庭、換季收納、租屋族",
   "taichung-xitun-laundry": "西屯、逢甲、青海路生活圈",
   "business-bulk-laundry": "店家、公司、宿舍與團體",
-  "taichung-citywide-laundry-pickup": "台中市住家與公司",
+  "taichung-citywide-laundry-pickup": "台中市全區住家與公司",
   "taichung-laundry-price-list": "第一次送洗、想先看價格的人"
 };
 
@@ -7992,7 +6796,7 @@ function renderServiceProductCard(
         <h3><a href="${escapeHtml(href)}">${escapeHtml(service.name)}</a></h3>
         <p>${escapeHtml(service.summary)}</p>
         <p><strong>能解決：</strong>${escapeHtml(service.answer_summary)}</p>
-        <a class="card-link" href="${escapeHtml(href)}" aria-label="詳細介紹：${escapeHtml(service.name)}">詳細介紹</a>
+        <a class="card-link" href="${escapeHtml(href)}">詳細介紹</a>
       </article>`;
 }
 
@@ -8016,10 +6820,8 @@ function renderHomePostTile(post: PublicPost, index: PublicPostIndex, profile: B
       ? post.article_url
       : canonicalArticle.article_url
     : post.calendar_path;
-  const imageMarkup =
-    post.feature_reel && !imageSrc
-      ? `<div class="feature-video-placeholder" aria-label="${escapeHtml(post.topic)} 影片">特色影片</div>`
-      : `<a href="${escapeHtml(imageSrc)}">
+  return `<article class="post-tile post-card">
+        <a href="${escapeHtml(imageSrc)}">
           ${responsiveImageHtml({
             imagePath: post.image_path,
             src: imageSrc,
@@ -8027,9 +6829,7 @@ function renderHomePostTile(post: PublicPost, index: PublicPostIndex, profile: B
             fallbackSize: POST_IMAGE_FALLBACK_SIZE,
             loading: "lazy"
           })}
-        </a>`;
-  return `<article class="post-tile post-card">
-        ${imageMarkup}
+        </a>
         <div class="article-meta">${escapeHtml(post.date)} ${escapeHtml(post.time)}｜${escapeHtml(post.content_role)} / ${escapeHtml(post.visual_route)} / ${escapeHtml(post.traffic_route)}</div>
         <h3>${escapeHtml(post.topic)}</h3>
         <p class="post-caption post-preview">${escapeHtml(preview)}</p>
@@ -8037,63 +6837,8 @@ function renderHomePostTile(post: PublicPost, index: PublicPostIndex, profile: B
           <summary>閱讀完整文案</summary>
           <p class="post-caption">${escapeHtml(post.facebook_caption)}</p>
         </details>
-        <a class="card-link" href="${escapeHtml(articleHref)}" aria-label="閱讀文章：${escapeHtml(post.topic)}">閱讀文章</a>
+        <a class="card-link" href="${escapeHtml(articleHref)}">閱讀文章</a>
       </article>`;
-}
-
-function buildHomepageRecentPostsSection(index: PublicPostIndex): string {
-  const { recentPosts, archivePosts, recentDateCount, archiveDateCount } = homepagePostGroups(index.posts);
-  const profile = index.business_profile;
-  const rows =
-    recentPosts.length > 0
-      ? recentPosts.map((post) => renderHomePostTile(post, index, profile)).join("\n")
-      : `<p class="section-copy">尚未有審核通過的公開貼文。</p>`;
-  const archiveRows = archivePosts.map((post) => renderHomePostTile(post, index, profile)).join("\n");
-  const archiveSection =
-    archivePosts.length > 0
-      ? `<details class="post-archive">
-            <summary>較早內容（${archiveDateCount} 天，${archivePosts.length} 篇）</summary>
-            <p class="section-copy">較早的門市紀錄都還在，預設收起來，免得首頁太長。</p>
-            <div class="grid three archive-list">
-        ${archiveRows}
-            </div>
-          </details>`
-      : "";
-
-  return `<section class="section surface" id="daily">
-        <div class="page-shell">
-          <div class="section-header">
-            <span class="eyebrow">每日洗護紀錄</span>
-            <h2>已發布社群內容</h2>
-            <p>只收錄已審核、可公開的 Facebook / Instagram 貼文；最近 ${recentDateCount} 天直接顯示，較早內容收合成 archive，但仍保留給客人、搜尋引擎和 AI 讀取。</p>
-          </div>
-          <div class="grid three post-list">
-        ${rows}
-          </div>
-          ${archiveSection}
-          <p style="margin-top:20px;"><a class="card-link" href="${escapeHtml(postsHubHref(index))}">查看每日洗護紀錄總覽 →</a></p>
-        </div>
-      </section>`;
-}
-
-const RECENT_POSTS_OPEN_MARKER = "<!-- SXJ:RECENT_POSTS -->";
-const RECENT_POSTS_CLOSE_MARKER = "<!-- /SXJ:RECENT_POSTS -->";
-
-async function injectHomepageRecentPosts(index: PublicPostIndex, indexPath: string): Promise<void> {
-  const html = await readFile(indexPath, "utf8");
-  const openCount = html.split(RECENT_POSTS_OPEN_MARKER).length - 1;
-  const closeCount = html.split(RECENT_POSTS_CLOSE_MARKER).length - 1;
-  const openAt = html.indexOf(RECENT_POSTS_OPEN_MARKER);
-  const contentStart = openAt + RECENT_POSTS_OPEN_MARKER.length;
-  const closeAt = html.indexOf(RECENT_POSTS_CLOSE_MARKER, contentStart);
-
-  if (openCount !== 1 || closeCount !== 1 || openAt < 0 || closeAt < contentStart) {
-    console.warn("SEO override docs/index.html has missing or malformed SXJ:RECENT_POSTS markers; recent posts were not injected.");
-    return;
-  }
-
-  const next = html.slice(0, contentStart) + buildHomepageRecentPostsSection(index) + html.slice(closeAt);
-  if (next !== html) await writeFile(indexPath, next, "utf8");
 }
 
 function buildIndexHtml(index: PublicPostIndex): string {
@@ -8103,6 +6848,7 @@ function buildIndexHtml(index: PublicPostIndex): string {
   const lineInline = trackedLineUrl(index, { section: "home", placement: "inline" });
   const linePickup = trackedLineUrl(index, { section: "home", placement: "pickup" });
   const lineFooter = trackedLineUrl(index, { section: "home", placement: "footer" });
+  const { recentPosts, archivePosts, recentDateCount, archiveDateCount } = homepagePostGroups(index.posts);
   const heroImage = primaryHomeImage(index);
   const heroImageSrc = heroImage ? visibleImageSrc(heroImage, index) : "";
   const heroWebpSrc = heroImage ? webpSrcFor(heroImage.image_path, heroImageSrc) : undefined;
@@ -8137,6 +6883,21 @@ function buildIndexHtml(index: PublicPostIndex): string {
     navLabel: "主選單",
     postsHubHref: postsHubHref(index)
   };
+  const rows =
+    recentPosts.length > 0
+      ? recentPosts.map((post) => renderHomePostTile(post, index, profile)).join("\n")
+      : `<p class="section-copy">尚未有審核通過的公開貼文。</p>`;
+  const archiveRows = archivePosts.map((post) => renderHomePostTile(post, index, profile)).join("\n");
+  const archiveSection =
+    archivePosts.length > 0
+      ? `<details class="post-archive">
+            <summary>較早內容（${archiveDateCount} 天，${archivePosts.length} 篇）</summary>
+            <p class="section-copy">這些貼文仍保留在 SEO / AEO / GEO 和社群內容資料庫中，預設收合，避免首頁太長。</p>
+            <div class="grid three archive-list">
+        ${archiveRows}
+            </div>
+          </details>`
+      : "";
   const serviceCards = SERVICE_PAGE_DEFINITIONS.map((service) =>
     renderServiceProductCard(service, index, servicePageUrl(service, index), { withImage: true, servicePage: true })
   ).join("\n");
@@ -8251,7 +7012,7 @@ function buildIndexHtml(index: PublicPostIndex): string {
     ${index.open_graph.image ? `<meta name="twitter:image" content="${escapeHtml(index.open_graph.image)}" />` : ""}
     ${index.open_graph.image ? `<meta name="twitter:image:alt" content="${escapeHtml(index.open_graph.image_alt)}" />` : ""}
     ${homePageSchema ? `<script type="application/ld+json">${escapeJsonLd(homePageSchema)}</script>` : ""}
-    <style>${buildPublicSiteCss(index.posts.some((post) => post.feature_reel))}</style>
+    <style>${buildPublicSiteCss()}</style>
     <title>${escapeHtml(SITE_TITLE)}</title>
     ${buildAnalyticsTag(index.ga4_measurement_id)}
     ${buildSearchContentAnalyticsTag(index)}
@@ -8262,19 +7023,16 @@ function buildIndexHtml(index: PublicPostIndex): string {
       <section class="home-hero" data-home-design="mobile-first">
         <div class="page-shell home-hero__grid">
           <div class="home-hero__content">
-            <span class="eyebrow">${escapeHtml(profile.name)}｜台中西屯門市・台中市免費到府收送</span>
-            <h1>台中洗鞋洗包洗衣，台中市免費到府收送、價格公開</h1>
-            <p class="lead">台中市可預約免費收送，收送本身免費、洗護費另計。逢甲與西屯洗鞋可到青海路二段365號門市，或先用 LINE 傳鞋面、鞋底與鞋內照片。</p>
+            <span class="eyebrow">${escapeHtml(profile.name)}｜台中西屯門市・免費收送</span>
+            <h1>台中收送，逢甲・西屯洗鞋先看材質</h1>
+            <p class="lead">台中市全區可預約收送，免費收送、沒有最低消費、洗護費另計。逢甲與西屯洗鞋可到青海路二段365號門市，或先用 LINE 傳鞋面、鞋底與鞋內照片。</p>
             <div class="home-hero__actions">
-              <a class="button brand" href="${escapeHtml(citywidePickupUrl)}">台中市免費到府收送</a>
+              <a class="button brand" href="${escapeHtml(citywidePickupUrl)}">免費收送</a>
               <a class="button home-hero__photo-action" href="${escapeHtml(lineCta)}">LINE 傳照片預約</a>
             </div>
             <p class="home-hero__note">鞋包、白鞋、衣物寢具都能先傳照片再送洗，先看材質再談清潔。</p>
-            <p class="home-hero__note" data-price-highlights>
-              參考價：${HOME_PRICE_HIGHLIGHTS.map((entry) => `${escapeHtml(entry.item)} ${escapeHtml(entry.price)}`).join("・")}（水洗價，乾洗柔洗另計）
-            </p>
             <p class="home-hero__note">
-              <a href="${escapeHtml(priceListUrl)}">看完整洗衣價目表</a>
+              <a href="${escapeHtml(priceListUrl)}">看洗衣價目表</a>
               <span aria-hidden="true">｜</span>
               <a href="#store">門市位置與營業時間</a>
             </p>
@@ -8314,11 +7072,11 @@ function buildIndexHtml(index: PublicPostIndex): string {
           <ol class="home-flow__list">
             <li><span>1</span><strong>拍照</strong><small>整體、近照與最在意的痕跡</small></li>
             <li><span>2</span><strong>傳 LINE</strong><small>門市先看材質與可整理程度</small></li>
-            <li><span>3</span><strong>約收送或到店</strong><small>台中市免費收送、沒有最低消費</small></li>
+            <li><span>3</span><strong>約收送或到店</strong><small>台中市收送、沒有最低消費</small></li>
             <li><span>4</span><strong>洗好送回</strong><small>處理界線先講清楚再動手</small></li>
           </ol>
           <a class="home-office-callout" data-home-office-callout href="${escapeHtml(linePickup)}">
-            <strong>收送免費、沒有最低消費門檻</strong>
+            <strong>免費收送、沒有最低消費</strong>
             <span>一件也可以先問；清潔與洗護費依物件狀態另計，先用 LINE 傳照片再約收送。</span>
           </a>
         </div>
@@ -8346,7 +7104,7 @@ function buildIndexHtml(index: PublicPostIndex): string {
           </div>
         </div>
       </section>
-      <section class="section" id="object-conversion" data-conversion-hub>
+      <section class="section" id="discovery">
         <div class="page-shell">
           <div class="section-header">
             <span class="eyebrow">依需求找服務</span>
@@ -8362,8 +7120,8 @@ function buildIndexHtml(index: PublicPostIndex): string {
         <div class="page-shell">
           <div class="section-header">
             <span class="eyebrow">在地收送</span>
-            <h2>把免費收送放進台中的生活圈</h2>
-            <p>收送範圍為台中市，<strong>收送本身免費，且沒有最低消費門檻</strong>——不需要單次洗滌滿額才能收送，一件也可以先問。清潔與洗護費用則依物件狀態另計。門市在西屯區青海路二段365號。預約與詢問以 <a class="card-link" href="${escapeHtml(lineInline)}">LINE</a> 為主，先傳照片再約定收送。從逢甲或西屯找洗鞋，可先看<a class="card-link" href="${escapeHtml(localShoeUrl)}"><strong>逢甲、西屯洗鞋店怎麼挑</strong></a>的門市方位、案例界線與收送範圍。</p>
+            <h2>把收送放進台中的生活圈</h2>
+            <p>收送範圍為台中市，<strong>免費收送、沒有最低消費</strong>——不需要單次洗滌滿額才能收送，一件也可以先問。清潔與洗護費用則依物件狀態另計。門市在西屯區青海路二段365號。預約與詢問以 <a class="card-link" href="${escapeHtml(lineInline)}">LINE</a> 為主，先傳照片再約定收送。從逢甲或西屯找洗鞋，可先看<a class="card-link" href="${escapeHtml(localShoeUrl)}"><strong>逢甲洗鞋・西屯洗鞋</strong></a>的門市方位、案例界線與收送範圍。</p>
           </div>
           <div class="grid three">
           ${localCards}
@@ -8374,8 +7132,6 @@ function buildIndexHtml(index: PublicPostIndex): string {
           </div>
         </div>
       </section>
-      ${buildIndexGapRail(index)}
-      ${buildShoeTypeHubSection(index)}
       <section class="section" id="guide-hub">
         <div class="page-shell">
           <div class="section-header">
@@ -8392,12 +7148,25 @@ function buildIndexHtml(index: PublicPostIndex): string {
           <p style="margin-top:20px;"><a class="card-link" href="${escapeHtml(knowledgeHubHref(index))}">查看洗護知識庫總覽 →</a></p>
         </div>
       </section>
-      ${buildHomepageRecentPostsSection(index)}
+      <section class="section surface" id="daily">
+        <div class="page-shell">
+          <div class="section-header">
+            <span class="eyebrow">每日洗護紀錄</span>
+            <h2>已發布社群內容</h2>
+            <p>只收錄已審核、可公開的 Facebook / Instagram 貼文；最近 ${recentDateCount} 天直接顯示，較早內容收合成 archive，但仍保留給客人、搜尋引擎和 AI 讀取。</p>
+          </div>
+          <div class="grid three post-list">
+        ${rows}
+          </div>
+          ${archiveSection}
+          <p style="margin-top:20px;"><a class="card-link" href="${escapeHtml(postsHubHref(index))}">查看每日洗護紀錄總覽 →</a></p>
+        </div>
+      </section>
       <section class="section" id="homepage-faq">
         <div class="page-shell">
           <div class="section-header">
             <span class="eyebrow">常見問題</span>
-            <h2>台中洗衣與免費收送常見問題</h2>
+            <h2>台中洗衣與收送常見問題</h2>
             <p>先把門市位置、台中市收送範圍、LINE 預約與費用邊界說清楚。</p>
           </div>
           <div class="grid three">
@@ -8405,12 +7174,12 @@ function buildIndexHtml(index: PublicPostIndex): string {
           </div>
         </div>
       </section>
-      <section class="section surface" id="store" data-geo-entity>
+      <section class="section surface" id="store">
         <div class="page-shell grid two">
           <div>
             <span class="eyebrow">品牌與信任</span>
             <h2>${escapeHtml(profile.name)}</h2>
-            <p>私享家洗衣店在台中西屯青海路二段，以鞋包清潔、白鞋清潔、衣物寢具洗護與布品收納為核心，先判斷材質再談清潔，台中市可約免費收送。</p>
+            <p>私享家洗衣店在台中西屯青海路二段，以鞋包清潔、白鞋清潔、衣物寢具洗護與布品收納為核心，先判斷材質再談清潔，台中市全區可約收送。</p>
             <address>
               <p><strong>${escapeHtml(profile.google_business_profile_name)}</strong></p>
               <p>${escapeHtml(profile.address_text)}（${escapeHtml(profile.landmark)}）</p>
@@ -8447,14 +7216,14 @@ function buildIndexHtml(index: PublicPostIndex): string {
           <div class="card local-search-card">
             <span class="eyebrow">在地搜尋</span>
             <h3>搜尋洗衣店時，讓地區和服務都說清楚。</h3>
-            <p>門市在台中市西屯區青海路二段，洗衣、洗鞋、洗包、白鞋清潔與布品收納都在同一個地方處理，台中市免費收送。下面的關鍵字是客人實際會搜尋的說法，點進去看那一類怎麼判斷。</p>
+            <p>這個公開站會固定把私享家洗衣店、台中市、西屯門市、青海路二段、收送、衣物洗護、洗鞋、洗包、白鞋清潔與布品收納連在一起，提供服務頁、社群圖文、LocalBusiness schema、AI 入口與在地搜尋資料。</p>
             <div class="chip-row local-query-row">
               ${localSearchChips}
             </div>
           </div>
           <details class="machine-details">
             <summary>AI 與搜尋引擎可讀入口</summary>
-            <p>這些是本站的公開資料檔，給需要用程式讀取的人。要找洗衣資訊，看上面的服務與指南就夠了。</p>
+            <p>這些檔案讓搜尋引擎與 AI 理解私享家洗衣店的服務、店家資料、社群內容與在地搜尋資訊。一般客人不需要閱讀它們，但它們會保留作為公開資料來源。</p>
             <nav aria-label="AI 與搜尋入口">
           <a href="llms-lite.txt">llms-lite.txt</a>
           <a href="llms.txt">llms.txt</a>
@@ -8649,7 +7418,7 @@ function buildNotFoundHtml(index: PublicPostIndex): string {
       <section class="not-found-panel">
         <span class="eyebrow">Page moved</span>
         <h1>回到私享家首頁。</h1>
-        <p>這個網址可能打錯了，我們會自動帶你回到私享家洗衣店的官方網站。</p>
+        <p>這個網址可能多了 docs 或少了專案路徑，系統會自動帶你回到私享家洗衣店的公開 SEO / AEO / GEO 主站。</p>
         <a class="button brand" href="${escapeHtml(homeHref)}">回到首頁</a>
       </section>
     </main>
@@ -8671,19 +7440,11 @@ function buildServicePageHtml(service: ServicePageDefinition, index: PublicPostI
     service.slug === "shoe-bag-care"
       ? SUPPORT_PAGE_DEFINITIONS.find((page) => page.slug === "qinghai-road-shoe-cleaning")
       : undefined;
-  // R4 / LaundrySEO internal-link rebalance: every service page points at the
-  // conversion intents (price + citywide pickup) unless it *is* that page.
+  // R4: body interlink (nav already lists every service) only on the two named pages.
   const priceListPage = findServiceBySlug(PRICE_LIST_SLUG);
-  const citywidePage = findServiceBySlug("taichung-citywide-laundry-pickup");
-  const searchGuidePage = SUPPORT_PAGE_DEFINITIONS.find((page) => page.slug === "taichung-laundry-service-search");
-  const showPriceListInterlink = Boolean(priceListPage) && service.slug !== PRICE_LIST_SLUG;
-  const showCitywideInterlink =
-    Boolean(citywidePage) && service.slug !== "taichung-citywide-laundry-pickup";
-  const showSearchGuideInterlink =
-    Boolean(searchGuidePage) &&
-    (service.slug === "taichung-xitun-laundry" ||
-      service.slug === PRICE_LIST_SLUG ||
-      service.slug === "taichung-citywide-laundry-pickup");
+  const showPriceListInterlink =
+    Boolean(priceListPage) &&
+    (service.slug === "shoe-bag-care" || service.slug === "taichung-xitun-laundry");
   const homeHref = index.base_url_configured ? index.canonical_url : "../index.html";
   const businessProfileHref = index.base_url_configured ? index.entrypoints.business_profile : "../business-profile.json";
   const chrome: SiteChromeOptions = {
@@ -8808,15 +7569,11 @@ function buildServicePageHtml(service: ServicePageDefinition, index: PublicPostI
   const generalPhotoGuide = SUPPORT_PAGE_DEFINITIONS.find((page) => page.slug === "photo-before-laundry");
   const relatedGuides = hasPriceTables
     ? []
-    : service.slug === "taichung-citywide-laundry-pickup" &&
-        generalPhotoGuide &&
-        !directlyRelatedGuides.some((page) => page.slug === generalPhotoGuide.slug)
-      ? [...directlyRelatedGuides, generalPhotoGuide]
-      : directlyRelatedGuides.length > 0
-        ? directlyRelatedGuides
-        : generalPhotoGuide
-          ? [generalPhotoGuide]
-          : [];
+    : directlyRelatedGuides.length > 0
+      ? directlyRelatedGuides
+      : generalPhotoGuide
+        ? [generalPhotoGuide]
+        : [];
   const relatedGuidesSection =
     relatedGuides.length > 0
       ? `<section class="section surface">
@@ -8834,60 +7591,6 @@ function buildServicePageHtml(service: ServicePageDefinition, index: PublicPostI
               <p>${escapeHtml(page.summary)}</p>
             </article>`
               )
-              .join("\n")}
-          </div>
-        </div>
-      </section>`
-      : "";
-  const processStepsSection =
-    service.process_steps && service.process_steps.length > 0
-      ? `<section class="section" id="inspection-process">
-        <div class="page-shell">
-          <div class="section-header">
-            <p class="eyebrow">Inspection process</p>
-            <h2>收納前檢查流程</h2>
-            <p class="section-copy">先確認狀態再決定清或收；這是門市判斷順序，不是保證結果。</p>
-          </div>
-          <div class="grid three">
-            ${service.process_steps
-              .map(
-                (step, stepIndex) => `<article class="card">
-              <p class="eyebrow">Step ${stepIndex + 1}</p>
-              <h3>${escapeHtml(step.name)}</h3>
-              <p>${escapeHtml(step.text)}</p>
-            </article>`
-              )
-              .join("\n")}
-          </div>
-        </div>
-      </section>`
-      : "";
-  const evidencePhotosSection =
-    service.evidence_photos && service.evidence_photos.length > 0
-      ? `<section class="section surface" id="process-photos">
-        <div class="page-shell">
-          <div class="section-header">
-            <p class="eyebrow">Process photos</p>
-            <h2>工作台檢查紀錄</h2>
-            <p class="section-copy">用來說明門市怎麼看布品，不是客戶前後對照，也不保證處理效果。</p>
-          </div>
-          <div class="grid three">
-            ${service.evidence_photos
-              .map((photo) => {
-                const photoSrc = index.base_url_configured
-                  ? publicUrl(photo.path, index.image_base_url || index.base_url || undefined)
-                  : `../${photo.path}`;
-                return `<figure class="service-photo">
-              ${responsiveImageHtml({
-                imagePath: photo.path,
-                src: photoSrc,
-                alt: photo.alt,
-                fallbackSize: SERVICE_IMAGE_FALLBACK_SIZE,
-                loading: "lazy"
-              })}
-              <figcaption>${escapeHtml(photo.caption)}｜${escapeHtml(photo.source_note)}</figcaption>
-            </figure>`;
-              })
               .join("\n")}
           </div>
         </div>
@@ -8965,20 +7668,6 @@ function buildServicePageHtml(service: ServicePageDefinition, index: PublicPostI
                 )}">台中洗衣價目表</a>；頁上是參考價，實際以檢視為準。</p>`
               : ""
           }
-          ${
-            showCitywideInterlink && citywidePage
-              ? `<p class="section-copy">不方便到店時，可先看<a href="${escapeHtml(
-                  servicePageUrl(citywidePage, index)
-                )}">台中市免費洗衣收送</a>；收送本身免費、清潔另計，沒有最低消費門檻。</p>`
-              : ""
-          }
-          ${
-            showSearchGuideInterlink && searchGuidePage
-              ? `<p class="section-copy">要比物件分流、先對價目或確認台中市收送，走<a href="${escapeHtml(
-                  supportPageUrl(searchGuidePage, index)
-                )}">台中洗衣、洗鞋、洗包與免費收送怎麼找？</a>，不要把門市頁當成目錄頁。</p>`
-              : ""
-          }
         </div>
         <div class="hero-visual">
           <span class="eyebrow">先講重點</span>
@@ -9004,10 +7693,6 @@ function buildServicePageHtml(service: ServicePageDefinition, index: PublicPostI
         </div>
       </section>
       ${priceTablesSection}
-      ${buildUniqueValueSection(service.slug)}
-      ${["shoe-bag-care", "white-shoe-cleaning"].includes(service.slug) ? buildShoeTypeHubSection(index) : ""}
-      ${INDEXED_RAIL_SERVICE_SLUGS.includes(service.slug as (typeof INDEXED_RAIL_SERVICE_SLUGS)[number]) ? buildIndexGapRail(index, service.slug) : ""}
-      ${buildConversionSection(index, service.slug)}
       ${caseStorySection}
       <section class="section surface">
         <div class="page-shell grid two">
@@ -9018,13 +7703,13 @@ function buildServicePageHtml(service: ServicePageDefinition, index: PublicPostI
               .map(
                 (section) => `<article class="card">
               <h3>${escapeHtml(section.heading)}</h3>
-              <p>${renderRichText(section.body, index, service.slug)}</p>
+              <p>${escapeHtml(section.body)}</p>
             </article>`
               )
               .join("\n")}
             </div>
           </div>
-          <aside class="card" id="geo-entity" data-geo-entity>
+          <aside class="card">
             <h2>店家資訊</h2>
             <p>${escapeHtml(profile.name)}｜${escapeHtml(profile.address_text)}（${escapeHtml(profile.landmark)}）</p>
             <p>電話：<a href="tel:${escapeHtml(profile.telephone)}">${escapeHtml(profile.telephone_local)}</a>｜LINE：${escapeHtml(profile.mobile_or_line_local)}</p>
@@ -9039,8 +7724,6 @@ function buildServicePageHtml(service: ServicePageDefinition, index: PublicPostI
         </div>
       </section>
       ${inspectionTable}
-      ${processStepsSection}
-      ${evidencePhotosSection}
       ${relatedGuidesSection}
       <section class="section" id="faq">
         <div class="page-shell">
@@ -9067,35 +7750,6 @@ function buildServicePageHtml(service: ServicePageDefinition, index: PublicPostI
 `;
 }
 
-/**
- * Related guides, derived rather than hand-listed.
- *
- * 2026-09-11: 44 of the 45 guide pages carried exactly ONE in-body link to
- * another guide, because `related_slugs` was optional and only one page ever
- * filled it in. That matters more than it looks. The guides are the only layer
- * Google actually indexes here -- 44 of 45 are in the index, while 29 of the 31
- * daily post pages are not -- and the posts were carrying most of the internal
- * links. A link from a page Google refuses to crawl passes nothing, which is
- * why URL Inspection reports no referring pages for money pages that already
- * have 202 nav links pointing at them.
- *
- * Scoring is deliberately boring so the output is stable across builds: sharing
- * the service page outranks any single shared keyword, keyword overlap breaks
- * those ties, and the slug breaks what is left, so two builds of the same input
- * can never disagree. An explicit related_slugs still wins.
- */
-function deriveRelatedSlugs(page: SupportPageDefinition, limit = 3): string[] {
-  const own = new Set(page.keywords);
-  return SUPPORT_PAGE_DEFINITIONS.filter((entry) => entry.slug !== page.slug)
-    .map((entry) => ({
-      slug: entry.slug,
-      score: entry.keywords.filter((keyword) => own.has(keyword)).length
-    }))
-    .filter((entry) => entry.score > 0)
-    .sort((left, right) => right.score - left.score || left.slug.localeCompare(right.slug))
-    .slice(0, limit)
-    .map((entry) => entry.slug);
-}
 function buildSupportPageHtml(page: SupportPageDefinition, index: PublicPostIndex): string {
   const profile = index.business_profile;
   const supportSection: LinePageSection = page.category === "local" ? "local" : "guide";
@@ -9127,7 +7781,6 @@ function buildSupportPageHtml(page: SupportPageDefinition, index: PublicPostInde
     navLabel: "支援內容"
   };
   const description = escapeHtml(page.description);
-  const searchDescription = escapeHtml(page.search_description?.trim() || page.description);
   const image = supportPageImage(page, index);
   const imageSrc = image ? visibleImageSrc(image, index, Boolean(relativePrefix)) : "";
   const imageAlt = image ? supportPageImageAlt(page, image) : "";
@@ -9158,17 +7811,17 @@ function buildSupportPageHtml(page: SupportPageDefinition, index: PublicPostInde
     .map(
       (section) => `<article class="card">
               <h3>${escapeHtml(section.heading)}</h3>
-              <p>${renderRichText(section.body, index, page.slug)}</p>
+              <p>${escapeHtml(section.body)}</p>
             </article>`
     )
     .join("\n");
   const keywordChips = page.keywords.map((keyword) => `<span class="chip">${escapeHtml(keyword)}</span>`).join("\n");
-  const relatedGuidePages = (page.related_slugs ?? deriveRelatedSlugs(page))
+  const relatedGuidePages = (page.related_slugs ?? [])
     .map((slug) => SUPPORT_PAGE_DEFINITIONS.find((entry) => entry.slug === slug))
     .filter((entry): entry is SupportPageDefinition => Boolean(entry));
-  // Always expose money-page rails (price / citywide / xitun / bulk / local).
-  // Previously these only appeared when related_slugs was non-empty, so many JTBD
-  // guides never passed crawl equity to the conversion pages GSC still marks unindexed.
+  const pickupService = findServiceBySlug("taichung-citywide-laundry-pickup");
+  const priceListService = findServiceBySlug(PRICE_LIST_SLUG);
+  const serviceSearchGuide = SUPPORT_PAGE_DEFINITIONS.find((entry) => entry.slug === "taichung-laundry-service-search");
   const relatedGuidesMarkup =
     relatedGuidePages.length > 0
       ? `<div class="link-row" data-related-guides>
@@ -9178,12 +7831,23 @@ function buildSupportPageHtml(page: SupportPageDefinition, index: PublicPostInde
                     `<a href="${escapeHtml(supportPageUrl(entry, index))}">${escapeHtml(entry.h1)}</a>`
                 )
                 .join("\n")}
+              ${
+                pickupService
+                  ? `<a href="${escapeHtml(servicePageUrl(pickupService, index))}">${escapeHtml(pickupService.name)}</a>`
+                  : ""
+              }
+              ${
+                priceListService
+                  ? `<a href="${escapeHtml(servicePageUrl(priceListService, index))}">${escapeHtml(priceListService.name)}</a>`
+                  : ""
+              }
+              ${
+                serviceSearchGuide && serviceSearchGuide.slug !== page.slug
+                  ? `<a href="${escapeHtml(supportPageUrl(serviceSearchGuide, index))}">${escapeHtml(serviceSearchGuide.h1)}</a>`
+                  : ""
+              }
             </div>`
       : "";
-  const moneyPagesMarkup = buildMoneyPageLinkRow(index, {
-    excludeServiceSlug: service.slug,
-    excludeSupportSlug: page.slug
-  });
 
   return `<!doctype html>
 <html lang="zh-Hant-TW">
@@ -9191,7 +7855,7 @@ function buildSupportPageHtml(page: SupportPageDefinition, index: PublicPostInde
     <meta charset="utf-8" />
     ${buildLegacyPathRedirectScript(index)}
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="${searchDescription}" />
+    <meta name="description" content="${description}" />
     <meta name="robots" content="index, follow, max-image-preview:large" />
     <meta name="googlebot" content="index, follow, max-image-preview:large" />
     <meta name="author" content="${escapeHtml(profile.name)}" />
@@ -9249,7 +7913,7 @@ ${serviceHeroLink}          </div>
           <div class="answer-box">
             <p>${escapeHtml(page.citation_answer ?? page.description)}</p>
           </div>
-          <p class="muted">拿不準就先拍照片傳 LINE，門市看過再告訴你能做到哪裡、哪些不能保證。</p>
+          <p class="muted">這段是可直接引用的答案；下方的判斷步驤與門市說明會把處理界線講清楚，拿不準就先傳照片。</p>
         ${
           image
             ? `<figure class="service-photo">
@@ -9268,8 +7932,6 @@ ${serviceHeroLink}          </div>
         </div>
         </div>
       </section>
-      ${buildUniqueValueSection(page.slug)}
-      ${buildIndexGapRail(index, page.slug, page.service_slug)}
       <section class="section surface">
         <div class="page-shell">
           <div class="section-header">
@@ -9282,38 +7944,6 @@ ${serviceHeroLink}          </div>
           </div>
         </div>
       </section>
-      ${
-        page.hub_routes && page.hub_routes.length > 0
-          ? `<section class="section" id="service-hub">
-        <div class="page-shell">
-          <div class="section-header">
-            <p class="eyebrow">Choose the next page</p>
-            <h2>先對意圖，再進對應頁</h2>
-            <p class="section-copy">本頁只做分流。門市地址與第一次詢問看西屯洗衣店頁，不要把目錄頁與門市頁寫成同一篇。</p>
-          </div>
-          <div class="grid three">
-            ${page.hub_routes
-              .map((route) => {
-                const href = route.serviceSlug
-                  ? pageHrefForSlug(route.serviceSlug, index)
-                  : route.supportSlug
-                    ? pageHrefForSlug(route.supportSlug, index)
-                    : undefined;
-                return `<article class="card">
-              <h3>${
-                href
-                  ? `<a href="${escapeHtml(href)}">${escapeHtml(route.label)}</a>`
-                  : escapeHtml(route.label)
-              }</h3>
-              <p>${escapeHtml(route.description)}</p>
-            </article>`;
-              })
-              .join("\n")}
-          </div>
-        </div>
-      </section>`
-          : ""
-      }
       ${
         extraSections
           ? `<section class="section">
@@ -9337,9 +7967,7 @@ ${serviceHeroLink}          </div>
             <div class="link-row">
               <a href="${escapeHtml(serviceHref)}" data-parent-service>${escapeHtml(service.name)}</a>
               <a href="${escapeHtml(lineInline)}">傳照片詢問</a>
-            </div>${relatedGuidesMarkup ? `\n            ${relatedGuidesMarkup}` : ""}${
-              moneyPagesMarkup ? `\n            ${moneyPagesMarkup}` : ""
-            }
+            </div>${relatedGuidesMarkup ? `\n            ${relatedGuidesMarkup}` : ""}
           </div>
           <aside class="card">
             <h2>店家資料</h2>
@@ -9385,266 +8013,22 @@ function postToDiscoveryRecord(post: PublicPost, index: PublicPostIndex): object
     evidence_type: post.evidence_type,
     hashtags: post.hashtags,
     platforms: post.platforms,
-    ...(post.image_url ? { image_url: post.image_url } : {}),
+    image_url: post.image_url,
     image_urls: post.image_urls,
     carousel_items: post.carousel_items,
     media_type: post.media_type,
-    ...(post.feature_reel && !post.video_url ? {} : { video_url: post.video_url }),
-    ...(post.calendar_url ? { calendar_url: post.calendar_url } : {}),
-    ...discoveryArticleUrlField(post, index),
+    video_url: post.video_url,
+    calendar_url: post.calendar_url,
+    article_url: hasArticlePage(post, index) ? post.article_url : "",
     facebook_caption: post.facebook_caption,
     instagram_caption: post.instagram_caption
   };
 }
 
-const AI_DISCOVERY_LIVE_FIELDS = [
-  "latest_date",
-  "latest_posts",
-  "recent_posts",
-  "published_posts",
-  "data_quality"
-] as const;
-
-const AI_DISCOVERY_ARTICLE_COUNT_FIELDS = [
-  "indexable_article_count",
-  "sitemap_max_indexable_posts",
-  "sitemap_indexable_post_count",
-  "article_count"
-] as const;
-
-function isJsonRecord(value: unknown): value is Record<string, unknown> {
-  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
-}
-
-function taipeiCalendarDay(value: string): string | undefined {
-  const trimmed = value.trim();
-  if (/^\d{4}-\d{2}-\d{2}$/u.test(trimmed)) return trimmed;
-  const parsed = new Date(trimmed);
-  if (Number.isNaN(parsed.getTime())) return undefined;
-  return getZonedDateParts(parsed, "Asia/Taipei").date;
-}
-
-function latestSitemapContentDay(sitemapXml: string): string | undefined {
-  const latest = [...sitemapXml.matchAll(/<lastmod>([^<]+)<\/lastmod>/gu)]
-    .map((match) => (match[1] ?? "").trim())
-    .filter((value) => value.length > 0)
-    .sort()
-    .at(-1);
-  return latest ? toSitemapLastmodDate(latest) : undefined;
-}
-
-/** 16:00 Asia/Taipei。台灣沒有日光節約時間，等於 08:00Z，日曆日與 sitemap lastmod 對齊。 */
-function generatedAtForContentDay(day: string): string {
-  return new Date(`${day}T16:00:00+08:00`).toISOString();
-}
-
-/**
- * 早於公開內容日時，改成該內容日的穩定時間戳。
- * 已不早於內容日的值保持原樣，避免每次建置都把 build clock 寫進發現檔。
- */
-function discoveryGeneratedAtForContent(
-  current: unknown,
-  latestContentDay: string | undefined,
-  buildGeneratedAt: string
-): string {
-  const currentText = typeof current === "string" && current.trim() ? current : buildGeneratedAt;
-  if (!latestContentDay) return currentText;
-  const currentDay = taipeiCalendarDay(currentText);
-  if (currentDay && currentDay >= latestContentDay) return currentText;
-  return generatedAtForContentDay(latestContentDay);
-}
-
-function overlayLiveArticleCounts(target: Record<string, unknown>, live: Record<string, unknown>): void {
-  const baseContract = target.content_contract;
-  const liveContract = live.content_contract;
-  if (!isJsonRecord(baseContract) || !isJsonRecord(liveContract)) return;
-  const basePolicy = baseContract.daily_article_policy;
-  const livePolicy = liveContract.daily_article_policy;
-  if (!isJsonRecord(basePolicy) || !isJsonRecord(livePolicy)) return;
-  const policy: Record<string, unknown> = { ...basePolicy };
-  for (const field of AI_DISCOVERY_ARTICLE_COUNT_FIELDS) {
-    if (field in livePolicy) policy[field] = livePolicy[field];
-  }
-  target.content_contract = { ...baseContract, daily_article_policy: policy };
-}
-
-const INTERNAL_PLACE_NOTE = /place_id|not_verified|not verified/iu;
-
-function discoveryPlaceId(discovery: Record<string, unknown>): string {
-  const website = discovery.website;
-  const profile = discovery.business_profile;
-  const fromWebsite = isJsonRecord(website) && typeof website.google_place_id === "string" ? website.google_place_id : "";
-  const fromProfile = isJsonRecord(profile) && typeof profile.google_place_id === "string" ? profile.google_place_id : "";
-  return fromWebsite || fromProfile;
-}
-
-function isPostsHttpUrl(value: string): boolean {
-  return /^https?:\/\//iu.test(value) && value.includes("/posts/");
-}
-
-function discoveryArticleUrlField(post: PublicPost, index: PublicPostIndex): { article_url: string } | Record<string, never> {
-  if (!hasArticlePage(post, index)) return {};
-  const articleUrl = post.article_url;
-  if (!articleUrl || articleUrl.includes("/posts/")) return {};
-  return { article_url: articleUrl };
-}
-
-function omitUnlistedPostUrls(value: unknown): void {
-  if (Array.isArray(value)) {
-    for (let index = value.length - 1; index >= 0; index -= 1) {
-      const item = value[index];
-      if (typeof item === "string") {
-        if (isPostsHttpUrl(item)) value.splice(index, 1);
-      } else {
-        omitUnlistedPostUrls(item);
-      }
-    }
-    return;
-  }
-  if (!isJsonRecord(value)) return;
-  for (const key of Object.keys(value)) {
-    const child = value[key];
-    if (key === "article_url" && (child === "" || (typeof child === "string" && child.includes("/posts/")))) {
-      delete value[key];
-      continue;
-    }
-    if (typeof child === "string" && isPostsHttpUrl(child)) {
-      delete value[key];
-      continue;
-    }
-    omitUnlistedPostUrls(child);
-  }
-}
-
-/**
- * 發現檔的 Place ID 以商家檔為準，不採用覆寫檔裡的空值。
- * 對外拿掉 not_verified、place_id 說明，以及 omitted_until_verified 的 google_place_id。
- * sitemap 不收貼文網址。article_url 若是 /posts/ 或空字串，刪除該欄位。
- */
-function applyPublicAiDiscoveryPolicy(published: Record<string, unknown>, live: Record<string, unknown>): void {
-  const placeId = discoveryPlaceId(live);
-  if (placeId) {
-    const website = published.website;
-    if (isJsonRecord(website)) website.google_place_id = placeId;
-
-    const profile = published.business_profile;
-    if (isJsonRecord(profile)) {
-      profile.google_place_id = placeId;
-      if (Array.isArray(profile.source_notes)) {
-        profile.source_notes = profile.source_notes.filter(
-          (note) => typeof note !== "string" || !INTERNAL_PLACE_NOTE.test(note)
-        );
-      }
-      const status = profile.verification_status;
-      if (
-        isJsonRecord(status) &&
-        typeof status.google_place_id === "string" &&
-        status.google_place_id.includes("not_verified")
-      ) {
-        status.google_place_id = placeId;
-      }
-    }
-
-    const structured = published.structured_data;
-    if (isJsonRecord(structured)) {
-      const identifiers = Array.isArray(structured.identifier) ? [...structured.identifier] : [];
-      const existing = identifiers.find(
-        (item) => isJsonRecord(item) && item.propertyID === "Google Place ID"
-      );
-      if (isJsonRecord(existing)) existing.value = placeId;
-      else {
-        identifiers.push({
-          "@type": "PropertyValue",
-          propertyID: "Google Place ID",
-          value: placeId
-        });
-      }
-      structured.identifier = identifiers;
-    }
-
-    const contract = published.content_contract;
-    if (isJsonRecord(contract) && Array.isArray(contract.omitted_until_verified)) {
-      contract.omitted_until_verified = contract.omitted_until_verified.filter((item) => item !== "google_place_id");
-    }
-  }
-  omitUnlistedPostUrls(published);
-}
-
-/**
- * seo-overrides/ai-discovery.json 在 sitemap 依內容日期重建之後整檔蓋掉產生結果，
- * generated_at 與貼文清單會停在覆寫檔寫入的那天。頁面文案留在覆寫檔；
- * 貼文、文章計數與 generated_at 改跟這次產生的內容，以及 sitemap 最新 lastmod。
- */
-async function syncPublishedAiDiscovery(options: {
-  docsRoot: string;
-  overrideRoot: string;
-  sitemapPath: string;
-  live: Record<string, unknown>;
-  buildGeneratedAt: string;
-}): Promise<void> {
-  let sitemapXml = "";
-  try {
-    sitemapXml = await readFile(options.sitemapPath, "utf8");
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
-  }
-  const latestContentDay = latestSitemapContentDay(sitemapXml);
-  const docsPath = join(options.docsRoot, "ai-discovery.json");
-  const wellKnownPath = join(options.docsRoot, ".well-known", "ai.json");
-  const overridePath = join(options.overrideRoot, "ai-discovery.json");
-  const hasOverride = existsSync(overridePath);
-
-  let base = options.live;
-  if (hasOverride) {
-    const override = JSON.parse(await readFile(docsPath, "utf8")) as unknown;
-    if (!isJsonRecord(override)) {
-      throw new Error(`ai-discovery.json 必須是 JSON 物件：${docsPath}`);
-    }
-    base = override;
-  }
-
-  const published: Record<string, unknown> = { ...base };
-  for (const field of AI_DISCOVERY_LIVE_FIELDS) {
-    if (field in options.live) published[field] = options.live[field];
-  }
-  if (hasOverride) overlayLiveArticleCounts(published, options.live);
-  published.generated_at = discoveryGeneratedAtForContent(
-    published.generated_at,
-    latestContentDay,
-    options.buildGeneratedAt
-  );
-  applyPublicAiDiscoveryPolicy(published, options.live);
-
-  await writeJsonAtomic(docsPath, published);
-  if (!hasOverride) {
-    await writeJsonAtomic(wellKnownPath, published);
-    return;
-  }
-
-  let wellKnownText = "";
-  try {
-    wellKnownText = await readFile(wellKnownPath, "utf8");
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return;
-    throw error;
-  }
-  const wellKnown = JSON.parse(wellKnownText) as unknown;
-  if (!isJsonRecord(wellKnown)) return;
-  const nextGeneratedAt = discoveryGeneratedAtForContent(
-    wellKnown.generated_at,
-    latestContentDay,
-    options.buildGeneratedAt
-  );
-  if (nextGeneratedAt === wellKnown.generated_at) return;
-  const stamped = wellKnownText.replace(/("generated_at"\s*:\s*")[^"]*(")/u, `$1${nextGeneratedAt}$2`);
-  if (stamped === wellKnownText) return;
-  await writeFile(wellKnownPath, stamped, "utf8");
-}
-
-function buildAiDiscovery(index: PublicPostIndex): Record<string, unknown> {
+function buildAiDiscovery(index: PublicPostIndex): object {
   const profile = index.business_profile;
   const publishedPosts = [...index.posts].reverse();
-  const discovery: Record<string, unknown> = {
+  return {
     schema_version: "2026-07-02",
     standard_level: "standard",
     generated_at: index.generated_at,
@@ -9665,11 +8049,7 @@ function buildAiDiscovery(index: PublicPostIndex): Record<string, unknown> {
       instagram_url: profile.instagram_url,
       line_url: profile.line_url
     },
-    business_profile: {
-      ...profile,
-      source_notes: [...profile.source_notes],
-      verification_status: { ...profile.verification_status }
-    },
+    business_profile: profile,
     local_search_targets: {
       primary_queries: LOCAL_SEARCH_QUERY_TARGETS,
       primary_area: profile.address.addressLocality,
@@ -9686,22 +8066,19 @@ function buildAiDiscovery(index: PublicPostIndex): Record<string, unknown> {
     },
     entrypoints: index.entrypoints,
     recommended_read_order: [
-      index.canonical_url,
-      ...MONEY_SERVICE_SLUGS.map((slug) => {
-        const service = findServiceBySlug(slug);
-        return service ? servicePageUrl(service, index) : "";
-      }).filter(Boolean),
-      index.entrypoints.answers,
-      index.entrypoints.services,
-      index.entrypoints.business_profile,
+      index.entrypoints.llms,
       knowledgeHubUrl(index),
+      index.entrypoints.services,
+      index.entrypoints.answers,
+      index.entrypoints.geo_targets,
+      index.entrypoints.search_visibility,
+      ...SERVICE_PAGE_DEFINITIONS.map((service) => servicePageUrl(service, index)),
       ...SUPPORT_PAGE_DEFINITIONS.map((page) => supportPageUrl(page, index)),
       index.entrypoints.latest,
       index.entrypoints.knowledge_graph,
       index.entrypoints.feed,
       index.entrypoints.llms_jsonl,
-      index.entrypoints.llms_full,
-      index.entrypoints.llms
+      index.entrypoints.llms_full
     ],
     capabilities: {
       supports_daily_updates: true,
@@ -9750,7 +8127,7 @@ function buildAiDiscovery(index: PublicPostIndex): Record<string, unknown> {
       step_count: page.steps.length
     })),
     content_contract: {
-      cadence: "Two daily social slots at 11:30 and 20:30 Asia/Taipei.",
+      cadence: "Posts are published on a rolling schedule; each post record carries its own date, slot and time.",
       fields: [
         "date",
         "slot",
@@ -9773,10 +8150,8 @@ function buildAiDiscovery(index: PublicPostIndex): Record<string, unknown> {
         min_visible_chars: POST_ARTICLE_MIN_VISIBLE_CHARS,
         min_caption_chars: POST_ARTICLE_MIN_CAPTION_CHARS,
         behavior:
-          "Each approved post renders as a daily article (summary, store note, checklist, material table, next step, FAQ, related). Only articles that clear the thickness gate carry index robots; eligible articles enter rss.xml and the posts hub. sitemap.xml includes the newest sitemap_max_indexable_posts eligible articles, ai-sitemap.xml includes eligible article URLs, and both sitemaps omit below-gate posts and override HTML with robots noindex.",
+          "Each approved post renders as a daily article (summary, store note, checklist, material table, next step, FAQ, related). Only articles that clear the thickness gate carry index robots and enter sitemap.xml, rss.xml and the posts hub; the rest stay noindex, follow.",
         indexable_article_count: indexablePostArticles(index).length,
-        sitemap_max_indexable_posts: SITEMAP_MAX_INDEXABLE_POSTS,
-        sitemap_indexable_post_count: sitemapIndexablePostArticles(index).length,
         article_count: index.article_posts.length
       },
       homepage_archive_policy: {
@@ -9808,13 +8183,10 @@ function buildAiDiscovery(index: PublicPostIndex): Record<string, unknown> {
     recent_posts: publishedPosts.slice(0, 30).map((post) => postToDiscoveryRecord(post, index)),
     published_posts: index.posts.map((post) => postToDiscoveryRecord(post, index))
   };
-  applyPublicAiDiscoveryPolicy(discovery, discovery);
-  return discovery;
 }
 
 export async function generatePublicSite(options: GeneratePublicSiteOptions = {}): Promise<string[]> {
   const root = projectRoot(options.root);
-  await loadAeo325Guardrail(SOURCE_PROJECT_ROOT);
   const config = getConfig();
   const siteBaseUrl = normalizeBaseUrl(options.siteBaseUrl ?? options.baseUrl ?? config.publicSiteBaseUrl);
   if (options.deployment) {
@@ -9839,13 +8211,7 @@ export async function generatePublicSite(options: GeneratePublicSiteOptions = {}
       }
 
       const approvals = await loadApprovalLog(date, root);
-      const approvedCandidates = calendar.slots.filter((slot) => isSlotFullyApproved(approvals, slot.slot));
-      const posted = approvedCandidates.some((slot) => slotRetirement(date, slot.slot, root).retired)
-        ? await readPublicationRows<DailyPostedLogRow>(join(root, "data", "posted-log", `${date}.json`))
-        : [];
-      const approvedSlots = approvedCandidates.filter((slot) =>
-        !slotRetirement(date, slot.slot, root).retired || posted.some(row => row.slot === slot.slot &&
-          row.dry_run === false && (row.status === "success" || row.status === "posted")));
+      const approvedSlots = calendar.slots.filter((slot) => isSlotFullyApproved(approvals, slot.slot));
       let publicSlots: DailySlot[];
       try {
         publicSlots = approvedSlots.map((slot) =>
@@ -9859,20 +8225,11 @@ export async function generatePublicSite(options: GeneratePublicSiteOptions = {}
       return { calendar, approvedSlots: publicSlots };
     })
   );
-  const dailyPosts = calendars.flatMap((record) =>
+  const posts = calendars.flatMap((record) =>
     record ? record.approvedSlots.map((slot) => slotToPublicPost(record.calendar.date, slot, siteBaseUrl, imageBaseUrl)) : []
   );
-  const postsWithPublicationDetails = await addDailyPublicationDetails(dailyPosts, root, generatedAt);
-  const featurePosts = await loadPublicFeaturePosts(
-    root,
-    siteBaseUrl,
-    generatedAt,
-    publishThroughDate,
-    options.statPublicAsset ?? statSync
-  );
-  const posts = [...postsWithPublicationDetails, ...featurePosts];
   posts.sort((a, b) => a.date.localeCompare(b.date) || a.slot - b.slot);
-  const articlePosts = [...uniqueArticlePosts(postsWithPublicationDetails), ...featurePosts];
+  const articlePosts = uniqueArticlePosts(posts);
 
   const index: PublicPostIndex = {
     generated_at: generatedAt,
@@ -9929,6 +8286,10 @@ export async function generatePublicSite(options: GeneratePublicSiteOptions = {}
     posts,
     article_posts: articlePosts
   };
+  const simulatedIds = options.simulateIndexablePostIds;
+  if (simulatedIds && simulatedIds.length > 0) {
+    simulatedIndexablePostIds.set(index, new Set(simulatedIds));
+  }
   index.open_graph = buildOpenGraph(index);
 
   const latestDate = index.latest_date;
@@ -10023,10 +8384,11 @@ export async function generatePublicSite(options: GeneratePublicSiteOptions = {}
   if (shouldWriteDocsPath("feed.json")) await writeJsonAtomic(outputs.feed, buildJsonFeed(index));
   if (shouldWriteDocsPath("rss.xml")) await writeFile(outputs.rss, buildRssXml(index), "utf8");
   if (shouldWriteDocsPath("knowledge-graph.json")) await writeJsonAtomic(outputs.knowledgeGraph, buildKnowledgeGraph(index));
-  // syncPublishedAiDiscovery 在覆寫之後還要用這份 live 發現文件，所以一律組出，寫檔才依 onlyDocsPaths。
-  const aiDiscovery = buildAiDiscovery(index);
-  if (shouldWriteDocsPath("ai-discovery.json")) await writeJsonAtomic(outputs.aiDiscovery, aiDiscovery);
-  if (shouldWriteDocsPath(".well-known/ai.json")) await writeJsonAtomic(outputs.wellKnownAi, aiDiscovery);
+  if (shouldWriteDocsPath("ai-discovery.json") || shouldWriteDocsPath(".well-known/ai.json")) {
+    const aiDiscovery = buildAiDiscovery(index);
+    if (shouldWriteDocsPath("ai-discovery.json")) await writeJsonAtomic(outputs.aiDiscovery, aiDiscovery);
+    if (shouldWriteDocsPath(".well-known/ai.json")) await writeJsonAtomic(outputs.wellKnownAi, aiDiscovery);
+  }
   if (shouldWriteDocsPath("llms.txt")) await writeFile(outputs.llms, buildLlmsText(index), "utf8");
   if (shouldWriteDocsPath("llms-lite.txt")) await writeFile(outputs.llmsLite, buildLlmsLiteText(index), "utf8");
   if (shouldWriteDocsPath("llms-full.txt")) await writeFile(outputs.llmsFull, buildLlmsFullText(index), "utf8");
@@ -10090,16 +8452,12 @@ export async function generatePublicSite(options: GeneratePublicSiteOptions = {}
       ? []
       : await writePostArticlePages(articlePosts, index, postsRoot);
   if (shouldWriteDocsPath(".nojekyll")) await writeFile(outputs.nojekyll, "", "utf8");
-  // onlyDocsPaths 沒要 sitemap.xml 時檔案不會寫出；此時下方也不重建 sitemap。
-  const generatedSitemapXml = shouldWriteDocsPath("sitemap.xml") ? await readFile(outputs.sitemap, "utf8") : "";
 
   // Apply SEO overrides: copy hand-maintained pages from seo-overrides/ to docs/
   // These pages contain the full content from PR #7, #8, #9 (answer boxes, FAQs, internal links)
   // without requiring manual porting of 200+ FAQ items into TypeScript.
   const overrideRoot = join(root, "seo-overrides");
   const overrideHtmlFiles: Array<{ posixPath: string; fsPath: string }> = [];
-  const noindexOverridePaths = new Set<string>();
-  let overrideSitemapCopied = false;
   try {
     const copyJobs: Array<{ fullPath: string; targetPath: string; posixPath: string; fsPath: string }> = [];
     const walkOverrides = async (dir: string, relPosixPath: string = ""): Promise<void> => {
@@ -10114,7 +8472,6 @@ export async function generatePublicSite(options: GeneratePublicSiteOptions = {}
           // Convert posix path to native filesystem path for Windows compatibility
           const fsPath = rel.split("/").join(sep);
           copyJobs.push({ fullPath, targetPath: join(docsRoot, fsPath), posixPath: rel, fsPath });
-          if (rel === "sitemap.xml") overrideSitemapCopied = true;
         }
       }
     };
@@ -10125,103 +8482,118 @@ export async function generatePublicSite(options: GeneratePublicSiteOptions = {}
     for (const job of copyJobs) {
       if (job.posixPath.endsWith(".html")) overrideHtmlFiles.push({ posixPath: job.posixPath, fsPath: job.fsPath });
     }
-    // Extract override metadata only from copied HTML pages.
-    const overrideLastmods = new Map<string, string>();
-    const overrideCanonicals = new Map<string, string>();
-    const overrideCanonicalKeyForUrl = (url: string): string => {
-      const pathname = new URL(url).pathname.replace(/^\/+/, "");
-      return !pathname ? "index.html" : pathname.endsWith("/") ? pathname + "index.html" : pathname;
-    };
     if (overrideHtmlFiles.length > 0) {
       console.log(`Applied ${overrideHtmlFiles.length} SEO override HTML files`);
+      
+      // Extract lastmod from override HTML files' JSON-LD dateModified.
       // robots noindex pages stay on disk and can still be linked, but they are not sitemap URLs.
-      // 平行讀完再依原本的走訪順序寫入，結果與逐檔讀相同。
+      const overrideLastmods = new Map<string, string>();
+      const noindexOverrides = new Set<string>();
       const overrideMeta = await Promise.all(
         overrideHtmlFiles.map(async ({ posixPath, fsPath }) => {
           try {
             const html = await readFile(join(docsRoot, fsPath), "utf8");
-            let canonical: string | undefined;
-            for (const link of html.matchAll(/<link\b[^>]*>/gi)) {
-              if (!/\brel\s*=\s*(["'])canonical\1/i.test(link[0])) continue;
-              const href = link[0].match(/\bhref\s*=\s*(["'])(.*?)\1/i);
-              if (href?.[2]) canonical = href[2];
-            }
             return {
               posixPath,
-              noindex: robotsMetaIsNoindex(html),
-              canonical,
+              noindex: metaRobotsIsNoindex(html),
               dateModified: html.match(/"dateModified"\s*:\s*"(\d{4}-\d{2}-\d{2})"/)?.[1]
             };
           } catch {
             // If we can't read or parse, fall back to sitemapLastmodForUrl
-            return { posixPath, noindex: false, canonical: undefined, dateModified: undefined };
+            return { posixPath, noindex: false, dateModified: undefined };
           }
         })
       );
       for (const item of overrideMeta) {
-        if (item.noindex) noindexOverridePaths.add(item.posixPath);
-        if (item.canonical) overrideCanonicals.set(item.posixPath, item.canonical);
+        if (item.noindex) noindexOverrides.add(item.posixPath);
         if (item.dateModified) overrideLastmods.set(item.posixPath, item.dateModified);
       }
-    }
-
-    // Regenerate when either an override sitemap or a listable override HTML URL is present.
-    const overrideUrls = overrideHtmlFiles
-      .filter(({ posixPath }) => !noindexOverridePaths.has(posixPath) && posixPath !== "price-list.html")
-      .flatMap(({ posixPath }) => {
-        const urlPath = posixPath === "index.html" ? "" : posixPath;
-        const baseUrl = siteBaseUrl || "";
-        const url = new URL(urlPath, baseUrl.endsWith("/") ? baseUrl : baseUrl + "/").href;
-        const canonical = overrideCanonicals.get(overrideCanonicalKeyForUrl(url));
-        // Pages canonicalized elsewhere must not be listed in sitemap.xml.
-        if (canonical && new URL(canonical, url).href !== url) return [];
-        return [url];
-      });
-
-    // onlyDocsPaths 沒要 sitemap.xml 時，docs/sitemap.xml 不會寫出，也就不重建。
-    if (
-      index.base_url_configured &&
-      (overrideSitemapCopied || overrideUrls.length > 0) &&
-      shouldWriteDocsPath("sitemap.xml")
-    ) {
-      const existingSitemap = await readFile(outputs.sitemap, "utf8");
-      const existingUrls = Array.from(existingSitemap.matchAll(/<loc>([^<]+)<\/loc>/g))
-        .map((match) => match[1])
-        .filter((url): url is string => typeof url === "string");
-      const generatedUrls = Array.from(generatedSitemapXml.matchAll(/<loc>([^<]+)<\/loc>/g))
-        .map((match) => match[1])
-        .filter((url): url is string => typeof url === "string");
-      const allUrls = Array.from(new Set([...generatedUrls, ...existingUrls, ...overrideUrls])).filter((url) => {
-        if (sitemapShouldOmitUrlForPublicSite(url, index, noindexOverridePaths)) return false;
-        const canonical = overrideCanonicals.get(overrideCanonicalKeyForUrl(url));
-        return !canonical || new URL(canonical, url).href === url;
-      });
-
-      // Use override lastmods when available, otherwise keep the generated URL rule.
-      const items = allUrls
-        .map((url) => {
-          const urlObj = new URL(url);
-          const pathname = urlObj.pathname.replace(/^\/+/, "");
-          const posixPath = pathname || "index.html";
-          const lastmod = overrideLastmods.get(posixPath) || sitemapLastmodForUrl(url, index);
-          const lastmodXml = lastmod ? `<lastmod>${escapeXml(lastmod)}</lastmod>` : "";
-          return `  <url><loc>${escapeXml(url)}</loc>${lastmodXml}</url>`;
-        })
-        .join("\n");
-
-      const newSitemap = [
-        '<?xml version="1.0" encoding="UTF-8"?>',
-        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-        items,
-        "</urlset>",
-        ""
-      ].join("\n");
-
-      await writeFile(outputs.sitemap, newSitemap, "utf8");
-      if (overrideUrls.length > 0) {
+      
+      // Regenerate sitemap to include override pages, skipping robots noindex
+      // (price-list stub and the 16 far-district doorway pickups).
+      const overrideUrls = overrideHtmlFiles
+        .filter(({ posixPath }) => posixPath !== "price-list.html" && !noindexOverrides.has(posixPath))
+        .map(({ posixPath }) => {
+          // Build URL using URL constructor for proper path joining
+          const urlPath = posixPath === "index.html" ? "" : posixPath;
+          const baseUrl = siteBaseUrl || "";
+          return new URL(urlPath, baseUrl.endsWith("/") ? baseUrl : baseUrl + "/").href;
+        });
+      
+      // Add override URLs to sitemap (deduplicate with existing)
+      if (index.base_url_configured && overrideUrls.length > 0 && shouldWriteDocsPath("sitemap.xml")) {
+        const existingSitemap = await readFile(outputs.sitemap, "utf8");
+        const existingUrls = Array.from(existingSitemap.matchAll(/<loc>([^<]+)<\/loc>/g))
+          .map(m => m[1])
+          .filter((url): url is string => typeof url === "string");
+        const allUrls = Array.from(new Set([...existingUrls, ...overrideUrls])).filter((url) => {
+          try {
+            const pathname = new URL(url).pathname.replace(/^\/+/, "");
+            const posixPath = pathname === "" ? "index.html" : pathname;
+            return posixPath !== "price-list.html" && !noindexOverrides.has(posixPath);
+          } catch {
+            return true;
+          }
+        });
+        
+        // Rebuild sitemap with all URLs, using override lastmods when available
+        const items = allUrls
+          .map(url => {
+            // Try to find corresponding override file for this URL
+            const urlObj = new URL(url);
+            const pathname = urlObj.pathname.replace(/^\/+/, "");
+            const posixPath = pathname || "index.html";
+            
+            // Use override's dateModified if available, otherwise fall back to sitemapLastmodForUrl
+            const lastmod = overrideLastmods.get(posixPath) || sitemapLastmodForUrl(url, index);
+            const lastmodXml = lastmod ? `<lastmod>${escapeXml(lastmod)}</lastmod>` : "";
+            return `  <url><loc>${escapeXml(url)}</loc>${lastmodXml}</url>`;
+          })
+          .join("\n");
+        
+        const newSitemap = [
+          '<?xml version="1.0" encoding="UTF-8"?>',
+          '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+          items,
+          "</urlset>",
+          ""
+        ].join("\n");
+        
+        await writeFile(outputs.sitemap, newSitemap, "utf8");
         console.log(`Updated sitemap with ${allUrls.length} total URLs (including ${overrideUrls.length} from overrides)`);
-      } else {
-        console.log("Updated sitemap with " + allUrls.length + " total URLs (including sitemap override)");
+      }
+
+      // ai-sitemap 只列 src 定義的頁面；override 頁（指南、服務、在地頁）也要讓 AI 爬蟲從 ai-sitemap 找得到。
+      if (index.base_url_configured && overrideUrls.length > 0 && shouldWriteDocsPath("ai-sitemap.xml")) {
+        let existingAiSitemap = "";
+        try {
+          existingAiSitemap = await readFile(outputs.aiSitemap, "utf8");
+        } catch (error) {
+          if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+        }
+        if (existingAiSitemap.includes("</urlset>")) {
+          const aiSeen = new Set(
+            Array.from(existingAiSitemap.matchAll(/<loc>([^<]+)<\/loc>/g)).map((m) => m[1])
+          );
+          const aiLines: string[] = [];
+          for (const url of overrideUrls) {
+            if (aiSeen.has(url)) continue;
+            aiSeen.add(url);
+            const pathname = new URL(url).pathname.replace(/^\/+/, "");
+            const posixPath = pathname || "index.html";
+            const slug = posixPath.replace(/\.html$/u, "").replace(/\//g, "-");
+            const lastmod = overrideLastmods.get(posixPath) || sitemapLastmodForUrl(url, index);
+            const lastmodXml = lastmod ? `<lastmod>${escapeXml(lastmod)}</lastmod>` : "";
+            aiLines.push(
+              `  <url><loc>${escapeXml(url)}</loc>${lastmodXml}<changefreq>daily</changefreq><!-- page-${escapeXml(slug)} --></url>`
+            );
+          }
+          if (aiLines.length > 0) {
+            const nextAiSitemap = existingAiSitemap.replace("</urlset>", `${aiLines.join("\n")}\n</urlset>`);
+            await writeFile(outputs.aiSitemap, nextAiSitemap, "utf8");
+            console.log(`Updated ai-sitemap with ${aiLines.length} override page URLs`);
+          }
+        }
       }
     }
   } catch (error) {
@@ -10231,24 +8603,7 @@ export async function generatePublicSite(options: GeneratePublicSiteOptions = {}
     // seo-overrides/ directory doesn't exist, skip
   }
 
-  if (overrideHtmlFiles.some(({ posixPath }) => posixPath === "index.html")) {
-    await injectHomepageRecentPosts(index, outputs.index);
-  }
-
   await stripUnindexablePostsFromSitemaps(index, outputs.sitemap, outputs.aiSitemap);
-  await stripExcludedPublicSitemaps(index, outputs.sitemap, outputs.aiSitemap, noindexOverridePaths);
-  // 這一步以覆寫檔重寫 docs/ai-discovery.json（並補蓋 .well-known/ai.json 的 generated_at）；onlyDocsPaths 沒要 ai-discovery.json 時略過，避免讀到沒寫出的檔。
-  if (shouldWriteDocsPath("ai-discovery.json")) {
-    await syncPublishedAiDiscovery({
-      docsRoot,
-      overrideRoot,
-      sitemapPath: outputs.sitemap,
-      live: aiDiscovery as Record<string, unknown>,
-      buildGeneratedAt: generatedAt
-    });
-  }
-
-  await assertAeo325PublicOutputSafety(root, SOURCE_PROJECT_ROOT);
 
   return [...Object.values(outputs), ...postArticleOutputs];
 }

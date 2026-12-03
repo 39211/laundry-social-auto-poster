@@ -69,10 +69,13 @@ function guide(slug: string): string {
   return read(`seo-overrides/guides/${slug}.html`);
 }
 
+// 2026-12-03 排名槓桿批次：這兩頁刻意加了站內連結（hub「常被搜尋的問題」與相關指南），不再維持「零內連」。
+const LINKED_20261203 = new Set(["leather-bag-surface-sticky", "clothing-alteration-price"]);
+
 describe("2026-11-22 點擊加強新頁", () => {
   it("3 頁進 sitemap、llms、answers，lastmod 2026-11-22", () => {
     const report = checkSitemapLinks();
-    expect(report.locCount).toBe(369);
+    expect(report.locCount).toBe(426);
     expect(report.missing).toEqual([]);
     expect(report.missingInbound).toEqual([]);
     expect(report.duplicateLocs).toEqual([]);
@@ -82,7 +85,7 @@ describe("2026-11-22 點擊加強新頁", () => {
     const answers = JSON.parse(read("seo-overrides/answers.json")) as {
       answers: Array<{ id: string; source_url: string; answer: string }>;
     };
-    expect(answers.answers).toHaveLength(620);
+    expect(answers.answers).toHaveLength(678);
     for (const page of PAGES) {
       const url = `https://sixiangjialaundry.com/guides/${page.slug}.html`;
       expect(sitemap, page.slug).toContain(`<loc>${url}</loc><lastmod>2026-11-22</lastmod>`);
@@ -221,7 +224,22 @@ describe("2026-11-22 點擊加強新頁", () => {
       "what-is-dry-cleaning-and-price",
       "color-bleeding-and-dye-transfer-meaning",
       "taichung-curtain-laundry-price-and-pickup",
-      "fengyuan-donghai-laundry-and-shoe-pickup"
+      "fengyuan-donghai-laundry-and-shoe-pickup",
+      "curry-oil-hotpot-stain-clothes",
+      "red-wine-soy-sauce-stain-clothes",
+      "makeup-foundation-lipstick-on-collar",
+      "sweat-yellow-underarm-shirt-fix",
+      "bleach-orange-stain-clothes-fix",
+      "white-canvas-shoes-yellowing-tissue-hack",
+      "washing-machine-lint-tissue-on-dark-clothes",
+      "jeans-first-wash-salt-vinegar-myth",
+      "hoodie-fleece-lining-shedding-wash",
+      "pillow-yellow-sweat-wash-or-replace",
+      "tencel-bedding-washing-pilling-guide",
+      "down-jacket-oil-stain-spot-clean",
+      "cashmere-wool-scarf-wash-shrink-guide",
+      "cat-dog-urine-on-duvet-mattress-pad",
+      "taichung-plush-doll-cleaning-comparison"
     ]);
     const root = repoRootFromHere();
     const leaks: string[] = [];
@@ -231,6 +249,7 @@ describe("2026-11-22 點擊加強新頁", () => {
       if (m && allowed.has(m[1] as string)) continue;
       const text = readFileSync(file, "utf8");
       for (const page of PAGES) {
+        if (LINKED_20261203.has(page.slug)) continue;
         if (text.includes(`/guides/${page.slug}.html`)) leaks.push(`${rel} -> ${page.slug}`);
       }
     }

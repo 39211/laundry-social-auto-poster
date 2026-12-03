@@ -77,7 +77,7 @@ const LINKED_20261203 = new Set(["wool-duvet-drying", "suede-water-hardened", "l
 describe("2026-11-21 只上新頁", () => {
   it("26 頁進 sitemap、llms、answers，且不要求既有頁加入鏈", () => {
     const report = checkSitemapLinks();
-    expect(report.locCount).toBe(411);
+    expect(report.locCount).toBe(426);
     expect(report.missing).toEqual([]);
     expect(report.missingInbound).toEqual([]);
     expect(report.duplicateLocs).toEqual([]);
@@ -178,7 +178,22 @@ describe("2026-11-21 只上新頁", () => {
       "fluffy-slipper-cleaning",
       "wool-coat-pilling",
       "leather-adhesive-residue",
-      "coat-duvet-how-often-wash"
+      "coat-duvet-how-often-wash",
+      "curry-oil-hotpot-stain-clothes",
+      "red-wine-soy-sauce-stain-clothes",
+      "makeup-foundation-lipstick-on-collar",
+      "sweat-yellow-underarm-shirt-fix",
+      "bleach-orange-stain-clothes-fix",
+      "white-canvas-shoes-yellowing-tissue-hack",
+      "washing-machine-lint-tissue-on-dark-clothes",
+      "jeans-first-wash-salt-vinegar-myth",
+      "hoodie-fleece-lining-shedding-wash",
+      "pillow-yellow-sweat-wash-or-replace",
+      "tencel-bedding-washing-pilling-guide",
+      "down-jacket-oil-stain-spot-clean",
+      "cashmere-wool-scarf-wash-shrink-guide",
+      "cat-dog-urine-on-duvet-mattress-pad",
+      "taichung-plush-doll-cleaning-comparison"
     ]) {
       newFiles.add(`guides/${slug}.html`);
     }

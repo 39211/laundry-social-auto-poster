@@ -16234,6 +16234,258 @@
           "週日公休"
         ]
       }
+    },
+    {
+      "id": "padded-vest-how-to-wash-page-summary",
+      "type": "guide_summary",
+      "question": "鋪棉背心怎麼洗？先跟羽絨背心分開，袖窿與填充要分開看",
+      "answer": "鋪棉背心先讀洗標，確認不是羽絨。沒有袖子，汗在領口和袖窿；填充是棉片或絮，高溫久滾容易黏成團。洗標寫只能乾洗的，只能乾洗。洗標不能烘乾的，送洗用店內除溼技術快速乾燥。厚外套 $180 是有袖外套的水洗參考價，參考價，看過實品再報價；背心對不上這一列，看過實品再報價。衣物約 7 天。一律先看洗標，照洗標做。",
+      "source_url": "https://sixiangjialaundry.com/guides/padded-vest-how-to-wash.html",
+      "local_intent": "台中市全區免費收送",
+      "keywords": [
+        "鋪棉背心怎麼洗",
+        "鋪棉背心",
+        "鋪棉背心 洗衣機",
+        "鋪棉背心 結塊"
+      ],
+      "store": {
+        "name": "私享家洗衣店",
+        "branch": "西屯門市",
+        "address": "台中市西屯區青海路二段365號（至善國中對面）",
+        "phone": "04-2452-7411",
+        "line_url": "https://lin.ee/w8qGVqM",
+        "line_id": "0968327653",
+        "line_official_id": "@454foyks",
+        "hours": [
+          "週一至週五 10:00-20:00",
+          "週六 12:00-18:00",
+          "週日公休"
+        ]
+      }
+    },
+    {
+      "id": "dryer-heat-dye-transfer-page-summary",
+      "type": "guide_summary",
+      "question": "烘衣服會染色嗎？濕衣服混在一起烘，熱會把顏色定住",
+      "answer": "烘衣機不會憑空染色。深色和淺色還是濕的、放在同一個烘筒裡滾，染料才會轉移，熱再把顏色定住。已經染到的不要再烘、不要熨，只能淡化。洗標不能烘乾的，送洗用店內除溼技術快速乾燥。一律先看洗標，照洗標做。看過實品再報價。",
+      "source_url": "https://sixiangjialaundry.com/guides/dryer-heat-dye-transfer.html",
+      "local_intent": "台中市全區免費收送",
+      "keywords": [
+        "烘衣服會染色嗎",
+        "烘衣機 染色",
+        "烘乾 掉色",
+        "濕衣服 混烘"
+      ],
+      "store": {
+        "name": "私享家洗衣店",
+        "branch": "西屯門市",
+        "address": "台中市西屯區青海路二段365號（至善國中對面）",
+        "phone": "04-2452-7411",
+        "line_url": "https://lin.ee/w8qGVqM",
+        "line_id": "0968327653",
+        "line_official_id": "@454foyks",
+        "hours": [
+          "週一至週五 10:00-20:00",
+          "週六 12:00-18:00",
+          "週日公休"
+        ]
+      }
+    },
+    {
+      "id": "shoe-inner-lining-peel-page-summary",
+      "type": "guide_summary",
+      "question": "鞋子內裡脫皮怎麼辦？內裡掉屑、後跟磨破、鞋面脫皮要分開",
+      "answer": "鞋子內裡脫皮是鞋口內側的膜掀起、掉屑，不是後跟磨出洞，也不是鞋面外側脫皮。清潔帶走鬆掉的屑和髒，黏不回已經掀起的膜。一般運動鞋 $250 起，參考價，看過實品再報價。洗鞋 5～7 天。一律先看洗標，照洗標做。",
+      "source_url": "https://sixiangjialaundry.com/guides/shoe-inner-lining-peel.html",
+      "local_intent": "台中市全區免費收送",
+      "keywords": [
+        "鞋子內裡脫皮",
+        "鞋子脫皮",
+        "皮鞋掉皮",
+        "鞋內裡掉屑"
+      ],
+      "store": {
+        "name": "私享家洗衣店",
+        "branch": "西屯門市",
+        "address": "台中市西屯區青海路二段365號（至善國中對面）",
+        "phone": "04-2452-7411",
+        "line_url": "https://lin.ee/w8qGVqM",
+        "line_id": "0968327653",
+        "line_official_id": "@454foyks",
+        "hours": [
+          "週一至週五 10:00-20:00",
+          "週六 12:00-18:00",
+          "週日公休"
+        ]
+      }
+    },
+    {
+      "id": "leather-jacket-peel-vs-crack-page-summary",
+      "type": "guide_summary",
+      "question": "皮衣脫皮怎麼辦？先分真皮摺裂和合成皮掉屑",
+      "answer": "皮衣脫皮先分真皮摺裂和合成皮掉屑。手肘一道橫裂、皮還連著，多半是彎折；起泡、一搓掉粉，多半是合成皮。清潔處理表面的髒，黏不回已經分開的膜，也消不掉深摺。對得上厚外套的，水洗參考價 $180，參考價，看過實品再報價。一律先看洗標，照洗標做。",
+      "source_url": "https://sixiangjialaundry.com/guides/leather-jacket-peel-vs-crack.html",
+      "local_intent": "台中市全區免費收送",
+      "keywords": [
+        "皮衣脫皮怎麼辦",
+        "皮衣脫皮",
+        "皮革脫皮",
+        "人造皮革脫皮"
+      ],
+      "store": {
+        "name": "私享家洗衣店",
+        "branch": "西屯門市",
+        "address": "台中市西屯區青海路二段365號（至善國中對面）",
+        "phone": "04-2452-7411",
+        "line_url": "https://lin.ee/w8qGVqM",
+        "line_id": "0968327653",
+        "line_official_id": "@454foyks",
+        "hours": [
+          "週一至週五 10:00-20:00",
+          "週六 12:00-18:00",
+          "週日公休"
+        ]
+      }
+    },
+    {
+      "id": "postpartum-garment-wash-page-summary",
+      "type": "guide_summary",
+      "question": "月子服怎麼洗？血漬用冷水，奶漬不要先加熱",
+      "answer": "月子服先看洗標。血漬用冷水，奶漬也先用冷水，不要先烘、先熨。洗標寫只能乾洗的，只能乾洗。洗標不能烘乾的，送洗用店內除溼技術快速乾燥。沒有公開單價，看過實品再報價。衣物約 7 天。一律先看洗標，照洗標做。",
+      "source_url": "https://sixiangjialaundry.com/guides/postpartum-garment-wash.html",
+      "local_intent": "台中市全區免費收送",
+      "keywords": [
+        "月子服",
+        "月子服怎麼洗",
+        "月子服 血漬",
+        "月子服 奶漬"
+      ],
+      "store": {
+        "name": "私享家洗衣店",
+        "branch": "西屯門市",
+        "address": "台中市西屯區青海路二段365號（至善國中對面）",
+        "phone": "04-2452-7411",
+        "line_url": "https://lin.ee/w8qGVqM",
+        "line_id": "0968327653",
+        "line_official_id": "@454foyks",
+        "hours": [
+          "週一至週五 10:00-20:00",
+          "週六 12:00-18:00",
+          "週日公休"
+        ]
+      }
+    },
+    {
+      "id": "leather-jacket-fold-or-hang-page-summary",
+      "type": "guide_summary",
+      "question": "皮衣可以折嗎？長期對折會留下摺線，改用寬肩衣架吊掛",
+      "answer": "皮衣可以短期摺一下帶走，不要整季對折壓住。摺線會留在手肘和下擺。用寬肩衣架吊掛，不要套不透氣塑膠袋。清潔不能把深摺線消掉。看過實品再報價。一律先看洗標，照洗標做。",
+      "source_url": "https://sixiangjialaundry.com/guides/leather-jacket-fold-or-hang.html",
+      "local_intent": "台中市全區免費收送",
+      "keywords": [
+        "皮衣可以折嗎",
+        "皮衣收納",
+        "皮衣吊掛",
+        "皮衣摺痕"
+      ],
+      "store": {
+        "name": "私享家洗衣店",
+        "branch": "西屯門市",
+        "address": "台中市西屯區青海路二段365號（至善國中對面）",
+        "phone": "04-2452-7411",
+        "line_url": "https://lin.ee/w8qGVqM",
+        "line_id": "0968327653",
+        "line_official_id": "@454foyks",
+        "hours": [
+          "週一至週五 10:00-20:00",
+          "週六 12:00-18:00",
+          "週日公休"
+        ]
+      }
+    },
+    {
+      "id": "wool-garment-sun-dry-page-summary",
+      "type": "guide_summary",
+      "question": "羊毛衣可以曬太陽嗎？毛衣與羊毛外套不要烈日直曬",
+      "answer": "羊毛毛衣和羊毛外套不要烈日直曬，也不要高溫烘。洗標寫只能乾洗的，只能乾洗。洗標不能烘乾的，送洗用店內除溼技術快速乾燥。濕的針織平放，不要吊著。對得上長大衣 $300、厚外套 $180，參考價，看過實品再報價。這份不談羊毛被。一律先看洗標，照洗標做。",
+      "source_url": "https://sixiangjialaundry.com/guides/wool-garment-sun-dry.html",
+      "local_intent": "台中市全區免費收送",
+      "keywords": [
+        "羊毛衣可以曬太陽嗎",
+        "羊毛毛衣 烘乾",
+        "羊毛外套 日曬",
+        "羊毛衣 洗標"
+      ],
+      "store": {
+        "name": "私享家洗衣店",
+        "branch": "西屯門市",
+        "address": "台中市西屯區青海路二段365號（至善國中對面）",
+        "phone": "04-2452-7411",
+        "line_url": "https://lin.ee/w8qGVqM",
+        "line_id": "0968327653",
+        "line_official_id": "@454foyks",
+        "hours": [
+          "週一至週五 10:00-20:00",
+          "週六 12:00-18:00",
+          "週日公休"
+        ]
+      }
+    },
+    {
+      "id": "synthetic-leather-sticky-before-peel-page-summary",
+      "type": "guide_summary",
+      "question": "合成皮黏黏的怎麼辦？摸起來黏、還沒掉屑時先停手",
+      "answer": "合成皮或邊油摸起來黏，多半是表面樹脂在變化，不是一層灰。不要用酒精或去光水硬擦。清潔處理浮塵，不會把發黏的膜變回原來的表面。真皮皮包表面黏、包包內裡黏要分開看。一般包 $600、厚外套 $180，參考價，看過實品再報價。一律先看洗標，照洗標做。",
+      "source_url": "https://sixiangjialaundry.com/guides/synthetic-leather-sticky-before-peel.html",
+      "local_intent": "台中市全區免費收送",
+      "keywords": [
+        "合成皮黏黏的怎麼辦",
+        "合成皮 發黏",
+        "包包邊油黏黏的",
+        "合成皮 還沒掉屑"
+      ],
+      "store": {
+        "name": "私享家洗衣店",
+        "branch": "西屯門市",
+        "address": "台中市西屯區青海路二段365號（至善國中對面）",
+        "phone": "04-2452-7411",
+        "line_url": "https://lin.ee/w8qGVqM",
+        "line_id": "0968327653",
+        "line_official_id": "@454foyks",
+        "hours": [
+          "週一至週五 10:00-20:00",
+          "週六 12:00-18:00",
+          "週日公休"
+        ]
+      }
+    },
+    {
+      "id": "leather-jacket-routine-care-page-summary",
+      "type": "guide_summary",
+      "question": "皮衣保養怎麼做？先別自己上油，發霉、摺裂、掉屑分開看",
+      "answer": "皮衣保養不是先抹油。先分發霉、手肘摺裂和合成皮掉屑。清潔處理表面的髒；深摺和已經掉下的膜不會因為清洗消失。把顏色補回去不在清潔價裡。對得上厚外套的，水洗參考價 $180，參考價，看過實品再報價。一律先看洗標，照洗標做。",
+      "source_url": "https://sixiangjialaundry.com/guides/leather-jacket-routine-care.html",
+      "local_intent": "台中市全區免費收送",
+      "keywords": [
+        "皮衣保養",
+        "皮衣保養店家",
+        "皮衣保養價格",
+        "皮衣上油"
+      ],
+      "store": {
+        "name": "私享家洗衣店",
+        "branch": "西屯門市",
+        "address": "台中市西屯區青海路二段365號（至善國中對面）",
+        "phone": "04-2452-7411",
+        "line_url": "https://lin.ee/w8qGVqM",
+        "line_id": "0968327653",
+        "line_official_id": "@454foyks",
+        "hours": [
+          "週一至週五 10:00-20:00",
+          "週六 12:00-18:00",
+          "週日公休"
+        ]
+      }
     }
   ]
 }

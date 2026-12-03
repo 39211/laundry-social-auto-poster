@@ -398,6 +398,15 @@ This is the curated AI entry point. Read this file first, then choose the smalle
 - [染髮劑沾到衣服怎麼辦？趁濕冷水沖背面，乾了多半只能淡化](https://sixiangjialaundry.com/guides/hair-dye-on-clothes.html): guide page for high-intent and long-tail search queries.
 - [口香糖黏到衣服怎麼辦？先冰硬再刮，殘膠再局部處理](https://sixiangjialaundry.com/guides/chewing-gum-on-clothes.html): guide page for high-intent and long-tail search queries.
 - [衣服洗完還有異味？晾太慢、洗衣機髒、洗劑太多先查這三個](https://sixiangjialaundry.com/guides/clothes-lingering-odor.html): guide page for high-intent and long-tail search queries.
+- [鋪棉背心怎麼洗？先跟羽絨背心分開，袖窿與填充要分開看](https://sixiangjialaundry.com/guides/padded-vest-how-to-wash.html): guide page for high-intent and long-tail search queries.
+- [烘衣服會染色嗎？濕衣服混在一起烘，熱會把顏色定住](https://sixiangjialaundry.com/guides/dryer-heat-dye-transfer.html): guide page for high-intent and long-tail search queries.
+- [鞋子內裡脫皮怎麼辦？內裡掉屑、後跟磨破、鞋面脫皮要分開](https://sixiangjialaundry.com/guides/shoe-inner-lining-peel.html): guide page for high-intent and long-tail search queries.
+- [皮衣脫皮怎麼辦？先分真皮摺裂和合成皮掉屑](https://sixiangjialaundry.com/guides/leather-jacket-peel-vs-crack.html): guide page for high-intent and long-tail search queries.
+- [月子服怎麼洗？血漬用冷水，奶漬不要先加熱](https://sixiangjialaundry.com/guides/postpartum-garment-wash.html): guide page for high-intent and long-tail search queries.
+- [皮衣可以折嗎？長期對折會留下摺線，改用寬肩衣架吊掛](https://sixiangjialaundry.com/guides/leather-jacket-fold-or-hang.html): guide page for high-intent and long-tail search queries.
+- [羊毛衣可以曬太陽嗎？毛衣與羊毛外套不要烈日直曬](https://sixiangjialaundry.com/guides/wool-garment-sun-dry.html): guide page for high-intent and long-tail search queries.
+- [合成皮黏黏的怎麼辦？摸起來黏、還沒掉屑時先停手](https://sixiangjialaundry.com/guides/synthetic-leather-sticky-before-peel.html): guide page for high-intent and long-tail search queries.
+- [皮衣保養怎麼做？先別自己上油，發霉、摺裂、掉屑分開看](https://sixiangjialaundry.com/guides/leather-jacket-routine-care.html): guide page for high-intent and long-tail search queries.
 - [JSON Feed](https://sixiangjialaundry.com/feed.json): chronological update feed for readers and AI ingestion.
 - [Knowledge graph](https://sixiangjialaundry.com/knowledge-graph.json): Schema.org JSON-LD business, dataset, post, and image entities.
 - [AI discovery index](https://sixiangjialaundry.com/ai-discovery.json): machine-readable map of every AI/SEO endpoint.

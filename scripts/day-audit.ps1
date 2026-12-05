@@ -3,30 +3,19 @@
 # last-chance rescue live in Task Scheduler itself. Evidence-based only -- it
 # reads posted-log / first-comments / youtube-log / tomorrow's assets, never
 # exit codes or claims.
-param(
-    [string]$RootPath = (Split-Path -Parent $PSScriptRoot),
-    [ValidatePattern('^\d{4}-\d{2}-\d{2}$')]
-    [ValidateScript({ [void][DateTime]::ParseExact($_, 'yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture); $true })]
-    [string]$Date,
-    [switch]$AuditOnly
-)
-
 $ErrorActionPreference = "Continue"
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
 $OutputEncoding = [Text.UTF8Encoding]::new($false)
-$root = $RootPath
-. (Join-Path $PSScriptRoot "publish-slot-times.ps1")
+$root = Split-Path -Parent $PSScriptRoot
 $tz = [TimeZoneInfo]::FindSystemTimeZoneById("Taipei Standard Time")
 $now = [TimeZoneInfo]::ConvertTime([DateTime]::UtcNow, $tz)
-$auditDay = if ($Date) { [DateTime]::ParseExact($Date, 'yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture) } else { $now }
-$date = $auditDay.ToString("yyyy-MM-dd")
-$tomorrow = $auditDay.AddDays(1).ToString("yyyy-MM-dd")
+$date = $now.ToString("yyyy-MM-dd")
+$tomorrow = $now.AddDays(1).ToString("yyyy-MM-dd")
 
 $reportDir = Join-Path $root "output\day-reports"
 New-Item -ItemType Directory -Force -Path $reportDir | Out-Null
 $logFile = Join-Path $reportDir "$date.log"
-if (-not $AuditOnly) { . (Join-Path $PSScriptRoot "_watchdog.ps1") }
-. (Join-Path $PSScriptRoot "lib\live-reel.ps1")
+. (Join-Path $PSScriptRoot "_watchdog.ps1")
 
 function Read-Json([string]$path) {
     # ConvertFrom-Json must be called in argument form, never piped: in PS 5.1
@@ -59,21 +48,6 @@ function Show-Toast([string]$text) {
     } catch {}
 }
 
-function Get-BotReadinessAudit {
-    try {
-        $python = 'C:/Users/cyc39/AppData/Local/Python/pythoncore-3.14-64/python.exe'
-        $raw = & $python -B -X utf8 (Join-Path $PSScriptRoot 'bot_readiness_audit.py') 2>$null
-        $code = $LASTEXITCODE
-        $result = ConvertFrom-Json ($raw -join "`n")
-        if ($result.status -notin @('pass', 'fail', 'not_applicable') -or
-            $result.reason -notmatch '\A[a-zA-Z0-9_=;: ]+\z' -or
-            ($code -ne 0 -and $result.status -ne 'fail')) { throw 'invalid receipt' }
-        return @{ status = $result.status; reason = $result.reason }
-    } catch {
-        return @{ status = 'fail'; reason = 'readiness_audit_unavailable' }
-    }
-}
-
 # --- posts ------------------------------------------------------------------
 $posted = @(Read-Json (Join-Path $root "data\posted-log\$date.json"))
 $slotState = @{}
@@ -86,8 +60,6 @@ foreach ($slot in 1, 2, 3) {
 $calendar = Read-Json (Join-Path $root "data\content-calendar\$date.json")
 $hasSlot3 = @(@($calendar.slots) | Where-Object { $_.slot -eq 3 }).Count -gt 0
 $expectedSlots = if ($hasSlot3) { @(1, 2, 3) } else { @(1, 2) }
-$savedRetired = @(Get-CalendarRetiredSlots -Root $root -Date $date)
-$expectedSlots = @(Remove-RetiredPublishSlots -Slots $expectedSlots -Root $root -Date $date | Where-Object { $savedRetired -notcontains $_ })
 $missingPosts = @($expectedSlots | Where-Object { -not ($slotState["$_"].instagram -and $slotState["$_"].facebook) })
 
 # --- first comments ----------------------------------------------------------
@@ -98,7 +70,7 @@ $liveIgSlots = @($expectedSlots | Where-Object { $slotState["$_"].instagram })
 $missingComments = @($liveIgSlots | Where-Object { $_ -notin $commentSlots })
 
 # --- YouTube ------------------------------------------------------------------
-$liveReels = @(@(2, 3) | Where-Object { Test-LiveReelHasSlot $posted $_ }).Count
+$liveReels = @($liveIgSlots | Where-Object { $_ -in 2, 3 }).Count
 $yt = @(Read-Json (Join-Path $root "data\youtube-log\$date.json"))
 $ytCount = @($yt | Where-Object { $_.video_id }).Count
 $ytGap = $liveReels - $ytCount
@@ -111,9 +83,7 @@ $planRow = $abPlan | Where-Object { $_.date -eq $tomorrow } | Select-Object -Fir
 if ($planRow) {
     $reelDir = Join-Path $root "output\reels-run\2026-07-29\reels"
     $need = @()
-    foreach ($part in @(@{ slot = 3; half = $planRow.noon }, @{ slot = 2; half = $planRow.evening })) {
-        if (@(Remove-RetiredPublishSlots -Slots @([int]$part.slot) -Root $root -Date $tomorrow) -notcontains [int]$part.slot) { continue }
-        $half = $part.half
+    foreach ($half in @($planRow.noon, $planRow.evening)) {
         if ($null -eq $half) { continue }
         $suffix = if ($half.variant -eq "15s") { "-15s" } else { "" }
         $need += "$($half.conceptId)$suffix.mp4"
@@ -125,14 +95,10 @@ if ($planRow) {
 # --- last-chance rescues ---------------------------------------------------------
 $actions = @()
 if ($ytGap -gt 0) {
-    if (-not $AuditOnly) {
-        Start-ScheduledTask -TaskName "Laundry-YouTube-Upload" -ErrorAction SilentlyContinue
-        $actions += "started YouTube upload ($ytCount/$liveReels)"
-    } else {
-        $actions += "would start YouTube upload ($ytCount/$liveReels)"
-    }
+    Start-ScheduledTask -TaskName "Laundry-YouTube-Upload" -ErrorAction SilentlyContinue
+    $actions += "started YouTube upload ($ytCount/$liveReels)"
 }
-if ($missingComments.Count -gt 0 -and -not $AuditOnly) {
+if ($missingComments.Count -gt 0) {
     Push-Location $root
     $fcOut = cmd /c "npm.cmd run first-comment -- --date $date 2>&1"
     $fcExit = $LASTEXITCODE
@@ -157,15 +123,13 @@ if ($missingComments.Count -gt 0 -and -not $AuditOnly) {
 # else. On 08-14 that file recorded 14 clicks -- the first non-zero this
 # programme has ever measured, after thirty days of nothing -- and not one
 # thing surfaced it. A number nobody sees is worth the same as no number.
-if (-not $AuditOnly) {
-    Push-Location $root
-    cmd /c "npm.cmd run ga4-report -- --date $date 2>&1" | Out-File -FilePath $logFile -Append -Encoding utf8
-    Pop-Location
-}
+Push-Location $root
+cmd /c "npm.cmd run ga4-report -- --date $date 2>&1" | Out-File -FilePath $logFile -Append -Encoding utf8
+Pop-Location
 
 $clicks = $null
 $clickSources = ""
-$ledger = Read-Json (Join-Path $root "data\leads\$($auditDay.ToString('yyyy-MM')).json")
+$ledger = Read-Json (Join-Path $root "data\leads\$($now.ToString('yyyy-MM')).json")
 if ($ledger -and $ledger.days -and $ledger.days.$date) {
     $today = $ledger.days.$date
     $clicks = $today.line_clicks_total
@@ -182,20 +146,7 @@ $clickLine = if ($null -eq $clicks) { "LINE 點擊:查不到" }
              else { "LINE 點擊 $clicks" }
 
 # --- report -----------------------------------------------------------------------
-# Current configuration cannot establish readiness for a historical date.
-# AuditOnly remains offline; the ordinary nightly task calls the shared night helper.
-$botReadiness = @{ status = 'not_applicable'; reason = 'historical_date' }
-if ($AuditOnly) {
-    $botReadiness.reason = 'offline_audit'
-} elseif ($date -eq $now.ToString('yyyy-MM-dd')) {
-    $botReadiness = Get-BotReadinessAudit
-    if ($botReadiness.status -eq 'fail') {
-        ('FAIL LINE bot readiness: ' + $botReadiness.reason) |
-            Out-File -FilePath $logFile -Append -Encoding utf8
-    }
-}
 $ok = ($missingPosts.Count -eq 0) -and ($missingComments.Count -eq 0) -and ($ytGap -le 0) -and $tomorrowCalendar -and ($tomorrowReels -eq "ready" -or $tomorrowReels -eq "unknown")
-$ok = $ok -and ($botReadiness.status -ne 'fail')
 $report = [ordered]@{
     date              = $date
     generated_at      = $now.ToString("yyyy-MM-ddTHH:mm:ss")
@@ -208,52 +159,23 @@ $report = [ordered]@{
     rescue_actions    = $actions
     line_clicks       = $clicks
     line_click_sources = $clickSources
-    bot_readiness     = $botReadiness
 }
 $reportPath = Join-Path $reportDir "$date.json"
-if ($expectedSlots.Count -eq 0) { $report['expected_slots'] = @() }
 $report | ConvertTo-Json -Depth 5 | Out-File -FilePath $reportPath -Encoding utf8
 
 # The clicks number rides on both branches. It is the only number on this line
 # that tracks whether any of the work reached a person, so it must not be
 # something you see only on a day that also went wrong.
-if (-not $AuditOnly) {
-    if ($ok) {
-        Show-Toast "$date 全部完成:$($expectedSlots.Count) 檔已發、頭香齊、YT $ytCount/$liveReels、明日備料 OK。$clickLine"
-    } else {
-        $gaps = @()
-        if ($missingPosts.Count -gt 0) { $gaps += "缺發文 slot $($missingPosts -join ',')" }
-        if ($missingComments.Count -gt 0) { $gaps += "缺頭香 slot $($missingComments -join ',')" }
-        if ($ytGap -gt 0) { $gaps += "YT 缺 $ytGap" }
-        if (-not $tomorrowCalendar) { $gaps += "明日行事曆缺" }
-        if ($tomorrowReels -like "missing*") { $gaps += "明日影片素材缺" }
-        if ($botReadiness.status -eq 'fail') { $gaps += ('LINE bot: ' + $botReadiness.reason) }
-        Show-Toast ("$date 有缺口:" + ($gaps -join ";") + "。$clickLine。報告:output\day-reports\$date.json")
-    }
+if ($ok) {
+    Show-Toast "$date 全部完成:$($expectedSlots.Count) 檔已發、頭香齊、YT $ytCount/$liveReels、明日備料 OK。$clickLine"
+} else {
+    $gaps = @()
+    if ($missingPosts.Count -gt 0) { $gaps += "缺發文 slot $($missingPosts -join ',')" }
+    if ($missingComments.Count -gt 0) { $gaps += "缺頭香 slot $($missingComments -join ',')" }
+    if ($ytGap -gt 0) { $gaps += "YT 缺 $ytGap" }
+    if (-not $tomorrowCalendar) { $gaps += "明日行事曆缺" }
+    if ($tomorrowReels -like "missing*") { $gaps += "明日影片素材缺" }
+    Show-Toast ("$date 有缺口:" + ($gaps -join ";") + "。$clickLine。報告:output\day-reports\$date.json")
 }
-
-# OPS-L1-12 offline checks begin
-# Runs as the existing ordinary-user task; offline tests must use -AuditOnly.
-# Only the small receipt stays in the repo. Snapshots/logs stay on D:.
-if (-not $AuditOnly) {
-    try {
-        if (-not (Test-Path -LiteralPath 'D:\C-moved' -PathType Container) -or
-            -not (Test-Path -LiteralPath 'D:\AI-Lanes-work' -PathType Container)) {
-            throw 'Offline checks: D: workspace unavailable'
-        }
-        $level1Python = 'C:/Users/cyc39/AppData/Local/Python/pythoncore-3.14-64/python.exe'
-        & $level1Python -B -X utf8 (Join-Path $PSScriptRoot 'level1_offline_checks.py') `
-            --root $root --out-root $root --work-root 'D:/AI-Lanes-work/level1-offline-checks' 2>&1 |
-            Out-File -FilePath $logFile -Append -Encoding utf8
-        if ($LASTEXITCODE -ne 0) {
-            "WARN level1 offline producer exit $LASTEXITCODE; inspect receipt, never infer PASS" |
-                Out-File -FilePath $logFile -Append -Encoding utf8
-        }
-    } catch {
-        ("WARN level1 offline producer unavailable: " + $_.Exception.GetType().Name) |
-            Out-File -FilePath $logFile -Append -Encoding utf8
-    }
-}
-# OPS-L1-12 offline checks end
 
 exit 0

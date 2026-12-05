@@ -13,7 +13,6 @@ $ErrorActionPreference = "Continue"
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
 $OutputEncoding = [Text.UTF8Encoding]::new($false)
 $root = Split-Path -Parent $PSScriptRoot
-. (Join-Path $PSScriptRoot "slot-retirements.ps1")
 
 $tz = [TimeZoneInfo]::FindSystemTimeZoneById("Taipei Standard Time")
 $now = [TimeZoneInfo]::ConvertTime([DateTime]::UtcNow, $tz)
@@ -22,30 +21,9 @@ $date = if ($Date) { $Date } else { $now.AddDays(3).ToString("yyyy-MM-dd") }
 $logDir = Join-Path $root "output\daily-generate-logs"
 New-Item -ItemType Directory -Force -Path $logDir | Out-Null
 $logFile = Join-Path $logDir "$date.log"
-$pipelineLibrary = Join-Path $PSScriptRoot '_pipeline-lock.ps1'
-if (-not (Test-Path -LiteralPath $pipelineLibrary)) { throw "Required pipeline lock library missing: $pipelineLibrary" }
-. $pipelineLibrary
 
 function Write-Log([string]$message) {
     ("[{0:yyyy-MM-dd HH:mm:ss}] {1}" -f $now, $message) | Out-File -FilePath $logFile -Append -Encoding utf8
-}
-
-function Get-PlannedObject([string]$Root, [string]$Date) {
-    if (@(Remove-RetiredPublishSlots -Slots @(1) -Root $Root -Date $Date).Count -eq 0) { return '' }
-    $plannedObject = ""
-    try {
-        $planRaw = [IO.File]::ReadAllText((Join-Path $Root "data\slot1-plan.json"), [Text.UTF8Encoding]::new($false))
-        $plan = ConvertFrom-Json $planRaw
-        $plannedObject = $plan.$Date
-    } catch {}
-    if (-not $plannedObject) {
-        try {
-            $extendedPlanRaw = [IO.File]::ReadAllText((Join-Path $Root "data\slot1-plan-ext.json"), [Text.UTF8Encoding]::new($false))
-            $extendedPlan = ConvertFrom-Json $extendedPlanRaw
-            $plannedObject = $extendedPlan.$Date.object
-        } catch {}
-    }
-    return [string]$plannedObject
 }
 
 function Show-Toast([string]$text) {
@@ -61,12 +39,6 @@ function Show-Toast([string]$text) {
         Write-Log ("Toast failed: " + $_.Exception.Message)
     }
 }
-
-$pipelineMutex = Enter-PipelineMutex -Name 'sxj-publish' -TimeoutSec 600
-try {
-Remove-StaleGitLock -RepoRoot $root
-# Hold through all generation paths: generate-missing-images and Codex can
-# refresh docs/ too, before the explicit Publish-Site function is called.
 
 # A calendar on its own does not mean the day is generated. Scheduling a Reel
 # into a future date writes that date's calendar months before its images exist,
@@ -100,30 +72,7 @@ Pop-Location
 
 $calendar = Join-Path $root "data\content-calendar\$date.json"
 $hasCalendar = Test-Path $calendar
-# 2026-10-22: tsx/esbuild can fail with spawn EPERM inside Codex's Windows
-# sandbox. Create a missing calendar here so the existing images-only path
-# can run; keep full Codex generation as the explicitly reported fallback.
-if (-not $hasCalendar) {
-    Write-Log "No calendar for $date; generating context and calendar outside the Codex sandbox."
-    Push-Location $root
-    cmd /c "npm.cmd run generate-context -- --date $date 2>&1" | Out-File -FilePath $logFile -Append -Encoding utf8
-    $calendarContextCode = $LASTEXITCODE
-    $calendarGenerateCode = $null
-    if ($calendarContextCode -eq 0) {
-        cmd /c "npm.cmd run generate -- --date $date 2>&1" | Out-File -FilePath $logFile -Append -Encoding utf8
-        $calendarGenerateCode = $LASTEXITCODE
-    }
-    Pop-Location
-    $hasCalendar = ($calendarContextCode -eq 0 -and $calendarGenerateCode -eq 0 -and (Test-Path $calendar))
-    if ($hasCalendar) {
-        Write-Log "Context and calendar for $date generated outside the Codex sandbox; continuing with existing-calendar checks."
-    } else {
-        Write-Log "Calendar pre-generation for $date failed (generate-context=$calendarContextCode, generate=$calendarGenerateCode, calendar=$hasCalendar); falling back to Codex generation."
-        Show-Toast "目標日 ($date) 的日曆預先生成失敗,將改用 Codex 備援生成,請看 log。"
-    }
-}
 $imagesReady = $false
-$rebuildFailed = $false
 if ($hasCalendar) {
     Push-Location $root
     $tsx = Join-Path $root "node_modules\.bin\tsx.cmd"
@@ -140,74 +89,16 @@ if ($hasCalendar) {
     }
     if ($shouldRebuild) {
         Write-Log "Calendar tamper detected for $date; rebuilding from plan before the images-ready exit."
+        Show-Toast ("目標日 ($date) 的行事曆被外部寫手竄改,已從 plan 強制重建。證據: output\operations\calendar-tamper-$date.json")
         Push-Location $root
         cmd /c "npm.cmd run generate -- --date $date --force 2>&1" | Out-File -FilePath $logFile -Append -Encoding utf8
-        $rebuildCode = $LASTEXITCODE
-        Pop-Location
-        if ($rebuildCode -eq 0 -and (Test-Path -LiteralPath $calendar)) {
-            # Reported only after it happened: this toast used to fire before the
-            # rebuild ran, so a failed rebuild still claimed success.
-            Write-Log "Calendar for $date rebuilt from plan."
-            Show-Toast ("目標日 ($date) 的行事曆被外部寫手竄改,已從 plan 強制重建。證據: output\operations\calendar-tamper-$date.json")
-            Push-Location $root
-            cmd /c "npm.cmd run generate-image-manifest -- --date $date 2>&1" | Out-File -FilePath $logFile -Append -Encoding utf8
-            $rebuildManifestCode = $LASTEXITCODE
-            Pop-Location
-            if ($rebuildManifestCode -ne 0) {
-                # The calendar itself is clean now. validate-publishable-images still
-                # gates the lock, and the images-only branch reruns the manifest.
-                Write-Log "generate-image-manifest after the rebuild exited $rebuildManifestCode; continuing to the image gate."
-            }
-        } else {
-            # A failed rebuild leaves the tampered (or half-rewritten) calendar in
-            # data\. Left there it would be locked here, healed TO by later
-            # day-lock --heal runs, and auto-approved and queued on Meta by
-            # schedule-ahead. Move it out so no stage treats it as the day.
-            $rebuildFailed = $true
-            $hasCalendar = $false
-            $operationsDir = Join-Path $root "output\operations"
-            New-Item -ItemType Directory -Force -Path $operationsDir | Out-Null
-            $quarantineName = "calendar-quarantine-$date-" + [DateTime]::UtcNow.ToString("yyyyMMdd'T'HHmmss'Z'") + ".json"
-            $quarantine = Join-Path $operationsDir $quarantineName
-            $moved = $false
-            if (Test-Path -LiteralPath $calendar) {
-                try {
-                    Move-Item -LiteralPath $calendar -Destination $quarantine -ErrorAction Stop
-                    $moved = $true
-                } catch {
-                    Write-Log ("Quarantine move failed: " + $_.Exception.Message)
-                }
-            }
-            $calendarGone = -not (Test-Path -LiteralPath $calendar)
-            if ($moved) {
-                $calendarState = "moved to $quarantine"
-                $toastWhere = "已移到 output\operations\${quarantineName}"
-            } elseif ($calendarGone) {
-                $calendarState = "absent"
-                $toastWhere = "行事曆檔已不在"
-            } else {
-                $calendarState = "COULD NOT BE MOVED and is still in data\content-calendar"
-                $toastWhere = "且無法移出,後續核准仍可能用到它,請立即處理"
-            }
-            Write-Log "Tamper rebuild for $date failed (generate --force exit=$rebuildCode); calendar $calendarState; day not locked and not marked ready."
-            $records = @(
-                @((Join-Path $root "data\approved-log\$date.json"), (Join-Path $root "data\scheduled-log\$date.json")) |
-                    Where-Object { Test-Path -LiteralPath $_ }
-            )
-            $toastText = "目標日 (${date}) 行事曆被竄改且從 plan 重建失敗,${toastWhere}。未鎖定、未標記完成,請看 log。"
-            if ($records.Count -gt 0) {
-                Write-Log ("Approval/schedule records already exist for ${date}: " + ($records -join ', ') + "; Meta may still hold a queued post.")
-                $toastText += " 此日已有核准或預排紀錄,請到粉專檢查已排程的貼文。"
-            }
-            Show-Toast $toastText
-        }
-    }
-    if (-not $rebuildFailed) {
-        Push-Location $root
-        cmd /c "npm.cmd run validate-publishable-images -- --date $date 2>&1" | Out-File -FilePath $logFile -Append -Encoding utf8
-        $imagesReady = ($LASTEXITCODE -eq 0)
+        cmd /c "npm.cmd run generate-image-manifest -- --date $date 2>&1" | Out-File -FilePath $logFile -Append -Encoding utf8
         Pop-Location
     }
+    Push-Location $root
+    cmd /c "npm.cmd run validate-publishable-images -- --date $date 2>&1" | Out-File -FilePath $logFile -Append -Encoding utf8
+    $imagesReady = ($LASTEXITCODE -eq 0)
+    Pop-Location
 }
 
 # Every path out of this script must end with the site publish chain: the
@@ -243,15 +134,18 @@ function Publish-Site {
     cmd /c "npm.cmd run publish-pages -- --date $date --skip-audit 2>&1" | Out-File -FilePath $logFile -Append -Encoding utf8
     $ok = ($LASTEXITCODE -eq 0)
     if ($ok) {
-        # One changed-URL IndexNow path only. indexing-push records the semantic
-        # sitemap fingerprint, so an unchanged sitemap is audited but never sent
-        # a second time. A notification is not evidence of Google indexing.
+        cmd /c "npm.cmd run submit-indexnow -- --live 2>&1" | Out-File -FilePath $logFile -Append -Encoding utf8
+        # Daily indexing push and audit: resubmits today's changed URLs plus the
+        # landing pages, then verifies each is reachable and above the thin-page
+        # floor. Thin pages are what Google reports as "crawled, currently not
+        # indexed", so they get flagged the day they appear instead of silently
+        # sitting in the sitemap. Never blocks the publish result.
         cmd /c "npm.cmd run indexing-push -- --date $date 2>&1" | Out-File -FilePath $logFile -Append -Encoding utf8
         if ($LASTEXITCODE -ne 0) {
             Write-Log "Indexing audit flagged thin or unreachable pages; see output\operations\indexing-push-$date.json"
             Show-Toast "$date 索引稽核有頁面過薄或連不到,請看 output\operations\indexing-push-$date.json"
         }
-        Write-Log "Public site pushed; changed-URL IndexNow decision and indexing audit recorded."
+        Write-Log "Public site pushed, IndexNow submitted, indexing audit run."
     } else {
         Write-Log "publish-pages failed; assets exist locally but are not online."
         Show-Toast "$date 的公開站沒推上去,發文會被公開資產檢查擋下,請看 log。"
@@ -264,25 +158,11 @@ function Invoke-DayCarouselVisualQa {
     & (Join-Path $PSScriptRoot "generate-missing-images.ps1") -Date $date -LogFile $logFile -QaOnly
 }
 
-if ($rebuildFailed) {
-    # Failed tamper rebuild: no lock, no image backfill and no Codex regeneration
-    # on that date. The calendar is already out of data\, so the site refresh
-    # (kept on every failure path for SEO freshness) cannot render it.
-    Publish-Site | Out-Null
-    exit 1
-}
-
 if ($hasCalendar -and $imagesReady) {
     Write-Log "Content calendar and images for $date are both ready; publishing the site refresh."
     Invoke-DayCarouselVisualQa
     Lock-Day
     if (Publish-Site) { exit 0 } else { exit 1 }
-}
-
-function Get-LaundryCodexModel {
-    $model = ([string]$env:LAUNDRY_CODEX_MODEL).Trim()
-    if ($model) { return $model }
-    return "gpt-5.6-luna"
 }
 
 $codex = Join-Path $env:APPDATA "npm\codex.cmd"
@@ -334,7 +214,12 @@ if ($hasCalendar) {
     # four times in five days and then looped 帆布鞋/襯衫領 reruns on 08-10.
     # The repeat/mismatch gates still verify afterwards; this just makes the
     # first attempt the right one.
-    $plannedObject = Get-PlannedObject -Root $root -Date $date
+    $plannedObject = ""
+    try {
+        $planRaw = [IO.File]::ReadAllText((Join-Path $root "data\slot1-plan.json"), [Text.UTF8Encoding]::new($false))
+        $plan = ConvertFrom-Json $planRaw
+        $plannedObject = $plan.$date
+    } catch {}
     $planLine = ""
     if ($plannedObject) {
             $hookLine = ""
@@ -364,11 +249,7 @@ Push-Location $root
 # depends on two dedicated local accounts whose stored credentials this
 # machine's DPAPI can no longer decrypt. "unelevated" uses the current
 # login's own restricted token instead, sidestepping that credential store.
-# The prompt goes in on stdin ('-'), not argv. codex.cmd is a batch shim, and
-# PS 5.1 hands a multi-line, quote-bearing argument to cmd.exe unescaped, which
-# can drop the plan line and the no-approve/no-publish guardrail. Piped text is
-# encoded with $OutputEncoding (UTF-8, set at the top of this file).
-$output = $prompt | & $codex exec -m (Get-LaundryCodexModel) -C $root -s workspace-write -c 'windows.sandbox="unelevated"' '-' 2>&1
+$output = & $codex exec -C $root -s workspace-write -c 'windows.sandbox="unelevated"' $prompt 2>&1
 $exitCode = $LASTEXITCODE
 Pop-Location
 $output | Out-File -FilePath $logFile -Append -Encoding utf8
@@ -409,6 +290,3 @@ if ((Test-Path $calendar) -and $imagesReadyNow) {
 }
 
 if (Publish-Site) { exit 0 } else { exit 1 }
-} finally {
-    Exit-PipelineMutex -Mutex $pipelineMutex
-}

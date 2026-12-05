@@ -20,9 +20,9 @@ import os
 import re
 import subprocess
 import sys
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, timedelta
 
-if sys.stdout is not None: sys.stdout.reconfigure(encoding="utf-8")
+sys.stdout.reconfigure(encoding="utf-8")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(ROOT)
 
@@ -65,249 +65,24 @@ def run(argv, timeout=120):
         return ""
 
 
-# --- nightly-check helpers ---
-# Imported by test/nightlyChecks.test.ts via the markers. Keep these pure:
-# they are how we prove a quiet night stays quiet, and a broken night lights.
-URL_RE = re.compile(r"https?://\S+", re.I)
-PRICE_RE = re.compile(r"\$[0-9]+|[0-9]+元|參考價|[0-9]+起")
-PICKUP_RE = re.compile(r"收送|到府|外送")
-CONTACT_RE = re.compile(r"LINE|line|0968")
-QUESTION_RE = re.compile(r"[?？]")
-PRIMARY_SLOTS = {1, 2}
-CONVERSION_FIELDS = ("收送句", "價格線索", "提問", "聯絡方式")
+# Pure helpers live in nightly_checks_helpers.py so tests import them directly.
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from nightly_checks_helpers import (  # noqa: E402
+    conversion_generator_findings,
+    opt_log_severity,
+    ready_chain_breaks,
+    today_image_fix,
+    today_image_path,
+)
 
-
-def strip_caption_urls(text):
-    return URL_RE.sub("", text or "")
-
-
-def caption_has(name, text):
-    raw = text or ""
-    if name == "提問":
-        return bool(QUESTION_RE.search(strip_caption_urls(raw)))
-    if name == "價格線索":
-        return bool(PRICE_RE.search(raw))
-    if name == "收送句":
-        return bool(PICKUP_RE.search(raw))
-    if name == "聯絡方式":
-        return bool(CONTACT_RE.search(raw))
-    return False
-
-
-def primary_captions(cal):
-    if not cal:
-        return []
-    out = []
-    for slot in cal.get("slots") or []:
-        if slot.get("slot") in PRIMARY_SLOTS:
-            out.append(slot.get("instagram_caption") or "")
-    return out
-
-
-def generator_lacks(name, *cals):
-    """True only when every primary caption on every given day lacks `name`.
-
-    One healthy day (or a missing calendar) is not a generator defect.
-    Two consecutive generated days all missing the same field is.
-    """
-    days = [primary_captions(cal) for cal in cals]
-    if len(days) < 2 or any(len(caps) == 0 for caps in days):
-        return False
-    return all(not caption_has(name, cap) for caps in days for cap in caps)
-
-
-def conversion_generator_findings(yesterday_cal, today_cal, yesterday, today):
-    rows = []
-    labels = {
-        "收送句": "產生器沒寫收送",
-        "價格線索": "產生器沒寫價格線索",
-        "提問": "產生器沒寫提問",
-        "聯絡方式": "產生器沒寫聯絡方式",
-    }
-    for name in CONVERSION_FIELDS:
-        if generator_lacks(name, yesterday_cal, today_cal):
-            rows.append({
-                "severity": "MED",
-                "area": "轉單要素",
-                "what": labels[name],
-                "evidence": (
-                    f"data/content-calendar/{yesterday}.json 與 {today}.json "
-                    f"的 slot 1/2 連續兩天缺 {name}"
-                ),
-                "fix": "修 src/contentPlan.ts 文案模板;06:30 generate 會覆寫明天草稿,不要手補明天曆",
-            })
-    return rows
-
-
-def ready_chain_breaks(line):
-    """Parse Generate-task probe `state|wake|next`. One list, one finding."""
-    line = (line or "").strip()
-    if not line:
-        return ["排程探測空"]
-    state, wake, nxt = (line.split("|") + ["", "", ""])[:3]
-    broken = []
-    if state == "MISSING":
-        broken.append("排程不在")
-    if state != "MISSING" and not nxt.strip():
-        broken.append("觸發器沒有下次")
-    if state != "MISSING" and wake.strip().lower() not in ("true", "$true"):
-        broken.append("叫不醒")
-    return broken
-
-
-def today_image_path(day, slot_n):
-    return f"docs/assets/{day}/slot-{int(slot_n):02d}.png"
-
-
-def today_image_fix(day):
-    return (
-        f"先 invalidate 失效舊圖,再 npm run generate-image-manifest -- --date {day} "
-        f"重生 manifest,再跑 scripts/generate-missing-images.ps1 -Date {day} 補產,產完親眼看圖"
-    )
-
-
-def opt_log_severity(has_log, has_success_post, has_git):
-    if has_log:
-        return None
-    if not has_success_post and not has_git:
-        return "HIGH"
-    return "MED"
-
-
-def has_live_posts(posted):
-    """True only for a real aired row. dry_run / failed / non-dicts do not count.
-
-    Check 10 exists because 8/12-13 shipped nothing (ERROR-BOOK F19). A dry-run
-    success looks like a post in the log and must not silence that alarm.
-    """
-    if posted is None:
-        entries = []
-    elif isinstance(posted, list):
-        entries = posted
-    else:
-        entries = [posted]
-    return any(
-        isinstance(entry, dict)
-        and entry.get("status") in ("success", "posted")
-        and not entry.get("dry_run")
-        for entry in entries
-    )
-
-
-def unposted_day_what(has_live, paused, hour):
-    """HIGH copy only after 21:00 when nothing aired and nobody paused.
-
-    The audit is scheduled for 23:10, after every publish window has closed.
-    Run by hand at 02:00 it would flag a day that has simply not happened yet
-    -- and a check that cries wolf when you run it manually is a check you
-    learn to scroll past (ERROR-BOOK B9). A pause file is an intentional
-    brake, not a silent outage (check 10's whole point is telling those apart).
-    """
-    if has_live or paused or int(hour) < 21:
-        return None
-    return "今天一則都沒發出去"
-
-
-def wake_to_run_breaks(text):
-    """Parse check-10 WakeToRun probe lines `TaskName|True`.
-
-    Empty output is itself a finding: B8 -- a probe that returns nothing is
-    not health, and this is the last check that still runs after a crash.
-    Returns {"empty": bool, "false_tasks": [task names with WakeToRun false]}.
-    """
-    lines = [ln.strip() for ln in (text or "").splitlines() if "|" in ln]
-    if not lines:
-        return {"empty": True, "false_tasks": []}
-    false_tasks = []
-    for line in lines:
-        name, wake = line.split("|", 1)
-        if wake.strip().lower() not in ("true", "$true"):
-            false_tasks.append(name.strip())
-    return {"empty": False, "false_tasks": false_tasks}
-
-
-def taipei_today(now_utc=None):
-    """Calendar day in Taipei (UTC+8, no DST).
-
-    F16 / ga4-collect: UTC `date.today()` is the wrong day between Taipei
-    00:00 and 08:00. Nightly runs at 23:10 so a Taipei-zoned default is the
-    same as a Taipei machine's local today, and stays right if the process
-    timezone is UTC.
-    """
-    now = now_utc if now_utc is not None else datetime.now(timezone.utc)
-    if now.tzinfo is None:
-        now = now.replace(tzinfo=timezone.utc)
-    return now.astimezone(timezone(timedelta(hours=8))).date()
-
-
-def parse_audit_date(argv, today=None):
-    """Audit day: `--date YYYY-MM-DD`, else Taipei today.
-
-    HANDOFF-2026-09-04: the 9/3 nightly report could not be rebuilt because
-    this script had no date argument. Backfill is why the flag exists;
-    check 10 still has to treat a past date as a closed publish day.
-    """
-    if today is None:
-        today = taipei_today()
-    args = [str(item) for item in (argv or [])]
-    found = None
-    i = 0
-    while i < len(args):
-        item = args[i]
-        if item == "--date":
-            if i + 1 >= len(args) or str(args[i + 1]).startswith("-"):
-                raise ValueError("nightly_optimize --date needs YYYY-MM-DD")
-            found = args[i + 1]
-            break
-        if item.startswith("--date="):
-            found = item.split("=", 1)[1]
-            break
-        i += 1
-    if found is None:
-        return today
-    found = found.strip()
-    if not found:
-        raise ValueError("nightly_optimize --date needs YYYY-MM-DD")
-    try:
-        return date.fromisoformat(found)
-    except ValueError:
-        raise ValueError(
-            "nightly_optimize --date must be YYYY-MM-DD, got %r" % (found,)
-        )
-
-
-def audit_clock_hour(audit_day, now_day, now_hour):
-    """Hour fed to unposted_day_what for this audit day.
-
-    A past `--date` (the 9/3 backfill) must still see a closed window, or
-    check 10 stays quiet until 21:00 on the operator's clock. A future
-    `--date` stays quiet (B9: do not cry wolf). Today uses the wall hour.
-    """
-    if audit_day < now_day:
-        return 23
-    if audit_day > now_day:
-        return 0
-    return int(now_hour)
-
-
-# --- end helpers ---
-
-# Main-workflow dependency: keep the standalone/pythonw-safe helper head importable.
-from slot_retirements import active_calendar, retired_slots
-
-_now = datetime.now(timezone.utc).astimezone(timezone(timedelta(hours=8)))
-try:
-    TODAY = parse_audit_date(sys.argv[1:], today=_now.date())
-except ValueError as exc:
-    sys.stderr.write("%s\n" % exc)
-    sys.exit(2)
+TODAY = date.today()
 TOMORROW = TODAY + timedelta(days=1)
 ds = TODAY.isoformat()
 ts = TOMORROW.isoformat()
 
 
 # --- 1. Tomorrow has to be ready tonight, not at 06:30 -----------------------
-cal = active_calendar(load(f"data/content-calendar/{ts}.json"), ROOT, ts)
+cal = load(f"data/content-calendar/{ts}.json")
 # MERGE 1a/1b/1c: one 明日就緒鏈. Tomorrow's calendar is often still missing
 # at 23:10; that is normal. What protects the morning is that Generate is
 # registered, has a next run, and can wake the machine.
@@ -326,7 +101,7 @@ if chain_breaks:
 # REWRITE 1d: at 23:10 today's images must already exist (06:30 has run).
 # Tomorrow's PNGs are not supposed to exist yet (ERROR-BOOK A7/B9).
 # Fix keeps the W-A7B invalidate chain; only the date is today, not tomorrow.
-today_cal = active_calendar(load(f"data/content-calendar/{ds}.json"), ROOT, ds)
+today_cal = load(f"data/content-calendar/{ds}.json")
 if today_cal:
     for s in today_cal.get("slots", []):
         n = s.get("slot")
@@ -354,8 +129,6 @@ for path, label, need in (
     ("data/slot1-plan.json", "每日主題表", 14),
     ("data/ab-test-plan.json", "影片排程表", 14),
 ):
-    if path == "data/slot1-plan.json" and 1 in retired_slots(ROOT, ds):
-        continue
     data = load(path)
     if not data:
         add("HIGH", "計畫殘量", f"{label} 讀不到", path, "檢查檔案是否損毀")
@@ -370,17 +143,22 @@ for path, label, need in (
             f"續寫到至少 {(TODAY + timedelta(days=need)).isoformat()};排到期末生產線會安靜空轉(ERROR-BOOK F3)")
 
 
-# --- 3. (retired 2026-10-01) the "every day needs a shoe topic" coverage check ----
-# The owner dropped that rule on 2026-10-01 ("那時候主打鞋子,現在不用了"). The check read the old
-# data/slot1-plan.json table and reported HIGH every night. `plan` is still needed by check 4.
+# --- 3. The shop's main line must actually appear ----------------------------
 plan = load("data/slot1-plan.json", {})
+window = [(TODAY + timedelta(days=i)).isoformat() for i in range(1, 8)]
+shoe = re.compile(r"鞋|靴|勃肯|拖鞋")
+hit = [d for d in window if d in plan and shoe.search(plan[d])]
+if len(hit) < 4:
+    add("HIGH", "主力覆蓋", f"未來 7 天只有 {len(hit)} 天有鞋主題",
+        f"命中 {hit}",
+        "老闆明講小月鞋量掉、要每天有鞋。改 data/slot1-plan.json 補足")
 
 
 # --- 4. Repetition is invisible until the audience feels it ------------------
 recent = {}
 for i in range(-7, 8):
     d = (TODAY + timedelta(days=i)).isoformat()
-    if d in plan and 1 not in retired_slots(ROOT, d):
+    if d in plan:
         recent.setdefault(plan[d], []).append(d)
 for topic, days in recent.items():
     if len(days) > 1:
@@ -394,8 +172,8 @@ for topic, days in recent.items():
 # template. Question marks are tested after stripping URLs; price no longer
 # treats a bare 起 (關不起來) as a price cue.
 yesterday = (TODAY - timedelta(days=1)).isoformat()
-yday_cal = active_calendar(load(f"data/content-calendar/{yesterday}.json"), ROOT, yesterday)
-copy_today = today_cal if today_cal is not None else active_calendar(load(f"data/content-calendar/{ds}.json"), ROOT, ds)
+yday_cal = load(f"data/content-calendar/{yesterday}.json")
+copy_today = today_cal if today_cal is not None else load(f"data/content-calendar/{ds}.json")
 for row in conversion_generator_findings(yday_cal, copy_today, yesterday, ds):
     add(row["severity"], row["area"], row["what"], row["evidence"], row["fix"])
 
@@ -459,7 +237,7 @@ idx = load(f"output/operations/indexing-push-{ds}.json")
 if idx is None:
     add("MED", "索引", "今天沒有索引推送記錄",
         f"output/operations/indexing-push-{ds}.json 缺檔",
-        "確認今日是否有實質 sitemap 變更；只有變更 URL 才應由 indexing-push 通知 IndexNow")
+        "確認 06:30 Daily-Generate 有跑到 submit-indexnow")
 else:
     # IndexNow 協定裡 202 = 已受理(key 驗證中),與 200 同為成功;
     # 2026-08-17 網域剛切換當晚,把正常的 202 誤標成 HIGH。
@@ -533,10 +311,14 @@ if pause is not None:
     )
 
 posted = load(f"data/posted-log/{ds}.json", [])
+posted = posted if isinstance(posted, list) else [posted]
+live = {(e.get("slot"), e.get("platform")) for e in posted
+        if e.get("status") in ("success", "posted") and not e.get("dry_run")}
 # Scheduled for 23:10, after every publish window has closed. Run by hand at
 # 02:00 it would flag a day that has simply not happened yet -- and a check that
 # cries wolf when you run it manually is a check you learn to scroll past.
-if unposted_day_what(has_live_posts(posted), pause is not None, audit_clock_hour(TODAY, _now.date(), _now.hour)):
+too_early_to_judge = datetime.now().hour < 21
+if not live and pause is None and not too_early_to_judge:
     add("HIGH", "今日發布", "今天一則都沒發出去",
         f"data/posted-log/{ds}.json 沒有任何 success/posted",
         "查排程 LastTaskResult;3221225786=行程被殺(多半是睡眠或關機)。"
@@ -546,16 +328,19 @@ wake_probe = run(["powershell", "-NoProfile", "-Command",
                   "Get-ScheduledTask | Where-Object {$_.TaskName -in "
                   "'Laundry-Daily-Generate','Laundry-Daily-Approve','Laundry-CatchUp-Publish'} | "
                   "ForEach-Object { '{0}|{1}' -f $_.TaskName, $_.Settings.WakeToRun }"])
-wake_breaks = wake_to_run_breaks(wake_probe)
-if wake_breaks["empty"]:
+seen_wake = 0
+for line in wake_probe.strip().splitlines():
+    if "|" in line:
+        seen_wake += 1
+        name, wake = line.split("|", 1)
+        if wake.strip().lower() not in ("true", "$true"):
+            add("HIGH", "排程", f"{name.strip()} 的 WakeToRun 是 False",
+                "機器睡著時排程不會叫醒它,整天會靜默不發",
+                "Set-ScheduledTask 把 WakeToRun 設為 True")
+if seen_wake == 0:
     add("HIGH", "排程", "查不到三個關鍵排程的 WakeToRun 設定",
         "PowerShell 探測沒有回傳任何一行",
         "這是防止整天靜默的最後一道檢查,查不到就等於沒檢查 —— 人工確認一次")
-else:
-    for name in wake_breaks["false_tasks"]:
-        add("HIGH", "排程", f"{name} 的 WakeToRun 是 False",
-            "機器睡著時排程不會叫醒它,整天會靜默不發",
-            "Set-ScheduledTask 把 WakeToRun 設為 True")
 
 
 # --- Report ------------------------------------------------------------------
@@ -574,7 +359,7 @@ with open(f"output/nightly-optimize/{ds}.json", "w", encoding="utf-8") as fh:
 
 lines = [f"# 每晚自檢 {ds}", "", f"發現 {len(findings)} 項(HIGH {report['high']})", ""]
 if not findings:
-    lines.append("七項檢查全過。明日備妥、計畫殘量、重複、轉單要素、自我迭代、排程、索引。")
+    lines.append("八項檢查全過。明日備妥、計畫殘量、主力覆蓋、重複、轉單要素、自我迭代、排程、索引。")
 for f in findings:
     lines += [
         f"## [{f['severity']}] {f['area']}:{f['what']}",

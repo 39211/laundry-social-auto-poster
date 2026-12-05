@@ -74,9 +74,7 @@ def metrics_for(d):
     line_clicks = None
     if report:
         slots = report.get("slots") if "slots" in report else None
-        if report.get("expected_slots") == []:
-            published_ok = not report.get("missing_posts")
-        elif slots is None or slots == {} or slots == []:
+        if slots is None or slots == {} or slots == []:
             published_ok = None
         else:
             flags = [v for slot in slots.values() for v in slot.values()]
@@ -165,61 +163,6 @@ def atomic_write(path, text):
         raise
 
 
-def facebook_alert_lines(target):
-    folder = os.path.join(ROOT, "output", "alerts")
-    if not os.path.isdir(folder):
-        return []
-    result = []
-    for name in sorted(os.listdir(folder)):
-        if not name.startswith("fb-lost-" + target + "-slot") or not name.endswith(".json"):
-            continue
-        alert = read_json(os.path.join(folder, name))
-        if not isinstance(alert, dict) or alert.get("alert") != "FB_LOST" or alert.get("date") != target:
-            result.append("- FB 排程警報檔無法確認，需人工核對。")
-            continue
-        receipt = read_json(os.path.join(folder, "notifications", name))
-        if isinstance(receipt, dict) and receipt.get("status") == "resolved":
-            result.append(f"- FB {target} 第 {alert.get('slot', '?')} 槽已核對確認，舊警報保留備查。")
-            continue
-        sent = isinstance(receipt, dict) and receipt.get("status") == "delivered"
-        result.append(f"- FB {target} 第 {alert.get('slot', '?')} 槽待人工核對；店員通知{'已送出' if sent else '尚未確認'}；未自動補發。")
-    return result
-
-
-LINE_USAGE_TITLE = "LINE 晚上自動處理率"
-SCRIPT_REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-
-
-def load_line_usage():
-    """line-bot/line_usage.py (stdlib only), loaded by path; None when unavailable."""
-    try:
-        import importlib.util
-        path = os.path.join(SCRIPT_REPO, "line-bot", "line_usage.py")
-        spec = importlib.util.spec_from_file_location("daily_line_usage", path)
-        module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
-        return module
-    except Exception:
-        return None
-
-
-def line_usage_lines(target):
-    """Target day and the 7 days ending on it; missing data is never 0%."""
-    lines = ["### " + LINE_USAGE_TITLE]
-    module = load_line_usage()
-    if module is None:
-        return lines + ["- 未知(line_usage 模組無法載入,不補 0)"]
-    try:
-        end = datetime.strptime(target, "%Y-%m-%d").date()
-        week = [end - timedelta(days=i) for i in range(6, -1, -1)]
-        folder = os.path.join(ROOT, "data", "line-usage")
-        lines.append(f"- {target}:{module.describe(module.summarize(folder, [end]))}")
-        lines.append(f"- 近 7 天({week[0]}～{target}):{module.describe(module.summarize(folder, week))}")
-    except Exception:
-        lines.append("- 未知(讀取失敗,不補 0)")
-    return lines
-
-
 def main():
     # The scheduler console decodes cp950; arrows and check marks kill print.
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -245,11 +188,6 @@ def main():
         downs += v == "↓"
         lines.append(f"| {label} | {fmt(yesterday.get(key))} | {fmt(today.get(key))} | {v} |")
     lines.append(f"| 發布完整(全槽) | {fmt(yesterday.get('published_all_slots'))} | {fmt(today.get('published_all_slots'))} | {'✓' if today.get('published_all_slots') else '✗' if today.get('published_all_slots') is not None else 'null'} |")
-    lines.append("")
-    lines.extend(facebook_alert_lines(target))
-    if lines[-1]:
-        lines.append("")
-    lines.extend(line_usage_lines(target))
     lines.append("")
     lines.append(f"**結論:{ups} 項進步、{downs} 項退步**"
                  f"(null 表示未量測,不算 0、不算退步;generated {datetime.now().isoformat(timespec='seconds')})")

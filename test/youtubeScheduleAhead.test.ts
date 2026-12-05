@@ -193,8 +193,7 @@ describe("scheduleYouTubeShort", () => {
       slot: 1,
       root,
       now: NOW_D3,
-      fetchImpl: fakeFetch(calls),
-      live: true
+      fetchImpl: fakeFetch(calls)
     });
     expect(result.status).toBe("scheduled");
     expect(result.scheduled_publish_at).toBe("2026-08-29T04:15:00Z");
@@ -233,8 +232,7 @@ describe("scheduleYouTubeShort", () => {
       date: DATE,
       slot: 1,
       root,
-      fetchImpl: fakeFetch(calls),
-      live: true
+      fetchImpl: fakeFetch(calls)
     });
     expect("skipped" in result).toBe(false);
     const metadata = metadataFromUpload(calls);
@@ -268,8 +266,7 @@ describe("scheduleYouTubeShort", () => {
       slot: 1,
       root,
       now: NOW_D3,
-      fetchImpl: fakeFetch(calls),
-      live: true
+      fetchImpl: fakeFetch(calls)
     });
     expect(result).toEqual({ status: "skipped", reason: "already uploaded or scheduled" });
     expect(httpCount(calls)).toBe(0);
@@ -287,8 +284,7 @@ describe("scheduleYouTubeShort", () => {
       slot: 1,
       root,
       now: NOW_D3,
-      fetchImpl: fakeFetch(calls),
-      live: true
+      fetchImpl: fakeFetch(calls)
     });
     expect(result.status).toBe("skipped");
     expect(result.reason).toMatch(/video review/i);
@@ -310,8 +306,7 @@ describe("scheduleYouTubeShort", () => {
       slot: 1,
       root,
       now: NOW_D3,
-      fetchImpl: fakeFetch(morningCalls),
-      live: true
+      fetchImpl: fakeFetch(morningCalls)
     });
     expect(morning.status).toBe("scheduled");
     expect(morning.scheduled_publish_at).toBe("2026-08-29T04:15:00Z");
@@ -323,8 +318,7 @@ describe("scheduleYouTubeShort", () => {
       slot: 2,
       root,
       now: NOW_D3,
-      fetchImpl: fakeFetch(eveningCalls),
-      live: true
+      fetchImpl: fakeFetch(eveningCalls)
     });
     expect(evening.status).toBe("scheduled");
     expect(evening.scheduled_publish_at).toBe("2026-08-29T13:15:00Z");

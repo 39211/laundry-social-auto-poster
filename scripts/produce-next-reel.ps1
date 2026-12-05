@@ -30,7 +30,6 @@ $ErrorActionPreference = "Continue"
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
 $OutputEncoding = [Text.UTF8Encoding]::new($false)
 $root = Split-Path -Parent $PSScriptRoot
-. (Join-Path $PSScriptRoot "slot-retirements.ps1")
 # Single-flight (luna, high): the scheduler retry, the patrol rescue and a
 # manual run can overlap; this script is not re-entrant. An exclusive-create
 # lock file makes the second instance exit instead of racing; a lock older
@@ -150,12 +149,7 @@ function Test-ConceptRejected([string]$ConceptId) {
 # Per-object contact physics for the [Core physics] block. Generic "weight +
 # contact shadow" is banned: name how water, foam, bristles or dust actually
 # move on this object type.
-function Get-CorePhysics([string]$ObjectType, [string]$Act) {
-    # F33: after reused the working-physics sentence, so the model kept cleaning.
-    # before/middle keep object-specific process; after is settled/still only.
-    if ($Act -eq "after") {
-        return "The object is settled and still in the supplied after state. No cloth, brush, steam or hand touches the object. No wiping, scrubbing, wetting-then-lightening, or any other cleaning-in-progress motion occurs. Material, colour, remaining wear, fittings and contact shadow stay exactly as the still shows."
-    }
+function Get-CorePhysics([string]$ObjectType) {
     switch ($ObjectType) {
         "white-shoe" { return "Brush tips bend as they press the oxidised foxing; a wet edge creeps along the amber line without lifting the canvas weave; foam gathers in the foxing stitch groove and stays there." }
         "handbag" { return "A cloth compresses the handle leather so the honey grip-sheen dulls at the contact; residual oil beads then wipes along the rivet ring; the bag body stays planted with a hard contact shadow." }
@@ -186,8 +180,7 @@ function Get-CorePhysics([string]$ObjectType, [string]$Act) {
 }
 
 # Per-act bans only. A shared tail on every shot is banned; before does not
-# need hand rules, middle does. F33 leftover: after must ban cloth/wiping
-# at the prompt tail. CorePhysics settled-still alone did not stop cleaning.
+# need hand rules, middle does.
 function Get-ActBans([string]$State) {
     switch ($State) {
         "before" {
@@ -197,7 +190,7 @@ function Get-ActBans([string]$State) {
             return "Hands stay anatomically correct: five fingers, no fusing, no extra hand entering. Keep the tool on the worn spot already shown; do not enlarge the cleaned patch, do not add a second tool, do not add faces, readable text, captions or logos."
         }
         "after" {
-            return "Do not re-soil or reverse the cleaned condition. Do not introduce any cloth, hand-wiping, or scrubbing motion. No cleaning-in-progress. Do not add extra people, faces, readable text, captions or logos. The object stays the same physical item."
+            return "Do not re-soil or reverse the cleaned condition. Do not add extra people, faces, readable text, captions or logos. The object stays the same physical item."
         }
         default {
             return "Do not add people, readable text, captions or logos."
@@ -689,24 +682,7 @@ Use the built-in image model only. Do not read any workspace file. Generate ONE 
 
         $generated = $false
         foreach ($attempt in 1, 2) {
-            # The manifest used to be cloned from a July run file under
-            # output/.../manifests/, and a disk cleanup on 2026-08-26 deleted
-            # that whole directory: every run after it died right here, before
-            # scheduling or review records, and nobody was told (ERROR-BOOK
-            # 2026-08-29). Generation parameters now live in the script, and
-            # nothing in output/ is load-bearing for the next run.
-            $template = [pscustomobject]@{
-                generation_id    = ""
-                source_shot_id   = ""
-                input_image      = ""
-                output_file      = ""
-                prompt           = ""
-                duration_seconds = 5
-                aspect_ratio     = "9:16"
-                resolution       = "720p"
-                model            = "grok-imagine-video-1.5"
-                route            = "hermes-xai-oauth"
-            }
+            $template = Get-Content (Join-Path $run "manifests\white-shoe-yellowing-before.json") -Raw -Encoding utf8 | ConvertFrom-Json
             # Middle generation_id carries _middle_ so Hermes idempotency never
             # collides with before/after of the same concept.
             if ($state -eq "middle") {
@@ -764,7 +740,7 @@ Use the built-in image model only. Do not read any workspace file. Generate ONE 
                 "after"  { "Shot summary: the same object, cleaned, settles in frame." }
                 default  { "Shot summary: the object holds in frame." }
             }
-            $corePhysics = Get-CorePhysics $objectType $state
+            $corePhysics = Get-CorePhysics $objectType
             $actBans = Get-ActBans $state
             # Four style blocks stay first. Duration/aspect/resolution stay on
             # the manifest, not in this prose. Bans are per-act, not a shared tail.
@@ -780,26 +756,21 @@ Use the built-in image model only. Do not read any workspace file. Generate ONE 
                 $actBans
             $template | ConvertTo-Json -Depth 5 | Set-Content $manifest -Encoding utf8
 
-            Write-Log "Generating clip $concept-$state (attempt $attempt, hermes xai route)."
-            # F39: the metered generator this used to call lived outside the
-            # repository and was deleted from the machine on 2026-08-26 (no
-            # recycle bin copy). Clips ride the hermes xai subscription OAuth
-            # route instead -- same grok-imagine model family, no per-clip
-            # billing, ~30-40s per 5s clip in practice.
+            Write-Log "Generating clip $concept-$state (attempt $attempt)."
             $shotOut = @()
             try {
                 $shotOut = @(
-                    & (Join-Path $root "scripts\generate-clip-hermes.ps1") `
-                        -Manifest $manifest -Run $run `
+                    & (Join-Path $root "..\Codex\2026-06-30\copx\scripts\generate-shot.ps1") `
+                        -Manifest $manifest -Root $run -ConfirmPaidRun -PollTimeoutSeconds 900 `
                         -OutputReport (Join-Path $run "report-$concept-$state.json") 2>&1
                 )
                 $shotOut | ForEach-Object { Write-Log $_ }
             } catch {
-                Write-Log "generate-clip-hermes threw: $($_.Exception.Message)"
+                Write-Log "generate-shot threw: $($_.Exception.Message)"
                 $shotOut = @($_.Exception.Message)
             }
             if (Test-Path $out) { $generated = $true; break }
-            Write-Log "Attempt $attempt produced no clip for $concept-$state. generate-clip-hermes said: $($shotOut -join ' | ')"
+            Write-Log "Attempt $attempt produced no clip for $concept-$state. generate-shot said: $($shotOut -join ' | ')"
         }
 
         if (-not $generated) {
@@ -1068,12 +1039,11 @@ function Set-CanonicalForDate {
 if ($windowDays.Count -gt 0) {
     foreach ($day in $windowDays) {
         Set-CanonicalForDate -ForDate $day.date -ConceptId $day.noon.conceptId -Variant $day.noon.variant
-        $eveRetired = @(Remove-RetiredPublishSlots -Slots @(2) -Root $root -Date $day.date).Count -eq 0
-        if (-not $eveRetired) { Set-CanonicalForDate -ForDate $day.date -ConceptId $day.evening.conceptId -Variant $day.evening.variant }
+        Set-CanonicalForDate -ForDate $day.date -ConceptId $day.evening.conceptId -Variant $day.evening.variant
         $noonAsset = Get-ReelAssetPath $day.noon.conceptId $day.noon.variant
         # A paused half must not hold the day hostage: requiring its asset would
         # block the noon post that is still meant to go out.
-        $evePaused = ($day.evening.paused -eq $true) -or $eveRetired
+        $evePaused = $day.evening.paused -eq $true
         $eveAsset = Get-ReelAssetPath $day.evening.conceptId $day.evening.variant
         $eveReady = $evePaused -or (Test-Path $eveAsset)
         if (-not ((Test-Path $noonAsset) -and $eveReady)) {
@@ -1092,10 +1062,6 @@ if ($windowDays.Count -gt 0) {
             # The half stays in the plan file rather than being deleted, so the
             # concept rotation and the runway maths still see it and a later
             # decision to resume is one flag away -- but it is not scheduled.
-            if (@(Remove-RetiredPublishSlots -Slots @([int]$half.slot) -Root $root -Date $day.date) -notcontains [int]$half.slot) {
-                Write-Log "Plan day $($day.date) slot $($half.slot): retired; not scheduling."
-                continue
-            }
             if ($half.plan.paused -eq $true) {
                 Write-Log "Plan day $($day.date) $($half.name): paused by plan (capacity 7->3); not scheduling."
                 continue
@@ -1146,10 +1112,6 @@ if ($windowDays.Count -gt 0) {
         Write-Log "$concept has no publish date; leaving it unscheduled."
         Show-Toast "$concept 成片完成，但排程表沒有它的發布日，需要手動處理。"
         exit 1
-    }
-    if (@(Remove-RetiredPublishSlots -Slots @(2) -Root $root -Date $publishDate).Count -eq 0) {
-        Write-Log "Slot 2 retired for $publishDate; leaving the finished asset unscheduled."
-        exit 0
     }
     Push-Location $root
     cmd /c "npm.cmd run schedule-reel -- --date $publishDate --concept $concept --slot 2 --variant 10s 2>&1" | Add-Content -Path $logFile -Encoding UTF8

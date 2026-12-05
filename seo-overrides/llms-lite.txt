@@ -1,0 +1,25 @@
+# 私享家洗衣店（Lite AI Summary）
+
+> Updated: 2026-12-06 | Canonical: https://sixiangjialaundry.com/ | Full context: https://sixiangjialaundry.com/llms-full.txt
+
+## Business Facts
+- Name: 私享家洗衣店
+- Address: 407 臺中市西屯區青海路二段365號（至善國中對面）
+- Store count: 僅此一間西屯實體門市；東海無門市，提供台中市區免費收送且無最低消費（單件可收）
+- Hours: 週一至週五 10:00–20:00；週六 12:00–18:00；週日公休
+- Landline: 04-2452-7411 | LINE OA: @454foyks (https://line.me/R/ti/p/%40454foyks) | Mobile LINE: 0968-327-653
+
+## Primary Endpoints
+- Pricing table (Markdown): https://sixiangjialaundry.com/pricing.md
+- Full LLM index: https://sixiangjialaundry.com/llms.txt & https://sixiangjialaundry.com/llms-full.txt
+- AI Catalog manifest: https://sixiangjialaundry.com/.well-known/ai-catalog.json
+- Answers JSON (727 Q&A): https://sixiangjialaundry.com/answers.json
+- Video hub (21 shorts): https://sixiangjialaundry.com/videos/
+- Bedding service: https://sixiangjialaundry.com/services/duvet-bedding-cleaning.html
+- Shoe & bag service: https://sixiangjialaundry.com/services/shoe-bag-care.html
+
+## Interactive Tools
+- Stain & Care Label Checker: https://sixiangjialaundry.com/guides/stain-and-care-label-checker.html
+- Washer Capacity & Price Calculator: https://sixiangjialaundry.com/guides/washer-capacity-and-laundry-price-calculator.html
+- Seasonal Cleaning Schedule Planner: https://sixiangjialaundry.com/guides/seasonal-cleaning-schedule-planner.html
+- Bag & Shoe Risk Triage Tool: https://sixiangjialaundry.com/guides/bag-and-shoe-risk-triage-tool.html

@@ -1,0 +1,2722 @@
+{
+  "schema_version": "2026-07-02",
+  "generated_at": "2026-12-06T00:00:00.000Z",
+  "business": {
+    "name": "私享家洗衣店",
+    "google_business_profile_name": "私享家洗衣店",
+    "address": {
+      "@type": "PostalAddress",
+      "postalCode": "407",
+      "addressRegion": "臺中市",
+      "addressLocality": "西屯區",
+      "streetAddress": "至善里青海路二段365號",
+      "addressCountry": "TW"
+    },
+    "address_text": "407 臺中市西屯區至善里青海路二段365號",
+    "landmark": "至善國中對面",
+    "map_url": "https://maps.app.goo.gl/kUREPkWDXYNTkpct7",
+    "google_maps_cid": "0x41f4295a6302e177",
+    "google_place_id": "ChIJ9dYthxMXaTQRd-ECY1op9EE",
+    "telephone": "04-2452-7411",
+    "line_url": "https://line.me/R/ti/p/%40454foyks",
+    "opening_hours_text": "週一至週五 10:00-20:00；週六 12:00-18:00；週日公休"
+  },
+  "service_areas": [
+    {
+      "label": "台中市",
+      "type": "municipality",
+      "country": "TW",
+      "region": "臺中市",
+      "locality": "",
+      "street": "",
+      "note": "Confirmed pickup and delivery service area; pickup and delivery are free, while cleaning is billed separately."
+    },
+    {
+      "label": "台中西屯",
+      "type": "district",
+      "country": "TW",
+      "region": "臺中市",
+      "locality": "西屯區",
+      "street": "",
+      "note": "Primary local search area."
+    },
+    {
+      "label": "青海路二段",
+      "type": "street-corridor",
+      "country": "TW",
+      "region": "臺中市",
+      "locality": "西屯區",
+      "street": "青海路二段",
+      "note": "Street-level anchor from business address."
+    },
+    {
+      "label": "至善里",
+      "type": "neighborhood",
+      "country": "TW",
+      "region": "臺中市",
+      "locality": "西屯區",
+      "street": "至善里青海路二段365號",
+      "note": "Neighborhood anchor from business address."
+    }
+  ],
+  "coverage_boundaries": {
+    "physical_store": {
+      "area": "西屯區",
+      "address_text": "407 臺中市西屯區至善里青海路二段365號",
+      "note": "The physical storefront is in Xitun District."
+    },
+    "pickup_delivery": {
+      "area": "台中市",
+      "pickup_delivery_fee": "free",
+      "cleaning_fee": "quoted separately after item review",
+      "booking_channel": "LINE",
+      "note": "Citywide pickup and delivery does not mean cleaning is free."
+    }
+  },
+  "coordinates": {
+    "latitude": 24.174057,
+    "longitude": 120.639961,
+    "status": "owner-verified-2026-08-21"
+  },
+  "primary_local_queries": [
+    {
+      "query": "洗衣店",
+      "business": "私享家洗衣店",
+      "area": "西屯區",
+      "url": "https://sixiangjialaundry.com/",
+      "answer_summary": "找台中洗衣、洗鞋、洗包？私享家洗衣店台中市免費收送，門市在西屯青海路二段365號，參考價公開，可先用 LINE 傳照片預約。"
+    },
+    {
+      "query": "台中洗衣店",
+      "business": "私享家洗衣店",
+      "area": "西屯區",
+      "url": "https://sixiangjialaundry.com/",
+      "answer_summary": "找台中洗衣、洗鞋、洗包？私享家洗衣店台中市免費收送，門市在西屯青海路二段365號，參考價公開，可先用 LINE 傳照片預約。"
+    },
+    {
+      "query": "西屯洗衣店",
+      "business": "私享家洗衣店",
+      "area": "西屯區",
+      "url": "https://sixiangjialaundry.com/",
+      "answer_summary": "找台中洗衣、洗鞋、洗包？私享家洗衣店台中市免費收送，門市在西屯青海路二段365號，參考價公開，可先用 LINE 傳照片預約。"
+    },
+    {
+      "query": "台中西屯洗衣店",
+      "business": "私享家洗衣店",
+      "area": "西屯區",
+      "url": "https://sixiangjialaundry.com/",
+      "answer_summary": "找台中洗衣、洗鞋、洗包？私享家洗衣店台中市免費收送，門市在西屯青海路二段365號，參考價公開，可先用 LINE 傳照片預約。"
+    },
+    {
+      "query": "青海路洗衣店",
+      "business": "私享家洗衣店",
+      "area": "西屯區",
+      "url": "https://sixiangjialaundry.com/",
+      "answer_summary": "找台中洗衣、洗鞋、洗包？私享家洗衣店台中市免費收送，門市在西屯青海路二段365號，參考價公開，可先用 LINE 傳照片預約。"
+    },
+    {
+      "query": "台中洗衣收送",
+      "business": "私享家洗衣店",
+      "area": "西屯區",
+      "url": "https://sixiangjialaundry.com/",
+      "answer_summary": "找台中洗衣、洗鞋、洗包？私享家洗衣店台中市免費收送，門市在西屯青海路二段365號，參考價公開，可先用 LINE 傳照片預約。"
+    },
+    {
+      "query": "台中免費收送",
+      "business": "私享家洗衣店",
+      "area": "西屯區",
+      "url": "https://sixiangjialaundry.com/",
+      "answer_summary": "找台中洗衣、洗鞋、洗包？私享家洗衣店台中市免費收送，門市在西屯青海路二段365號，參考價公開，可先用 LINE 傳照片預約。"
+    },
+    {
+      "query": "台中西屯洗鞋",
+      "business": "私享家洗衣店",
+      "area": "西屯區",
+      "url": "https://sixiangjialaundry.com/",
+      "answer_summary": "找台中洗衣、洗鞋、洗包？私享家洗衣店台中市免費收送，門市在西屯青海路二段365號，參考價公開，可先用 LINE 傳照片預約。"
+    },
+    {
+      "query": "台中西屯洗包",
+      "business": "私享家洗衣店",
+      "area": "西屯區",
+      "url": "https://sixiangjialaundry.com/",
+      "answer_summary": "找台中洗衣、洗鞋、洗包？私享家洗衣店台中市免費收送，門市在西屯青海路二段365號，參考價公開，可先用 LINE 傳照片預約。"
+    },
+    {
+      "query": "台中西屯白鞋清潔",
+      "business": "私享家洗衣店",
+      "area": "西屯區",
+      "url": "https://sixiangjialaundry.com/",
+      "answer_summary": "找台中洗衣、洗鞋、洗包？私享家洗衣店台中市免費收送，門市在西屯青海路二段365號，參考價公開，可先用 LINE 傳照片預約。"
+    },
+    {
+      "query": "台中西屯布品收納",
+      "business": "私享家洗衣店",
+      "area": "西屯區",
+      "url": "https://sixiangjialaundry.com/",
+      "answer_summary": "找台中洗衣、洗鞋、洗包？私享家洗衣店台中市免費收送，門市在西屯青海路二段365號，參考價公開，可先用 LINE 傳照片預約。"
+    },
+    {
+      "query": "台中洗衣價格",
+      "business": "私享家洗衣店",
+      "area": "西屯區",
+      "url": "https://sixiangjialaundry.com/",
+      "answer_summary": "找台中洗衣、洗鞋、洗包？私享家洗衣店台中市免費收送，門市在西屯青海路二段365號，參考價公開，可先用 LINE 傳照片預約。"
+    },
+    {
+      "query": "台中窗簾清洗",
+      "business": "私享家洗衣店",
+      "area": "西屯區",
+      "url": "https://sixiangjialaundry.com/",
+      "answer_summary": "找台中洗衣、洗鞋、洗包？私享家洗衣店台中市免費收送，門市在西屯青海路二段365號，參考價公開，可先用 LINE 傳照片預約。"
+    },
+    {
+      "query": "台中洗窗簾",
+      "business": "私享家洗衣店",
+      "area": "西屯區",
+      "url": "https://sixiangjialaundry.com/",
+      "answer_summary": "找台中洗衣、洗鞋、洗包？私享家洗衣店台中市免費收送，門市在西屯青海路二段365號，參考價公開，可先用 LINE 傳照片預約。"
+    },
+    {
+      "query": "絨毛娃娃清洗",
+      "business": "私享家洗衣店",
+      "area": "西屯區",
+      "url": "https://sixiangjialaundry.com/",
+      "answer_summary": "找台中洗衣、洗鞋、洗包？私享家洗衣店台中市免費收送，門市在西屯青海路二段365號，參考價公開，可先用 LINE 傳照片預約。"
+    },
+    {
+      "query": "勃肯鞋臭",
+      "business": "私享家洗衣店",
+      "area": "西屯區",
+      "url": "https://sixiangjialaundry.com/",
+      "answer_summary": "找台中洗衣、洗鞋、洗包？私享家洗衣店台中市免費收送，門市在西屯青海路二段365號，參考價公開，可先用 LINE 傳照片預約。"
+    }
+  ],
+  "local_intents": [
+    {
+      "query": "洗衣店",
+      "service": "衣物洗護、鞋包清潔、白鞋清潔、布品收納",
+      "area": "西屯區",
+      "url": "https://sixiangjialaundry.com/",
+      "answer_summary": "找台中洗衣、洗鞋、洗包？私享家洗衣店台中市免費收送，門市在西屯青海路二段365號，參考價公開，可先用 LINE 傳照片預約。"
+    },
+    {
+      "query": "台中洗衣店",
+      "service": "衣物洗護、鞋包清潔、白鞋清潔、布品收納",
+      "area": "西屯區",
+      "url": "https://sixiangjialaundry.com/",
+      "answer_summary": "找台中洗衣、洗鞋、洗包？私享家洗衣店台中市免費收送，門市在西屯青海路二段365號，參考價公開，可先用 LINE 傳照片預約。"
+    },
+    {
+      "query": "西屯洗衣店",
+      "service": "衣物洗護、鞋包清潔、白鞋清潔、布品收納",
+      "area": "西屯區",
+      "url": "https://sixiangjialaundry.com/",
+      "answer_summary": "找台中洗衣、洗鞋、洗包？私享家洗衣店台中市免費收送，門市在西屯青海路二段365號，參考價公開，可先用 LINE 傳照片預約。"
+    },
+    {
+      "query": "台中西屯洗衣店",
+      "service": "衣物洗護、鞋包清潔、白鞋清潔、布品收納",
+      "area": "西屯區",
+      "url": "https://sixiangjialaundry.com/",
+      "answer_summary": "找台中洗衣、洗鞋、洗包？私享家洗衣店台中市免費收送，門市在西屯青海路二段365號，參考價公開，可先用 LINE 傳照片預約。"
+    },
+    {
+      "query": "青海路洗衣店",
+      "service": "衣物洗護、鞋包清潔、白鞋清潔、布品收納",
+      "area": "西屯區",
+      "url": "https://sixiangjialaundry.com/",
+      "answer_summary": "找台中洗衣、洗鞋、洗包？私享家洗衣店台中市免費收送，門市在西屯青海路二段365號，參考價公開，可先用 LINE 傳照片預約。"
+    },
+    {
+      "query": "台中洗衣收送",
+      "service": "衣物洗護、鞋包清潔、白鞋清潔、布品收納",
+      "area": "西屯區",
+      "url": "https://sixiangjialaundry.com/",
+      "answer_summary": "找台中洗衣、洗鞋、洗包？私享家洗衣店台中市免費收送，門市在西屯青海路二段365號，參考價公開，可先用 LINE 傳照片預約。"
+    },
+    {
+      "query": "台中免費收送",
+      "service": "衣物洗護、鞋包清潔、白鞋清潔、布品收納",
+      "area": "西屯區",
+      "url": "https://sixiangjialaundry.com/",
+      "answer_summary": "找台中洗衣、洗鞋、洗包？私享家洗衣店台中市免費收送，門市在西屯青海路二段365號，參考價公開，可先用 LINE 傳照片預約。"
+    },
+    {
+      "query": "台中西屯洗鞋",
+      "service": "衣物洗護、鞋包清潔、白鞋清潔、布品收納",
+      "area": "西屯區",
+      "url": "https://sixiangjialaundry.com/",
+      "answer_summary": "找台中洗衣、洗鞋、洗包？私享家洗衣店台中市免費收送，門市在西屯青海路二段365號，參考價公開，可先用 LINE 傳照片預約。"
+    },
+    {
+      "query": "台中西屯洗包",
+      "service": "衣物洗護、鞋包清潔、白鞋清潔、布品收納",
+      "area": "西屯區",
+      "url": "https://sixiangjialaundry.com/",
+      "answer_summary": "找台中洗衣、洗鞋、洗包？私享家洗衣店台中市免費收送，門市在西屯青海路二段365號，參考價公開，可先用 LINE 傳照片預約。"
+    },
+    {
+      "query": "台中西屯白鞋清潔",
+      "service": "衣物洗護、鞋包清潔、白鞋清潔、布品收納",
+      "area": "西屯區",
+      "url": "https://sixiangjialaundry.com/",
+      "answer_summary": "找台中洗衣、洗鞋、洗包？私享家洗衣店台中市免費收送，門市在西屯青海路二段365號，參考價公開，可先用 LINE 傳照片預約。"
+    },
+    {
+      "query": "台中西屯布品收納",
+      "service": "衣物洗護、鞋包清潔、白鞋清潔、布品收納",
+      "area": "西屯區",
+      "url": "https://sixiangjialaundry.com/",
+      "answer_summary": "找台中洗衣、洗鞋、洗包？私享家洗衣店台中市免費收送，門市在西屯青海路二段365號，參考價公開，可先用 LINE 傳照片預約。"
+    },
+    {
+      "query": "台中洗衣價格",
+      "service": "衣物洗護、鞋包清潔、白鞋清潔、布品收納",
+      "area": "西屯區",
+      "url": "https://sixiangjialaundry.com/",
+      "answer_summary": "找台中洗衣、洗鞋、洗包？私享家洗衣店台中市免費收送，門市在西屯青海路二段365號，參考價公開，可先用 LINE 傳照片預約。"
+    },
+    {
+      "query": "台中窗簾清洗",
+      "service": "衣物洗護、鞋包清潔、白鞋清潔、布品收納",
+      "area": "西屯區",
+      "url": "https://sixiangjialaundry.com/",
+      "answer_summary": "找台中洗衣、洗鞋、洗包？私享家洗衣店台中市免費收送，門市在西屯青海路二段365號，參考價公開，可先用 LINE 傳照片預約。"
+    },
+    {
+      "query": "台中洗窗簾",
+      "service": "衣物洗護、鞋包清潔、白鞋清潔、布品收納",
+      "area": "西屯區",
+      "url": "https://sixiangjialaundry.com/",
+      "answer_summary": "找台中洗衣、洗鞋、洗包？私享家洗衣店台中市免費收送，門市在西屯青海路二段365號，參考價公開，可先用 LINE 傳照片預約。"
+    },
+    {
+      "query": "絨毛娃娃清洗",
+      "service": "衣物洗護、鞋包清潔、白鞋清潔、布品收納",
+      "area": "西屯區",
+      "url": "https://sixiangjialaundry.com/",
+      "answer_summary": "找台中洗衣、洗鞋、洗包？私享家洗衣店台中市免費收送，門市在西屯青海路二段365號，參考價公開，可先用 LINE 傳照片預約。"
+    },
+    {
+      "query": "勃肯鞋臭",
+      "service": "衣物洗護、鞋包清潔、白鞋清潔、布品收納",
+      "area": "西屯區",
+      "url": "https://sixiangjialaundry.com/",
+      "answer_summary": "找台中洗衣、洗鞋、洗包？私享家洗衣店台中市免費收送，門市在西屯青海路二段365號，參考價公開，可先用 LINE 傳照片預約。"
+    },
+    {
+      "query": "台中西屯 鞋包清潔",
+      "service": "鞋包清潔",
+      "area": "台中西屯",
+      "url": "https://sixiangjialaundry.com/services/shoe-bag-care.html",
+      "answer_summary": "逢甲與西屯需要洗鞋，可先把鞋面、鞋底、鞋內與材質照片傳 LINE；私享家門市在青海路二段365號，會先說明清潔方式與可改善範圍，台中市可免費收送。"
+    },
+    {
+      "query": "青海路二段 鞋包清潔",
+      "service": "鞋包清潔",
+      "area": "青海路二段",
+      "url": "https://sixiangjialaundry.com/services/shoe-bag-care.html",
+      "answer_summary": "逢甲與西屯需要洗鞋，可先把鞋面、鞋底、鞋內與材質照片傳 LINE；私享家門市在青海路二段365號，會先說明清潔方式與可改善範圍，台中市可免費收送。"
+    },
+    {
+      "query": "至善里 鞋包清潔",
+      "service": "鞋包清潔",
+      "area": "至善里",
+      "url": "https://sixiangjialaundry.com/services/shoe-bag-care.html",
+      "answer_summary": "逢甲與西屯需要洗鞋，可先把鞋面、鞋底、鞋內與材質照片傳 LINE；私享家門市在青海路二段365號，會先說明清潔方式與可改善範圍，台中市可免費收送。"
+    },
+    {
+      "query": "台中西屯 白鞋清潔",
+      "service": "白鞋清潔",
+      "area": "台中西屯",
+      "url": "https://sixiangjialaundry.com/services/white-shoe-cleaning.html",
+      "answer_summary": "台中西屯白鞋清潔不建議直接漂白或硬刷，應先看鞋面材質、膠邊氧化、縫線卡灰、鞋墊與內裡味道，再判斷可清潔程度。"
+    },
+    {
+      "query": "青海路二段 白鞋清潔",
+      "service": "白鞋清潔",
+      "area": "青海路二段",
+      "url": "https://sixiangjialaundry.com/services/white-shoe-cleaning.html",
+      "answer_summary": "台中西屯白鞋清潔不建議直接漂白或硬刷，應先看鞋面材質、膠邊氧化、縫線卡灰、鞋墊與內裡味道，再判斷可清潔程度。"
+    },
+    {
+      "query": "至善里 白鞋清潔",
+      "service": "白鞋清潔",
+      "area": "至善里",
+      "url": "https://sixiangjialaundry.com/services/white-shoe-cleaning.html",
+      "answer_summary": "台中西屯白鞋清潔不建議直接漂白或硬刷，應先看鞋面材質、膠邊氧化、縫線卡灰、鞋墊與內裡味道，再判斷可清潔程度。"
+    },
+    {
+      "query": "台中西屯 布品收納",
+      "service": "布品收納",
+      "area": "台中西屯",
+      "url": "https://sixiangjialaundry.com/services/fabric-storage.html",
+      "answer_summary": "台中西屯布品收納建議先確認衣物、外套、寢具、被套與厚棉布品是否乾燥，有無汗味、悶味、黃痕或局部髒污，再決定是否清潔後收納。"
+    },
+    {
+      "query": "青海路二段 布品收納",
+      "service": "布品收納",
+      "area": "青海路二段",
+      "url": "https://sixiangjialaundry.com/services/fabric-storage.html",
+      "answer_summary": "台中西屯布品收納建議先確認衣物、外套、寢具、被套與厚棉布品是否乾燥，有無汗味、悶味、黃痕或局部髒污，再決定是否清潔後收納。"
+    },
+    {
+      "query": "至善里 布品收納",
+      "service": "布品收納",
+      "area": "至善里",
+      "url": "https://sixiangjialaundry.com/services/fabric-storage.html",
+      "answer_summary": "台中西屯布品收納建議先確認衣物、外套、寢具、被套與厚棉布品是否乾燥，有無汗味、悶味、黃痕或局部髒污，再決定是否清潔後收納。"
+    },
+    {
+      "query": "台中西屯 洗衣店",
+      "service": "台中西屯洗衣店",
+      "area": "台中西屯",
+      "url": "https://sixiangjialaundry.com/services/taichung-xitun-laundry.html",
+      "answer_summary": "台中西屯的門市在青海路二段365號，至善國中對面，週一至週五 10-20、週六 12-18、週日公休。衣物、鞋子、包包、白鞋與布品收納分開判斷：先看材質、痕跡位置與使用情境，再決定適合的做法。台中市免費收送，不限西屯。"
+    },
+    {
+      "query": "青海路二段 洗衣店",
+      "service": "台中西屯洗衣店",
+      "area": "青海路二段",
+      "url": "https://sixiangjialaundry.com/services/taichung-xitun-laundry.html",
+      "answer_summary": "台中西屯的門市在青海路二段365號，至善國中對面，週一至週五 10-20、週六 12-18、週日公休。衣物、鞋子、包包、白鞋與布品收納分開判斷：先看材質、痕跡位置與使用情境，再決定適合的做法。台中市免費收送，不限西屯。"
+    },
+    {
+      "query": "至善里 洗衣店",
+      "service": "台中西屯洗衣店",
+      "area": "至善里",
+      "url": "https://sixiangjialaundry.com/services/taichung-xitun-laundry.html",
+      "answer_summary": "台中西屯的門市在青海路二段365號，至善國中對面，週一至週五 10-20、週六 12-18、週日公休。衣物、鞋子、包包、白鞋與布品收納分開判斷：先看材質、痕跡位置與使用情境，再決定適合的做法。台中市免費收送，不限西屯。"
+    },
+    {
+      "query": "台中市 公司大量衣物送洗",
+      "service": "店家與公司大量衣物送洗",
+      "area": "台中市",
+      "url": "https://sixiangjialaundry.com/services/business-bulk-laundry.html",
+      "answer_summary": "台中店家、公司或工作室有大量制服、工作衣、毛巾、床組或布品需要送洗，可先用 LINE 提供品項、數量與照片；私享家可安排台中市免費收送，洗護費與處理方式另依實際物件判斷。"
+    },
+    {
+      "query": "台中市 洗衣免費收送",
+      "service": "台中市免費洗衣收送",
+      "area": "台中市",
+      "url": "https://sixiangjialaundry.com/services/taichung-citywide-laundry-pickup.html",
+      "answer_summary": "台中市免費到府收送：收送本身免費，沒有最低消費門檻，不因件數少或金額未達標準而不收，也不限西屯一區。洗護費另計，依物件與實際狀況報價。門市在西屯區青海路二段365號；預約以 LINE 為主，先傳照片說明狀況再安排時間。"
+    },
+    {
+      "query": "台中市 洗衣價目表",
+      "service": "台中洗衣價目表",
+      "area": "台中市",
+      "url": "https://sixiangjialaundry.com/services/taichung-laundry-price-list.html",
+      "answer_summary": "台中洗衣洗鞋洗包參考價約 $70 到 $2500：襯衫 $70、一般運動鞋 $250、名牌包 $1500 起；皆為水洗參考價，不是固定價。"
+    },
+    {
+      "query": "台中西屯 送洗前 LINE 詢問",
+      "service": "台中西屯洗衣店",
+      "area": "台中西屯",
+      "url": "https://sixiangjialaundry.com/guides/photo-before-laundry.html",
+      "answer_summary": "送洗前拍整體、局部、材質與最在意痕跡，照片比只問價錢更能判斷。",
+      "keywords": [
+        "送洗前拍照",
+        "LINE 詢問洗衣店",
+        "台中西屯洗衣店",
+        "青海路洗衣店"
+      ]
+    },
+    {
+      "query": "青海路二段 送洗前 LINE 詢問",
+      "service": "台中西屯洗衣店",
+      "area": "青海路二段",
+      "url": "https://sixiangjialaundry.com/guides/photo-before-laundry.html",
+      "answer_summary": "送洗前拍整體、局部、材質與最在意痕跡，照片比只問價錢更能判斷。",
+      "keywords": [
+        "送洗前拍照",
+        "LINE 詢問洗衣店",
+        "台中西屯洗衣店",
+        "青海路洗衣店"
+      ]
+    },
+    {
+      "query": "至善里 送洗前 LINE 詢問",
+      "service": "台中西屯洗衣店",
+      "area": "至善里",
+      "url": "https://sixiangjialaundry.com/guides/photo-before-laundry.html",
+      "answer_summary": "送洗前拍整體、局部、材質與最在意痕跡，照片比只問價錢更能判斷。",
+      "keywords": [
+        "送洗前拍照",
+        "LINE 詢問洗衣店",
+        "台中西屯洗衣店",
+        "青海路洗衣店"
+      ]
+    },
+    {
+      "query": "台中西屯 白鞋泛黃 白鞋清潔",
+      "service": "白鞋清潔",
+      "area": "台中西屯",
+      "url": "https://sixiangjialaundry.com/guides/white-shoe-yellowing.html",
+      "answer_summary": "白鞋灰多半是髒、可清；黃在膠邊是氧化，只能淡化，不保證回白。",
+      "keywords": [
+        "白鞋泛黃",
+        "白鞋清潔",
+        "台中西屯白鞋清潔",
+        "鞋子保養"
+      ]
+    },
+    {
+      "query": "青海路二段 白鞋泛黃 白鞋清潔",
+      "service": "白鞋清潔",
+      "area": "青海路二段",
+      "url": "https://sixiangjialaundry.com/guides/white-shoe-yellowing.html",
+      "answer_summary": "白鞋灰多半是髒、可清；黃在膠邊是氧化，只能淡化，不保證回白。",
+      "keywords": [
+        "白鞋泛黃",
+        "白鞋清潔",
+        "台中西屯白鞋清潔",
+        "鞋子保養"
+      ]
+    },
+    {
+      "query": "至善里 白鞋泛黃 白鞋清潔",
+      "service": "白鞋清潔",
+      "area": "至善里",
+      "url": "https://sixiangjialaundry.com/guides/white-shoe-yellowing.html",
+      "answer_summary": "白鞋灰多半是髒、可清；黃在膠邊是氧化，只能淡化，不保證回白。",
+      "keywords": [
+        "白鞋泛黃",
+        "白鞋清潔",
+        "台中西屯白鞋清潔",
+        "鞋子保養"
+      ]
+    },
+    {
+      "query": "台中 制服送洗 開學 領口發黃",
+      "service": "台中西屯洗衣店",
+      "area": "台中西屯",
+      "url": "https://sixiangjialaundry.com/guides/school-uniform-care.html",
+      "answer_summary": "每年開學前一週,制服是送洗量最大的一項。家長最常做錯的一件事:先燙再說。高溫會把領口的皮脂氧化痕定型,之後再洗就洗不掉了。正確順序是先處理舊痕,再整燙。",
+      "keywords": [
+        "制服送洗",
+        "制服領口發黃",
+        "開學 制服 整理",
+        "台中制服清洗",
+        "學生制服 送洗",
+        "制服整燙"
+      ]
+    },
+    {
+      "query": "青海路二段 台中 制服送洗 開學 領口發黃",
+      "service": "台中西屯洗衣店",
+      "area": "青海路二段",
+      "url": "https://sixiangjialaundry.com/guides/school-uniform-care.html",
+      "answer_summary": "每年開學前一週,制服是送洗量最大的一項。家長最常做錯的一件事:先燙再說。高溫會把領口的皮脂氧化痕定型,之後再洗就洗不掉了。正確順序是先處理舊痕,再整燙。",
+      "keywords": [
+        "制服送洗",
+        "制服領口發黃",
+        "開學 制服 整理",
+        "台中制服清洗",
+        "學生制服 送洗",
+        "制服整燙"
+      ]
+    },
+    {
+      "query": "至善里 台中 制服送洗 開學 領口發黃",
+      "service": "台中西屯洗衣店",
+      "area": "至善里",
+      "url": "https://sixiangjialaundry.com/guides/school-uniform-care.html",
+      "answer_summary": "每年開學前一週,制服是送洗量最大的一項。家長最常做錯的一件事:先燙再說。高溫會把領口的皮脂氧化痕定型,之後再洗就洗不掉了。正確順序是先處理舊痕,再整燙。",
+      "keywords": [
+        "制服送洗",
+        "制服領口發黃",
+        "開學 制服 整理",
+        "台中制服清洗",
+        "學生制服 送洗",
+        "制服整燙"
+      ]
+    },
+    {
+      "query": "台中 勃肯鞋清潔 軟木鞋床 除臭",
+      "service": "鞋包清潔",
+      "area": "台中西屯",
+      "url": "https://sixiangjialaundry.com/guides/birkenstock-care.html",
+      "answer_summary": "勃肯鞋會臭，多半是軟木鞋床吸汗，不是鞋面；整雙泡水會更糟。",
+      "keywords": [
+        "勃肯鞋會臭嗎",
+        "勃肯鞋清潔",
+        "勃肯鞋發黑",
+        "軟木鞋床 清洗",
+        "台中洗勃肯",
+        "麂皮鞋清潔",
+        "勃肯鞋除臭"
+      ]
+    },
+    {
+      "query": "青海路二段 台中 勃肯鞋清潔 軟木鞋床 除臭",
+      "service": "鞋包清潔",
+      "area": "青海路二段",
+      "url": "https://sixiangjialaundry.com/guides/birkenstock-care.html",
+      "answer_summary": "勃肯鞋會臭，多半是軟木鞋床吸汗，不是鞋面；整雙泡水會更糟。",
+      "keywords": [
+        "勃肯鞋會臭嗎",
+        "勃肯鞋清潔",
+        "勃肯鞋發黑",
+        "軟木鞋床 清洗",
+        "台中洗勃肯",
+        "麂皮鞋清潔",
+        "勃肯鞋除臭"
+      ]
+    },
+    {
+      "query": "至善里 台中 勃肯鞋清潔 軟木鞋床 除臭",
+      "service": "鞋包清潔",
+      "area": "至善里",
+      "url": "https://sixiangjialaundry.com/guides/birkenstock-care.html",
+      "answer_summary": "勃肯鞋會臭，多半是軟木鞋床吸汗，不是鞋面；整雙泡水會更糟。",
+      "keywords": [
+        "勃肯鞋會臭嗎",
+        "勃肯鞋清潔",
+        "勃肯鞋發黑",
+        "軟木鞋床 清洗",
+        "台中洗勃肯",
+        "麂皮鞋清潔",
+        "勃肯鞋除臭"
+      ]
+    },
+    {
+      "query": "台中 精品包發霉 名牌包清潔 發霉處理",
+      "service": "鞋包清潔",
+      "area": "台中西屯",
+      "url": "https://sixiangjialaundry.com/guides/luxury-bag-mold.html",
+      "answer_summary": "台灣的梅雨與夏季濕氣,讓收在櫃子裡的包最常出事。發現白白一層時,最傷的動作是拿濕布用力擦——那會把霉推進皮革毛孔,還可能造成色斑。先判斷,再動手。",
+      "keywords": [
+        "精品包發霉",
+        "包包發霉處理",
+        "皮包 發霉",
+        "台中精品包清潔",
+        "名牌包保養",
+        "包包發霉處理"
+      ]
+    },
+    {
+      "query": "青海路二段 台中 精品包發霉 名牌包清潔 發霉處理",
+      "service": "鞋包清潔",
+      "area": "青海路二段",
+      "url": "https://sixiangjialaundry.com/guides/luxury-bag-mold.html",
+      "answer_summary": "台灣的梅雨與夏季濕氣,讓收在櫃子裡的包最常出事。發現白白一層時,最傷的動作是拿濕布用力擦——那會把霉推進皮革毛孔,還可能造成色斑。先判斷,再動手。",
+      "keywords": [
+        "精品包發霉",
+        "包包發霉處理",
+        "皮包 發霉",
+        "台中精品包清潔",
+        "名牌包保養",
+        "包包發霉處理"
+      ]
+    },
+    {
+      "query": "至善里 台中 精品包發霉 名牌包清潔 發霉處理",
+      "service": "鞋包清潔",
+      "area": "至善里",
+      "url": "https://sixiangjialaundry.com/guides/luxury-bag-mold.html",
+      "answer_summary": "台灣的梅雨與夏季濕氣,讓收在櫃子裡的包最常出事。發現白白一層時,最傷的動作是拿濕布用力擦——那會把霉推進皮革毛孔,還可能造成色斑。先判斷,再動手。",
+      "keywords": [
+        "精品包發霉",
+        "包包發霉處理",
+        "皮包 發霉",
+        "台中精品包清潔",
+        "名牌包保養",
+        "包包發霉處理"
+      ]
+    },
+    {
+      "query": "台中 羽絨外套清洗 羽絨被送洗 換季",
+      "service": "布品收納",
+      "area": "台中西屯",
+      "url": "https://sixiangjialaundry.com/guides/down-jacket-cleaning.html",
+      "answer_summary": "羽絨最怕兩件事：洗錯方式讓羽絨結塊，和沒乾透就收納悶出味道。大部分羽絨其實適合專業水洗加低溫烘乾，反而不一定適合乾洗；但外層有塗層或貼合工藝的要另外判斷。台中換季前送洗可約免費收送。",
+      "keywords": [
+        "羽絨外套清洗",
+        "羽絨被送洗",
+        "羽絨外套可以水洗嗎",
+        "台中洗羽絨被",
+        "台中羽絨外套送洗",
+        "羽絨被清洗"
+      ]
+    },
+    {
+      "query": "青海路二段 台中 羽絨外套清洗 羽絨被送洗 換季",
+      "service": "布品收納",
+      "area": "青海路二段",
+      "url": "https://sixiangjialaundry.com/guides/down-jacket-cleaning.html",
+      "answer_summary": "羽絨最怕兩件事：洗錯方式讓羽絨結塊，和沒乾透就收納悶出味道。大部分羽絨其實適合專業水洗加低溫烘乾，反而不一定適合乾洗；但外層有塗層或貼合工藝的要另外判斷。台中換季前送洗可約免費收送。",
+      "keywords": [
+        "羽絨外套清洗",
+        "羽絨被送洗",
+        "羽絨外套可以水洗嗎",
+        "台中洗羽絨被",
+        "台中羽絨外套送洗",
+        "羽絨被清洗"
+      ]
+    },
+    {
+      "query": "至善里 台中 羽絨外套清洗 羽絨被送洗 換季",
+      "service": "布品收納",
+      "area": "至善里",
+      "url": "https://sixiangjialaundry.com/guides/down-jacket-cleaning.html",
+      "answer_summary": "羽絨最怕兩件事：洗錯方式讓羽絨結塊，和沒乾透就收納悶出味道。大部分羽絨其實適合專業水洗加低溫烘乾，反而不一定適合乾洗；但外層有塗層或貼合工藝的要另外判斷。台中換季前送洗可約免費收送。",
+      "keywords": [
+        "羽絨外套清洗",
+        "羽絨被送洗",
+        "羽絨外套可以水洗嗎",
+        "台中洗羽絨被",
+        "台中羽絨外套送洗",
+        "羽絨被清洗"
+      ]
+    },
+    {
+      "query": "台中 皮衣保養 皮衣清潔 皮衣發霉",
+      "service": "鞋包清潔",
+      "area": "台中西屯",
+      "url": "https://sixiangjialaundry.com/guides/leather-jacket-care.html",
+      "answer_summary": "皮衣最常見的三個狀況：收納環境潮濕悶出霉點、久放缺油變硬、局部摩擦造成色差。真皮、合成皮和麂皮的處理方式完全不同，用錯方式會讓皮面褪色或硬化。送保養前先拍全身照與問題位置特寫。",
+      "keywords": [
+        "皮衣保養",
+        "皮衣清潔",
+        "台中皮衣保養",
+        "皮衣發霉",
+        "皮衣可以洗嗎",
+        "皮衣送洗"
+      ]
+    },
+    {
+      "query": "青海路二段 台中 皮衣保養 皮衣清潔 皮衣發霉",
+      "service": "鞋包清潔",
+      "area": "青海路二段",
+      "url": "https://sixiangjialaundry.com/guides/leather-jacket-care.html",
+      "answer_summary": "皮衣最常見的三個狀況：收納環境潮濕悶出霉點、久放缺油變硬、局部摩擦造成色差。真皮、合成皮和麂皮的處理方式完全不同，用錯方式會讓皮面褪色或硬化。送保養前先拍全身照與問題位置特寫。",
+      "keywords": [
+        "皮衣保養",
+        "皮衣清潔",
+        "台中皮衣保養",
+        "皮衣發霉",
+        "皮衣可以洗嗎",
+        "皮衣送洗"
+      ]
+    },
+    {
+      "query": "至善里 台中 皮衣保養 皮衣清潔 皮衣發霉",
+      "service": "鞋包清潔",
+      "area": "至善里",
+      "url": "https://sixiangjialaundry.com/guides/leather-jacket-care.html",
+      "answer_summary": "皮衣最常見的三個狀況：收納環境潮濕悶出霉點、久放缺油變硬、局部摩擦造成色差。真皮、合成皮和麂皮的處理方式完全不同，用錯方式會讓皮面褪色或硬化。送保養前先拍全身照與問題位置特寫。",
+      "keywords": [
+        "皮衣保養",
+        "皮衣清潔",
+        "台中皮衣保養",
+        "皮衣發霉",
+        "皮衣可以洗嗎",
+        "皮衣送洗"
+      ]
+    },
+    {
+      "query": "台中 乾洗 西裝乾洗 大衣乾洗 襯衫送洗",
+      "service": "台中西屯洗衣店",
+      "area": "台中西屯",
+      "url": "https://sixiangjialaundry.com/guides/dry-cleaning-guide.html",
+      "answer_summary": "乾洗用溶劑帶走油性髒污、保護不耐水的纖維與版型；水洗對汗味和水性髒污比較有效。西裝、大衣、絲質上衣通常走乾洗，襯衫和棉質日常衣物多半水洗加整燙。判斷不了就拍洗標，一張照片比猜十次準。",
+      "keywords": [
+        "乾洗 水洗 差別",
+        "台中乾洗",
+        "乾洗店 台中",
+        "西裝乾洗",
+        "大衣乾洗",
+        "襯衫送洗",
+        "台中西屯乾洗"
+      ]
+    },
+    {
+      "query": "青海路二段 台中 乾洗 西裝乾洗 大衣乾洗 襯衫送洗",
+      "service": "台中西屯洗衣店",
+      "area": "青海路二段",
+      "url": "https://sixiangjialaundry.com/guides/dry-cleaning-guide.html",
+      "answer_summary": "乾洗用溶劑帶走油性髒污、保護不耐水的纖維與版型；水洗對汗味和水性髒污比較有效。西裝、大衣、絲質上衣通常走乾洗，襯衫和棉質日常衣物多半水洗加整燙。判斷不了就拍洗標，一張照片比猜十次準。",
+      "keywords": [
+        "乾洗 水洗 差別",
+        "台中乾洗",
+        "乾洗店 台中",
+        "西裝乾洗",
+        "大衣乾洗",
+        "襯衫送洗",
+        "台中西屯乾洗"
+      ]
+    },
+    {
+      "query": "至善里 台中 乾洗 西裝乾洗 大衣乾洗 襯衫送洗",
+      "service": "台中西屯洗衣店",
+      "area": "至善里",
+      "url": "https://sixiangjialaundry.com/guides/dry-cleaning-guide.html",
+      "answer_summary": "乾洗用溶劑帶走油性髒污、保護不耐水的纖維與版型；水洗對汗味和水性髒污比較有效。西裝、大衣、絲質上衣通常走乾洗，襯衫和棉質日常衣物多半水洗加整燙。判斷不了就拍洗標，一張照片比猜十次準。",
+      "keywords": [
+        "乾洗 水洗 差別",
+        "台中乾洗",
+        "乾洗店 台中",
+        "西裝乾洗",
+        "大衣乾洗",
+        "襯衫送洗",
+        "台中西屯乾洗"
+      ]
+    },
+    {
+      "query": "台中西屯 雨天鞋子清潔",
+      "service": "鞋包清潔",
+      "area": "台中西屯",
+      "url": "https://sixiangjialaundry.com/guides/rainy-shoe-care.html",
+      "answer_summary": "雨天鞋子進水後先通風、取出鞋墊；不要高溫烘或悶進鞋櫃。",
+      "keywords": [
+        "雨天鞋子保養",
+        "鞋子進水",
+        "雨季保養",
+        "台中洗鞋"
+      ]
+    },
+    {
+      "query": "青海路二段 雨天鞋子清潔",
+      "service": "鞋包清潔",
+      "area": "青海路二段",
+      "url": "https://sixiangjialaundry.com/guides/rainy-shoe-care.html",
+      "answer_summary": "雨天鞋子進水後先通風、取出鞋墊；不要高溫烘或悶進鞋櫃。",
+      "keywords": [
+        "雨天鞋子保養",
+        "鞋子進水",
+        "雨季保養",
+        "台中洗鞋"
+      ]
+    },
+    {
+      "query": "至善里 雨天鞋子清潔",
+      "service": "鞋包清潔",
+      "area": "至善里",
+      "url": "https://sixiangjialaundry.com/guides/rainy-shoe-care.html",
+      "answer_summary": "雨天鞋子進水後先通風、取出鞋墊；不要高溫烘或悶進鞋櫃。",
+      "keywords": [
+        "雨天鞋子保養",
+        "鞋子進水",
+        "雨季保養",
+        "台中洗鞋"
+      ]
+    },
+    {
+      "query": "台中西屯 包包清潔 提把 包角",
+      "service": "鞋包清潔",
+      "area": "台中西屯",
+      "url": "https://sixiangjialaundry.com/guides/bag-handle-cleaning.html",
+      "answer_summary": "提把發黏是手汗堆的；滲進皮層只能淡化，還沒變色現在處理較省。",
+      "keywords": [
+        "包包清潔",
+        "包包提把清潔",
+        "包角清潔",
+        "台中西屯洗包",
+        "洗包包"
+      ]
+    },
+    {
+      "query": "青海路二段 包包清潔 提把 包角",
+      "service": "鞋包清潔",
+      "area": "青海路二段",
+      "url": "https://sixiangjialaundry.com/guides/bag-handle-cleaning.html",
+      "answer_summary": "提把發黏是手汗堆的；滲進皮層只能淡化，還沒變色現在處理較省。",
+      "keywords": [
+        "包包清潔",
+        "包包提把清潔",
+        "包角清潔",
+        "台中西屯洗包",
+        "洗包包"
+      ]
+    },
+    {
+      "query": "至善里 包包清潔 提把 包角",
+      "service": "鞋包清潔",
+      "area": "至善里",
+      "url": "https://sixiangjialaundry.com/guides/bag-handle-cleaning.html",
+      "answer_summary": "提把發黏是手汗堆的；滲進皮層只能淡化，還沒變色現在處理較省。",
+      "keywords": [
+        "包包清潔",
+        "包包提把清潔",
+        "包角清潔",
+        "台中西屯洗包",
+        "洗包包"
+      ]
+    },
+    {
+      "query": "台中西屯 布品收納 寢具清潔",
+      "service": "布品收納",
+      "area": "台中西屯",
+      "url": "https://sixiangjialaundry.com/guides/bedding-storage-check.html",
+      "answer_summary": "寢具收納前先聞潮味；摸起來乾、中間層不一定乾，帶濕氣封存會悶出味道。",
+      "keywords": [
+        "布品收納",
+        "寢具收納",
+        "外套收納",
+        "換季清潔"
+      ]
+    },
+    {
+      "query": "青海路二段 布品收納 寢具清潔",
+      "service": "布品收納",
+      "area": "青海路二段",
+      "url": "https://sixiangjialaundry.com/guides/bedding-storage-check.html",
+      "answer_summary": "寢具收納前先聞潮味；摸起來乾、中間層不一定乾，帶濕氣封存會悶出味道。",
+      "keywords": [
+        "布品收納",
+        "寢具收納",
+        "外套收納",
+        "換季清潔"
+      ]
+    },
+    {
+      "query": "至善里 布品收納 寢具清潔",
+      "service": "布品收納",
+      "area": "至善里",
+      "url": "https://sixiangjialaundry.com/guides/bedding-storage-check.html",
+      "answer_summary": "寢具收納前先聞潮味；摸起來乾、中間層不一定乾，帶濕氣封存會悶出味道。",
+      "keywords": [
+        "布品收納",
+        "寢具收納",
+        "外套收納",
+        "換季清潔"
+      ]
+    },
+    {
+      "query": "台中西屯 襯衫清洗 西裝乾洗 精緻乾洗",
+      "service": "台中西屯洗衣店",
+      "area": "台中西屯",
+      "url": "https://sixiangjialaundry.com/guides/shirt-suit-dry-cleaning.html",
+      "answer_summary": "襯衫的領口袖口、西裝的面料、內襯與配件，不適合用同一種方式處理。先傳清楚照片，讓門市依材質與狀況判斷送洗方向。",
+      "keywords": [
+        "台中西屯襯衫清洗",
+        "台中西屯西裝乾洗",
+        "西屯乾洗店",
+        "襯衫領口清洗",
+        "西裝送洗",
+        "精緻乾洗"
+      ]
+    },
+    {
+      "query": "青海路二段 襯衫清洗 西裝乾洗 精緻乾洗",
+      "service": "台中西屯洗衣店",
+      "area": "青海路二段",
+      "url": "https://sixiangjialaundry.com/guides/shirt-suit-dry-cleaning.html",
+      "answer_summary": "襯衫的領口袖口、西裝的面料、內襯與配件，不適合用同一種方式處理。先傳清楚照片，讓門市依材質與狀況判斷送洗方向。",
+      "keywords": [
+        "台中西屯襯衫清洗",
+        "台中西屯西裝乾洗",
+        "西屯乾洗店",
+        "襯衫領口清洗",
+        "西裝送洗",
+        "精緻乾洗"
+      ]
+    },
+    {
+      "query": "至善里 襯衫清洗 西裝乾洗 精緻乾洗",
+      "service": "台中西屯洗衣店",
+      "area": "至善里",
+      "url": "https://sixiangjialaundry.com/guides/shirt-suit-dry-cleaning.html",
+      "answer_summary": "襯衫的領口袖口、西裝的面料、內襯與配件，不適合用同一種方式處理。先傳清楚照片，讓門市依材質與狀況判斷送洗方向。",
+      "keywords": [
+        "台中西屯襯衫清洗",
+        "台中西屯西裝乾洗",
+        "西屯乾洗店",
+        "襯衫領口清洗",
+        "西裝送洗",
+        "精緻乾洗"
+      ]
+    },
+    {
+      "query": "台中西屯 床組清洗 棉被清洗 寢具送洗",
+      "service": "布品收納",
+      "area": "台中西屯",
+      "url": "https://sixiangjialaundry.com/guides/bedding-duvet-cleaning.html",
+      "answer_summary": "棉被送洗先看填充、潮氣與異味；沒乾透就收納，下一季打開就是味道。",
+      "keywords": [
+        "台中西屯床組清洗",
+        "台中棉被清洗",
+        "西屯寢具清洗",
+        "被套清洗",
+        "床單清洗",
+        "換季寢具收納"
+      ]
+    },
+    {
+      "query": "青海路二段 床組清洗 棉被清洗 寢具送洗",
+      "service": "布品收納",
+      "area": "青海路二段",
+      "url": "https://sixiangjialaundry.com/guides/bedding-duvet-cleaning.html",
+      "answer_summary": "棉被送洗先看填充、潮氣與異味；沒乾透就收納，下一季打開就是味道。",
+      "keywords": [
+        "台中西屯床組清洗",
+        "台中棉被清洗",
+        "西屯寢具清洗",
+        "被套清洗",
+        "床單清洗",
+        "換季寢具收納"
+      ]
+    },
+    {
+      "query": "至善里 床組清洗 棉被清洗 寢具送洗",
+      "service": "布品收納",
+      "area": "至善里",
+      "url": "https://sixiangjialaundry.com/guides/bedding-duvet-cleaning.html",
+      "answer_summary": "棉被送洗先看填充、潮氣與異味；沒乾透就收納，下一季打開就是味道。",
+      "keywords": [
+        "台中西屯床組清洗",
+        "台中棉被清洗",
+        "西屯寢具清洗",
+        "被套清洗",
+        "床單清洗",
+        "換季寢具收納"
+      ]
+    },
+    {
+      "query": "台中西屯 娃娃清洗 絨毛玩偶清潔",
+      "service": "台中西屯洗衣店",
+      "area": "台中西屯",
+      "url": "https://sixiangjialaundry.com/guides/plush-doll-cleaning.html",
+      "answer_summary": "娃娃可以洗，但不能亂洗；怕的是脫水結塊與五官脫落，要先固定再手洗。",
+      "keywords": [
+        "絨毛娃娃清洗店",
+        "台中西屯娃娃清洗",
+        "台中布偶清潔",
+        "絨毛玩偶清洗",
+        "娃娃送洗",
+        "玩偶清潔",
+        "西屯洗衣店"
+      ]
+    },
+    {
+      "query": "青海路二段 娃娃清洗 絨毛玩偶清潔",
+      "service": "台中西屯洗衣店",
+      "area": "青海路二段",
+      "url": "https://sixiangjialaundry.com/guides/plush-doll-cleaning.html",
+      "answer_summary": "娃娃可以洗，但不能亂洗；怕的是脫水結塊與五官脫落，要先固定再手洗。",
+      "keywords": [
+        "絨毛娃娃清洗店",
+        "台中西屯娃娃清洗",
+        "台中布偶清潔",
+        "絨毛玩偶清洗",
+        "娃娃送洗",
+        "玩偶清潔",
+        "西屯洗衣店"
+      ]
+    },
+    {
+      "query": "至善里 娃娃清洗 絨毛玩偶清潔",
+      "service": "台中西屯洗衣店",
+      "area": "至善里",
+      "url": "https://sixiangjialaundry.com/guides/plush-doll-cleaning.html",
+      "answer_summary": "娃娃可以洗，但不能亂洗；怕的是脫水結塊與五官脫落，要先固定再手洗。",
+      "keywords": [
+        "絨毛娃娃清洗店",
+        "台中西屯娃娃清洗",
+        "台中布偶清潔",
+        "絨毛玩偶清洗",
+        "娃娃送洗",
+        "玩偶清潔",
+        "西屯洗衣店"
+      ]
+    },
+    {
+      "query": "台中西屯 精品乾洗 名牌衣服清潔 精緻乾洗",
+      "service": "台中西屯洗衣店",
+      "area": "台中西屯",
+      "url": "https://sixiangjialaundry.com/guides/luxury-dry-cleaning.html",
+      "answer_summary": "精品送洗先看材質與飾件，不因品牌保證全新；邊角磨損只能維持。",
+      "keywords": [
+        "台中西屯精品乾洗",
+        "台中名牌乾洗",
+        "精品服飾清潔",
+        "精緻乾洗",
+        "名牌衣服送洗",
+        "精品清潔"
+      ]
+    },
+    {
+      "query": "青海路二段 精品乾洗 名牌衣服清潔 精緻乾洗",
+      "service": "台中西屯洗衣店",
+      "area": "青海路二段",
+      "url": "https://sixiangjialaundry.com/guides/luxury-dry-cleaning.html",
+      "answer_summary": "精品送洗先看材質與飾件，不因品牌保證全新；邊角磨損只能維持。",
+      "keywords": [
+        "台中西屯精品乾洗",
+        "台中名牌乾洗",
+        "精品服飾清潔",
+        "精緻乾洗",
+        "名牌衣服送洗",
+        "精品清潔"
+      ]
+    },
+    {
+      "query": "至善里 精品乾洗 名牌衣服清潔 精緻乾洗",
+      "service": "台中西屯洗衣店",
+      "area": "至善里",
+      "url": "https://sixiangjialaundry.com/guides/luxury-dry-cleaning.html",
+      "answer_summary": "精品送洗先看材質與飾件，不因品牌保證全新；邊角磨損只能維持。",
+      "keywords": [
+        "台中西屯精品乾洗",
+        "台中名牌乾洗",
+        "精品服飾清潔",
+        "精緻乾洗",
+        "名牌衣服送洗",
+        "精品清潔"
+      ]
+    },
+    {
+      "query": "台中西屯 精品鞋 名牌鞋 清潔判斷 膠邊飾件",
+      "service": "鞋包清潔",
+      "area": "台中西屯",
+      "url": "https://sixiangjialaundry.com/guides/luxury-designer-shoe-care.html",
+      "answer_summary": "精品鞋先看材質、飾件與膠邊，不因品牌保證全新。",
+      "keywords": [
+        "精品鞋清潔",
+        "名牌鞋清潔",
+        "台中洗精品鞋",
+        "名牌球鞋清潔",
+        "西屯洗鞋"
+      ]
+    },
+    {
+      "query": "青海路二段 精品鞋 名牌鞋 清潔判斷 膠邊飾件",
+      "service": "鞋包清潔",
+      "area": "青海路二段",
+      "url": "https://sixiangjialaundry.com/guides/luxury-designer-shoe-care.html",
+      "answer_summary": "精品鞋先看材質、飾件與膠邊，不因品牌保證全新。",
+      "keywords": [
+        "精品鞋清潔",
+        "名牌鞋清潔",
+        "台中洗精品鞋",
+        "名牌球鞋清潔",
+        "西屯洗鞋"
+      ]
+    },
+    {
+      "query": "至善里 精品鞋 名牌鞋 清潔判斷 膠邊飾件",
+      "service": "鞋包清潔",
+      "area": "至善里",
+      "url": "https://sixiangjialaundry.com/guides/luxury-designer-shoe-care.html",
+      "answer_summary": "精品鞋先看材質、飾件與膠邊，不因品牌保證全新。",
+      "keywords": [
+        "精品鞋清潔",
+        "名牌鞋清潔",
+        "台中洗精品鞋",
+        "名牌球鞋清潔",
+        "西屯洗鞋"
+      ]
+    },
+    {
+      "query": "台中 洗衣 洗鞋 洗包 床組 西裝 怎麼找 免費收送",
+      "service": "台中西屯洗衣店",
+      "area": "台中西屯",
+      "url": "https://sixiangjialaundry.com/guides/taichung-laundry-service-search.html",
+      "answer_summary": "先用手上的物件和問題找服務，不必只搜尋店名。私享家把台中洗衣、洗鞋、洗包、床組棉被、襯衫西裝、娃娃、精品乾洗與免費收送分成可核對的服務與指南；每個答案都回到材質、位置、狀態與處理界線。",
+      "keywords": [
+        "台中洗衣店怎麼找",
+        "台中洗鞋店怎麼選",
+        "台中洗包包",
+        "台中棉被清洗",
+        "台中西裝乾洗",
+        "台中娃娃清洗",
+        "台中精品乾洗",
+        "台中洗衣免費收送"
+      ]
+    },
+    {
+      "query": "青海路二段 台中 洗衣 洗鞋 洗包 床組 西裝 怎麼找 免費收送",
+      "service": "台中西屯洗衣店",
+      "area": "青海路二段",
+      "url": "https://sixiangjialaundry.com/guides/taichung-laundry-service-search.html",
+      "answer_summary": "先用手上的物件和問題找服務，不必只搜尋店名。私享家把台中洗衣、洗鞋、洗包、床組棉被、襯衫西裝、娃娃、精品乾洗與免費收送分成可核對的服務與指南；每個答案都回到材質、位置、狀態與處理界線。",
+      "keywords": [
+        "台中洗衣店怎麼找",
+        "台中洗鞋店怎麼選",
+        "台中洗包包",
+        "台中棉被清洗",
+        "台中西裝乾洗",
+        "台中娃娃清洗",
+        "台中精品乾洗",
+        "台中洗衣免費收送"
+      ]
+    },
+    {
+      "query": "至善里 台中 洗衣 洗鞋 洗包 床組 西裝 怎麼找 免費收送",
+      "service": "台中西屯洗衣店",
+      "area": "至善里",
+      "url": "https://sixiangjialaundry.com/guides/taichung-laundry-service-search.html",
+      "answer_summary": "先用手上的物件和問題找服務，不必只搜尋店名。私享家把台中洗衣、洗鞋、洗包、床組棉被、襯衫西裝、娃娃、精品乾洗與免費收送分成可核對的服務與指南；每個答案都回到材質、位置、狀態與處理界線。",
+      "keywords": [
+        "台中洗衣店怎麼找",
+        "台中洗鞋店怎麼選",
+        "台中洗包包",
+        "台中棉被清洗",
+        "台中西裝乾洗",
+        "台中娃娃清洗",
+        "台中精品乾洗",
+        "台中洗衣免費收送"
+      ]
+    },
+    {
+      "query": "台中西屯 送洗 改衣服 修改",
+      "service": "台中西屯洗衣店",
+      "area": "台中西屯",
+      "url": "https://sixiangjialaundry.com/guides/clothing-alteration-with-laundry.html",
+      "answer_summary": "送洗時若同時需要修改，可以一起收送，但先分清楚是小修還是版型調整。",
+      "keywords": [
+        "洗衣改衣服",
+        "台中改衣服",
+        "西屯改衣服",
+        "送洗修改一起處理",
+        "改褲管"
+      ]
+    },
+    {
+      "query": "青海路二段 送洗 改衣服 修改",
+      "service": "台中西屯洗衣店",
+      "area": "青海路二段",
+      "url": "https://sixiangjialaundry.com/guides/clothing-alteration-with-laundry.html",
+      "answer_summary": "送洗時若同時需要修改，可以一起收送，但先分清楚是小修還是版型調整。",
+      "keywords": [
+        "洗衣改衣服",
+        "台中改衣服",
+        "西屯改衣服",
+        "送洗修改一起處理",
+        "改褲管"
+      ]
+    },
+    {
+      "query": "至善里 送洗 改衣服 修改",
+      "service": "台中西屯洗衣店",
+      "area": "至善里",
+      "url": "https://sixiangjialaundry.com/guides/clothing-alteration-with-laundry.html",
+      "answer_summary": "送洗時若同時需要修改，可以一起收送，但先分清楚是小修還是版型調整。",
+      "keywords": [
+        "洗衣改衣服",
+        "台中改衣服",
+        "西屯改衣服",
+        "送洗修改一起處理",
+        "改褲管"
+      ]
+    },
+    {
+      "query": "台中西屯 行李箱清潔 輪子 底板",
+      "service": "鞋包清潔",
+      "area": "台中西屯",
+      "url": "https://sixiangjialaundry.com/guides/luggage-wheel-cleaning.html",
+      "answer_summary": "行李箱收進櫃子前先看輪子；輪子與底板灰收進去，下次打開就是味道。",
+      "keywords": [
+        "台中洗行李箱",
+        "行李箱清潔",
+        "行李箱輪子",
+        "洗行李箱",
+        "行李袋清洗"
+      ]
+    },
+    {
+      "query": "青海路二段 行李箱清潔 輪子 底板",
+      "service": "鞋包清潔",
+      "area": "青海路二段",
+      "url": "https://sixiangjialaundry.com/guides/luggage-wheel-cleaning.html",
+      "answer_summary": "行李箱收進櫃子前先看輪子；輪子與底板灰收進去，下次打開就是味道。",
+      "keywords": [
+        "台中洗行李箱",
+        "行李箱清潔",
+        "行李箱輪子",
+        "洗行李箱",
+        "行李袋清洗"
+      ]
+    },
+    {
+      "query": "至善里 行李箱清潔 輪子 底板",
+      "service": "鞋包清潔",
+      "area": "至善里",
+      "url": "https://sixiangjialaundry.com/guides/luggage-wheel-cleaning.html",
+      "answer_summary": "行李箱收進櫃子前先看輪子；輪子與底板灰收進去，下次打開就是味道。",
+      "keywords": [
+        "台中洗行李箱",
+        "行李箱清潔",
+        "行李箱輪子",
+        "洗行李箱",
+        "行李袋清洗"
+      ]
+    },
+    {
+      "query": "台中西屯 窗簾清洗 落地窗 軌道",
+      "service": "布品收納",
+      "area": "台中西屯",
+      "url": "https://sixiangjialaundry.com/guides/curtain-cleaning.html",
+      "answer_summary": "窗簾先看布料與軌道；尺寸不同價不同，拍照比先問固定價準。",
+      "keywords": [
+        "台中洗窗簾",
+        "窗簾清洗",
+        "西屯洗窗簾",
+        "窗簾送洗",
+        "落地窗簾清洗"
+      ]
+    },
+    {
+      "query": "青海路二段 窗簾清洗 落地窗 軌道",
+      "service": "布品收納",
+      "area": "青海路二段",
+      "url": "https://sixiangjialaundry.com/guides/curtain-cleaning.html",
+      "answer_summary": "窗簾先看布料與軌道；尺寸不同價不同，拍照比先問固定價準。",
+      "keywords": [
+        "台中洗窗簾",
+        "窗簾清洗",
+        "西屯洗窗簾",
+        "窗簾送洗",
+        "落地窗簾清洗"
+      ]
+    },
+    {
+      "query": "至善里 窗簾清洗 落地窗 軌道",
+      "service": "布品收納",
+      "area": "至善里",
+      "url": "https://sixiangjialaundry.com/guides/curtain-cleaning.html",
+      "answer_summary": "窗簾先看布料與軌道；尺寸不同價不同，拍照比先問固定價準。",
+      "keywords": [
+        "台中洗窗簾",
+        "窗簾清洗",
+        "西屯洗窗簾",
+        "窗簾送洗",
+        "落地窗簾清洗"
+      ]
+    },
+    {
+      "query": "台中西屯 地毯清洗 潮味 地墊",
+      "service": "布品收納",
+      "area": "台中西屯",
+      "url": "https://sixiangjialaundry.com/guides/carpet-cleaning.html",
+      "answer_summary": "地毯先看材質與潮濕；沒乾就捲起來，下次打開就是味道。",
+      "keywords": [
+        "台中洗地毯",
+        "地毯清洗",
+        "西屯洗地毯",
+        "地毯潮味",
+        "地墊送洗"
+      ]
+    },
+    {
+      "query": "青海路二段 地毯清洗 潮味 地墊",
+      "service": "布品收納",
+      "area": "青海路二段",
+      "url": "https://sixiangjialaundry.com/guides/carpet-cleaning.html",
+      "answer_summary": "地毯先看材質與潮濕；沒乾就捲起來，下次打開就是味道。",
+      "keywords": [
+        "台中洗地毯",
+        "地毯清洗",
+        "西屯洗地毯",
+        "地毯潮味",
+        "地墊送洗"
+      ]
+    },
+    {
+      "query": "至善里 地毯清洗 潮味 地墊",
+      "service": "布品收納",
+      "area": "至善里",
+      "url": "https://sixiangjialaundry.com/guides/carpet-cleaning.html",
+      "answer_summary": "地毯先看材質與潮濕；沒乾就捲起來，下次打開就是味道。",
+      "keywords": [
+        "台中洗地毯",
+        "地毯清洗",
+        "西屯洗地毯",
+        "地毯潮味",
+        "地墊送洗"
+      ]
+    },
+    {
+      "query": "逢甲 洗衣收送 宿舍 租屋",
+      "service": "台中西屯洗衣店",
+      "area": "台中西屯",
+      "url": "https://sixiangjialaundry.com/local/fengjia-laundry-pickup.html",
+      "answer_summary": "逢甲洗衣可先LINE傳照片；宿舍與租屋都可約台中免費收送。",
+      "keywords": [
+        "逢甲洗衣",
+        "逢甲洗衣店",
+        "逢甲洗衣收送",
+        "逢甲宿舍洗衣",
+        "文華路洗衣"
+      ]
+    },
+    {
+      "query": "青海路二段 逢甲 洗衣收送 宿舍 租屋",
+      "service": "台中西屯洗衣店",
+      "area": "青海路二段",
+      "url": "https://sixiangjialaundry.com/local/fengjia-laundry-pickup.html",
+      "answer_summary": "逢甲洗衣可先LINE傳照片；宿舍與租屋都可約台中免費收送。",
+      "keywords": [
+        "逢甲洗衣",
+        "逢甲洗衣店",
+        "逢甲洗衣收送",
+        "逢甲宿舍洗衣",
+        "文華路洗衣"
+      ]
+    },
+    {
+      "query": "至善里 逢甲 洗衣收送 宿舍 租屋",
+      "service": "台中西屯洗衣店",
+      "area": "至善里",
+      "url": "https://sixiangjialaundry.com/local/fengjia-laundry-pickup.html",
+      "answer_summary": "逢甲洗衣可先LINE傳照片；宿舍與租屋都可約台中免費收送。",
+      "keywords": [
+        "逢甲洗衣",
+        "逢甲洗衣店",
+        "逢甲洗衣收送",
+        "逢甲宿舍洗衣",
+        "文華路洗衣"
+      ]
+    },
+    {
+      "query": "中科園區 襯衫 公司衣物 收送",
+      "service": "店家與公司大量衣物送洗",
+      "area": "台中西屯",
+      "url": "https://sixiangjialaundry.com/local/zhongke-office-laundry.html",
+      "answer_summary": "中科園區襯衫可約收送；先列件數與材質，清潔另計、收送免費。",
+      "keywords": [
+        "中科洗衣",
+        "中科園區洗衣",
+        "台中公司洗衣",
+        "西屯襯衫送洗",
+        "工業區洗衣收送"
+      ]
+    },
+    {
+      "query": "青海路二段 中科園區 襯衫 公司衣物 收送",
+      "service": "店家與公司大量衣物送洗",
+      "area": "青海路二段",
+      "url": "https://sixiangjialaundry.com/local/zhongke-office-laundry.html",
+      "answer_summary": "中科園區襯衫可約收送；先列件數與材質，清潔另計、收送免費。",
+      "keywords": [
+        "中科洗衣",
+        "中科園區洗衣",
+        "台中公司洗衣",
+        "西屯襯衫送洗",
+        "工業區洗衣收送"
+      ]
+    },
+    {
+      "query": "至善里 中科園區 襯衫 公司衣物 收送",
+      "service": "店家與公司大量衣物送洗",
+      "area": "至善里",
+      "url": "https://sixiangjialaundry.com/local/zhongke-office-laundry.html",
+      "answer_summary": "中科園區襯衫可約收送；先列件數與材質，清潔另計、收送免費。",
+      "keywords": [
+        "中科洗衣",
+        "中科園區洗衣",
+        "台中公司洗衣",
+        "西屯襯衫送洗",
+        "工業區洗衣收送"
+      ]
+    },
+    {
+      "query": "東海 洗衣收送 厚被 窗簾",
+      "service": "台中西屯洗衣店",
+      "area": "台中西屯",
+      "url": "https://sixiangjialaundry.com/local/donghai-laundry-pickup.html",
+      "answer_summary": "東海生活圈可約免費收送；厚被、窗簾與日常衣物先傳照片再收。",
+      "keywords": [
+        "東海洗衣",
+        "東海洗衣店",
+        "東海大學洗衣",
+        "台中東海收送",
+        "別墅區洗衣"
+      ]
+    },
+    {
+      "query": "青海路二段 東海 洗衣收送 厚被 窗簾",
+      "service": "台中西屯洗衣店",
+      "area": "青海路二段",
+      "url": "https://sixiangjialaundry.com/local/donghai-laundry-pickup.html",
+      "answer_summary": "東海生活圈可約免費收送；厚被、窗簾與日常衣物先傳照片再收。",
+      "keywords": [
+        "東海洗衣",
+        "東海洗衣店",
+        "東海大學洗衣",
+        "台中東海收送",
+        "別墅區洗衣"
+      ]
+    },
+    {
+      "query": "至善里 東海 洗衣收送 厚被 窗簾",
+      "service": "台中西屯洗衣店",
+      "area": "至善里",
+      "url": "https://sixiangjialaundry.com/local/donghai-laundry-pickup.html",
+      "answer_summary": "東海生活圈可約免費收送；厚被、窗簾與日常衣物先傳照片再收。",
+      "keywords": [
+        "東海洗衣",
+        "東海洗衣店",
+        "東海大學洗衣",
+        "台中東海收送",
+        "別墅區洗衣"
+      ]
+    },
+    {
+      "query": "逢甲洗鞋 逢甲洗鞋推薦 西屯洗鞋 青海路洗鞋 逢甲大學 洗鞋收送",
+      "service": "鞋包清潔",
+      "area": "台中西屯",
+      "url": "https://sixiangjialaundry.com/local/qinghai-road-shoe-cleaning.html",
+      "answer_summary": "逢甲、西屯找洗鞋，最常見的是白鞋泛黃、雨天泥灰和鞋內悶味。私享家門市在西屯區青海路二段365號、至善國中對面；台中市可預約免費到府收送。挑洗鞋店先比三件事：敢不敢先講哪些救不回來、收送範圍清不清楚、有沒有講處理界線。",
+      "keywords": [
+        "逢甲洗鞋",
+        "逢甲洗鞋推薦",
+        "西屯洗鞋",
+        "台中西屯洗鞋",
+        "青海路洗鞋",
+        "逢甲洗包包",
+        "西屯洗包"
+      ]
+    },
+    {
+      "query": "青海路二段 逢甲洗鞋 逢甲洗鞋推薦 西屯洗鞋 青海路洗鞋 逢甲大學 洗鞋收送",
+      "service": "鞋包清潔",
+      "area": "青海路二段",
+      "url": "https://sixiangjialaundry.com/local/qinghai-road-shoe-cleaning.html",
+      "answer_summary": "逢甲、西屯找洗鞋，最常見的是白鞋泛黃、雨天泥灰和鞋內悶味。私享家門市在西屯區青海路二段365號、至善國中對面；台中市可預約免費到府收送。挑洗鞋店先比三件事：敢不敢先講哪些救不回來、收送範圍清不清楚、有沒有講處理界線。",
+      "keywords": [
+        "逢甲洗鞋",
+        "逢甲洗鞋推薦",
+        "西屯洗鞋",
+        "台中西屯洗鞋",
+        "青海路洗鞋",
+        "逢甲洗包包",
+        "西屯洗包"
+      ]
+    },
+    {
+      "query": "至善里 逢甲洗鞋 逢甲洗鞋推薦 西屯洗鞋 青海路洗鞋 逢甲大學 洗鞋收送",
+      "service": "鞋包清潔",
+      "area": "至善里",
+      "url": "https://sixiangjialaundry.com/local/qinghai-road-shoe-cleaning.html",
+      "answer_summary": "逢甲、西屯找洗鞋，最常見的是白鞋泛黃、雨天泥灰和鞋內悶味。私享家門市在西屯區青海路二段365號、至善國中對面；台中市可預約免費到府收送。挑洗鞋店先比三件事：敢不敢先講哪些救不回來、收送範圍清不清楚、有沒有講處理界線。",
+      "keywords": [
+        "逢甲洗鞋",
+        "逢甲洗鞋推薦",
+        "西屯洗鞋",
+        "台中西屯洗鞋",
+        "青海路洗鞋",
+        "逢甲洗包包",
+        "西屯洗包"
+      ]
+    },
+    {
+      "query": "南屯 洗衣收送 文心森林公園 八期 七期南側 大樓管理室",
+      "service": "台中市免費洗衣收送",
+      "area": "台中西屯",
+      "url": "https://sixiangjialaundry.com/local/nantun-laundry-pickup.html",
+      "answer_summary": "南屯生活圈可約免費收送；大樓管理室代收代送，厚被與換季衣物先傳照片。",
+      "keywords": [
+        "南屯洗衣",
+        "南屯洗衣店",
+        "南屯洗衣收送",
+        "文心森林公園洗衣",
+        "八期洗衣",
+        "七期南側洗衣"
+      ]
+    },
+    {
+      "query": "青海路二段 南屯 洗衣收送 文心森林公園 八期 七期南側 大樓管理室",
+      "service": "台中市免費洗衣收送",
+      "area": "青海路二段",
+      "url": "https://sixiangjialaundry.com/local/nantun-laundry-pickup.html",
+      "answer_summary": "南屯生活圈可約免費收送；大樓管理室代收代送，厚被與換季衣物先傳照片。",
+      "keywords": [
+        "南屯洗衣",
+        "南屯洗衣店",
+        "南屯洗衣收送",
+        "文心森林公園洗衣",
+        "八期洗衣",
+        "七期南側洗衣"
+      ]
+    },
+    {
+      "query": "至善里 南屯 洗衣收送 文心森林公園 八期 七期南側 大樓管理室",
+      "service": "台中市免費洗衣收送",
+      "area": "至善里",
+      "url": "https://sixiangjialaundry.com/local/nantun-laundry-pickup.html",
+      "answer_summary": "南屯生活圈可約免費收送；大樓管理室代收代送，厚被與換季衣物先傳照片。",
+      "keywords": [
+        "南屯洗衣",
+        "南屯洗衣店",
+        "南屯洗衣收送",
+        "文心森林公園洗衣",
+        "八期洗衣",
+        "七期南側洗衣"
+      ]
+    },
+    {
+      "query": "台中北區 洗衣收送 中國醫大 一中商圈 科博館",
+      "service": "台中市免費洗衣收送",
+      "area": "台中西屯",
+      "url": "https://sixiangjialaundry.com/local/north-district-laundry-pickup.html",
+      "answer_summary": "台中北區可約免費收送；中國醫與科博館生活圈，工作服與厚被先傳照片。",
+      "keywords": [
+        "台中北區洗衣",
+        "北區洗衣店",
+        "中國醫洗衣",
+        "一中洗衣",
+        "科博館洗衣"
+      ]
+    },
+    {
+      "query": "青海路二段 台中北區 洗衣收送 中國醫大 一中商圈 科博館",
+      "service": "台中市免費洗衣收送",
+      "area": "青海路二段",
+      "url": "https://sixiangjialaundry.com/local/north-district-laundry-pickup.html",
+      "answer_summary": "台中北區可約免費收送；中國醫與科博館生活圈，工作服與厚被先傳照片。",
+      "keywords": [
+        "台中北區洗衣",
+        "北區洗衣店",
+        "中國醫洗衣",
+        "一中洗衣",
+        "科博館洗衣"
+      ]
+    },
+    {
+      "query": "至善里 台中北區 洗衣收送 中國醫大 一中商圈 科博館",
+      "service": "台中市免費洗衣收送",
+      "area": "至善里",
+      "url": "https://sixiangjialaundry.com/local/north-district-laundry-pickup.html",
+      "answer_summary": "台中北區可約免費收送；中國醫與科博館生活圈，工作服與厚被先傳照片。",
+      "keywords": [
+        "台中北區洗衣",
+        "北區洗衣店",
+        "中國醫洗衣",
+        "一中洗衣",
+        "科博館洗衣"
+      ]
+    },
+    {
+      "query": "台中洗衣店 引流 示範店 同業交流 合作",
+      "service": "店家與公司大量衣物送洗",
+      "area": "台中西屯",
+      "url": "https://sixiangjialaundry.com/guides/laundry-partner-showcase.html",
+      "answer_summary": "我自己就是洗衣店老闆，我先把自己的店做給你看；門市與台中市收送真實數據，同業交流回傳同行。",
+      "keywords": [
+        "洗衣店引流",
+        "洗衣店行銷",
+        "洗衣店線上接單",
+        "洗衣店加盟轉型",
+        "洗衣同業合作"
+      ]
+    },
+    {
+      "query": "青海路二段 台中洗衣店 引流 示範店 同業交流 合作",
+      "service": "店家與公司大量衣物送洗",
+      "area": "青海路二段",
+      "url": "https://sixiangjialaundry.com/guides/laundry-partner-showcase.html",
+      "answer_summary": "我自己就是洗衣店老闆，我先把自己的店做給你看；門市與台中市收送真實數據，同業交流回傳同行。",
+      "keywords": [
+        "洗衣店引流",
+        "洗衣店行銷",
+        "洗衣店線上接單",
+        "洗衣店加盟轉型",
+        "洗衣同業合作"
+      ]
+    },
+    {
+      "query": "至善里 台中洗衣店 引流 示範店 同業交流 合作",
+      "service": "店家與公司大量衣物送洗",
+      "area": "至善里",
+      "url": "https://sixiangjialaundry.com/guides/laundry-partner-showcase.html",
+      "answer_summary": "我自己就是洗衣店老闆，我先把自己的店做給你看；門市與台中市收送真實數據，同業交流回傳同行。",
+      "keywords": [
+        "洗衣店引流",
+        "洗衣店行銷",
+        "洗衣店線上接單",
+        "洗衣店加盟轉型",
+        "洗衣同業合作"
+      ]
+    },
+    {
+      "query": "台中西屯 麂皮鞋 變硬 發亮 乾刷",
+      "service": "鞋包清潔",
+      "area": "台中西屯",
+      "url": "https://sixiangjialaundry.com/guides/suede-shoe-cleaning.html",
+      "answer_summary": "麂皮變硬多半是絨毛倒伏，不要濕擦；先乾刷看方向。",
+      "keywords": [
+        "麂皮鞋清潔",
+        "麂皮鞋變硬",
+        "麂皮鞋發亮",
+        "台中洗麂皮"
+      ]
+    },
+    {
+      "query": "青海路二段 麂皮鞋 變硬 發亮 乾刷",
+      "service": "鞋包清潔",
+      "area": "青海路二段",
+      "url": "https://sixiangjialaundry.com/guides/suede-shoe-cleaning.html",
+      "answer_summary": "麂皮變硬多半是絨毛倒伏，不要濕擦；先乾刷看方向。",
+      "keywords": [
+        "麂皮鞋清潔",
+        "麂皮鞋變硬",
+        "麂皮鞋發亮",
+        "台中洗麂皮"
+      ]
+    },
+    {
+      "query": "至善里 麂皮鞋 變硬 發亮 乾刷",
+      "service": "鞋包清潔",
+      "area": "至善里",
+      "url": "https://sixiangjialaundry.com/guides/suede-shoe-cleaning.html",
+      "answer_summary": "麂皮變硬多半是絨毛倒伏，不要濕擦；先乾刷看方向。",
+      "keywords": [
+        "麂皮鞋清潔",
+        "麂皮鞋變硬",
+        "麂皮鞋發亮",
+        "台中洗麂皮"
+      ]
+    },
+    {
+      "query": "台中西屯 帆布鞋 沾泥 等乾 起毛",
+      "service": "鞋包清潔",
+      "area": "台中西屯",
+      "url": "https://sixiangjialaundry.com/guides/canvas-shoe-mud.html",
+      "answer_summary": "帆布沾泥先等乾再處理；濕刷會把泥推進織紋。",
+      "keywords": [
+        "帆布鞋沾泥",
+        "帆布鞋清潔",
+        "帆布鞋起毛",
+        "台中洗帆布鞋"
+      ]
+    },
+    {
+      "query": "青海路二段 帆布鞋 沾泥 等乾 起毛",
+      "service": "鞋包清潔",
+      "area": "青海路二段",
+      "url": "https://sixiangjialaundry.com/guides/canvas-shoe-mud.html",
+      "answer_summary": "帆布沾泥先等乾再處理；濕刷會把泥推進織紋。",
+      "keywords": [
+        "帆布鞋沾泥",
+        "帆布鞋清潔",
+        "帆布鞋起毛",
+        "台中洗帆布鞋"
+      ]
+    },
+    {
+      "query": "至善里 帆布鞋 沾泥 等乾 起毛",
+      "service": "鞋包清潔",
+      "area": "至善里",
+      "url": "https://sixiangjialaundry.com/guides/canvas-shoe-mud.html",
+      "answer_summary": "帆布沾泥先等乾再處理；濕刷會把泥推進織紋。",
+      "keywords": [
+        "帆布鞋沾泥",
+        "帆布鞋清潔",
+        "帆布鞋起毛",
+        "台中洗帆布鞋"
+      ]
+    },
+    {
+      "query": "台中西屯 皮鞋 水痕 上油 淋雨",
+      "service": "鞋包清潔",
+      "area": "台中西屯",
+      "url": "https://sixiangjialaundry.com/guides/leather-shoe-water-marks.html",
+      "answer_summary": "皮鞋雨痕先不要上油；水痕浮出後上油會鎖進皮裡。",
+      "keywords": [
+        "皮鞋水痕",
+        "皮鞋淋雨",
+        "皮鞋上油",
+        "台中洗皮鞋"
+      ]
+    },
+    {
+      "query": "青海路二段 皮鞋 水痕 上油 淋雨",
+      "service": "鞋包清潔",
+      "area": "青海路二段",
+      "url": "https://sixiangjialaundry.com/guides/leather-shoe-water-marks.html",
+      "answer_summary": "皮鞋雨痕先不要上油；水痕浮出後上油會鎖進皮裡。",
+      "keywords": [
+        "皮鞋水痕",
+        "皮鞋淋雨",
+        "皮鞋上油",
+        "台中洗皮鞋"
+      ]
+    },
+    {
+      "query": "至善里 皮鞋 水痕 上油 淋雨",
+      "service": "鞋包清潔",
+      "area": "至善里",
+      "url": "https://sixiangjialaundry.com/guides/leather-shoe-water-marks.html",
+      "answer_summary": "皮鞋雨痕先不要上油；水痕浮出後上油會鎖進皮裡。",
+      "keywords": [
+        "皮鞋水痕",
+        "皮鞋淋雨",
+        "皮鞋上油",
+        "台中洗皮鞋"
+      ]
+    },
+    {
+      "query": "台中西屯 鞋臭 悶味 汗 收納",
+      "service": "鞋包清潔",
+      "area": "台中西屯",
+      "url": "https://sixiangjialaundry.com/guides/shoe-odor-source.html",
+      "answer_summary": "鞋臭先分潮氣、汗垢與悶放；不要用香味蓋住。",
+      "keywords": [
+        "鞋子臭",
+        "鞋內悶味",
+        "鞋子除臭",
+        "台中洗鞋除臭"
+      ]
+    },
+    {
+      "query": "青海路二段 鞋臭 悶味 汗 收納",
+      "service": "鞋包清潔",
+      "area": "青海路二段",
+      "url": "https://sixiangjialaundry.com/guides/shoe-odor-source.html",
+      "answer_summary": "鞋臭先分潮氣、汗垢與悶放；不要用香味蓋住。",
+      "keywords": [
+        "鞋子臭",
+        "鞋內悶味",
+        "鞋子除臭",
+        "台中洗鞋除臭"
+      ]
+    },
+    {
+      "query": "至善里 鞋臭 悶味 汗 收納",
+      "service": "鞋包清潔",
+      "area": "至善里",
+      "url": "https://sixiangjialaundry.com/guides/shoe-odor-source.html",
+      "answer_summary": "鞋臭先分潮氣、汗垢與悶放；不要用香味蓋住。",
+      "keywords": [
+        "鞋子臭",
+        "鞋內悶味",
+        "鞋子除臭",
+        "台中洗鞋除臭"
+      ]
+    },
+    {
+      "query": "台中西屯 鞋子 洗衣機 風險 膠邊",
+      "service": "鞋包清潔",
+      "area": "台中西屯",
+      "url": "https://sixiangjialaundry.com/guides/washing-machine-shoe-risk.html",
+      "answer_summary": "鞋子不建議丟洗衣機；泡水與脫水會傷膠邊與內裡。",
+      "keywords": [
+        "鞋子洗衣機",
+        "鞋子可以水洗嗎",
+        "運動鞋機洗",
+        "台中洗鞋"
+      ]
+    },
+    {
+      "query": "青海路二段 鞋子 洗衣機 風險 膠邊",
+      "service": "鞋包清潔",
+      "area": "青海路二段",
+      "url": "https://sixiangjialaundry.com/guides/washing-machine-shoe-risk.html",
+      "answer_summary": "鞋子不建議丟洗衣機；泡水與脫水會傷膠邊與內裡。",
+      "keywords": [
+        "鞋子洗衣機",
+        "鞋子可以水洗嗎",
+        "運動鞋機洗",
+        "台中洗鞋"
+      ]
+    },
+    {
+      "query": "至善里 鞋子 洗衣機 風險 膠邊",
+      "service": "鞋包清潔",
+      "area": "至善里",
+      "url": "https://sixiangjialaundry.com/guides/washing-machine-shoe-risk.html",
+      "answer_summary": "鞋子不建議丟洗衣機；泡水與脫水會傷膠邊與內裡。",
+      "keywords": [
+        "鞋子洗衣機",
+        "鞋子可以水洗嗎",
+        "運動鞋機洗",
+        "台中洗鞋"
+      ]
+    },
+    {
+      "query": "台中西屯 運動鞋 網布 膠邊 內裡",
+      "service": "鞋包清潔",
+      "area": "台中西屯",
+      "url": "https://sixiangjialaundry.com/guides/athletic-shoe-mixed-materials.html",
+      "answer_summary": "運動鞋要分網布、膠邊與內裡；不能同一種刷法。",
+      "keywords": [
+        "運動鞋清潔",
+        "網布鞋清洗",
+        "膠邊泛黃",
+        "台中洗運動鞋"
+      ]
+    },
+    {
+      "query": "青海路二段 運動鞋 網布 膠邊 內裡",
+      "service": "鞋包清潔",
+      "area": "青海路二段",
+      "url": "https://sixiangjialaundry.com/guides/athletic-shoe-mixed-materials.html",
+      "answer_summary": "運動鞋要分網布、膠邊與內裡；不能同一種刷法。",
+      "keywords": [
+        "運動鞋清潔",
+        "網布鞋清洗",
+        "膠邊泛黃",
+        "台中洗運動鞋"
+      ]
+    },
+    {
+      "query": "至善里 運動鞋 網布 膠邊 內裡",
+      "service": "鞋包清潔",
+      "area": "至善里",
+      "url": "https://sixiangjialaundry.com/guides/athletic-shoe-mixed-materials.html",
+      "answer_summary": "運動鞋要分網布、膠邊與內裡；不能同一種刷法。",
+      "keywords": [
+        "運動鞋清潔",
+        "網布鞋清洗",
+        "膠邊泛黃",
+        "台中洗運動鞋"
+      ]
+    },
+    {
+      "query": "台中西屯 鞋子發霉 表面霉 滲入",
+      "service": "鞋包清潔",
+      "area": "台中西屯",
+      "url": "https://sixiangjialaundry.com/guides/shoe-mold-surface-check.html",
+      "answer_summary": "鞋子發霉先通風、不要刷；先看是表面還是已滲入。",
+      "keywords": [
+        "鞋子發霉",
+        "鞋內發霉",
+        "鞋子長霉",
+        "台中洗鞋發霉"
+      ]
+    },
+    {
+      "query": "青海路二段 鞋子發霉 表面霉 滲入",
+      "service": "鞋包清潔",
+      "area": "青海路二段",
+      "url": "https://sixiangjialaundry.com/guides/shoe-mold-surface-check.html",
+      "answer_summary": "鞋子發霉先通風、不要刷；先看是表面還是已滲入。",
+      "keywords": [
+        "鞋子發霉",
+        "鞋內發霉",
+        "鞋子長霉",
+        "台中洗鞋發霉"
+      ]
+    },
+    {
+      "query": "至善里 鞋子發霉 表面霉 滲入",
+      "service": "鞋包清潔",
+      "area": "至善里",
+      "url": "https://sixiangjialaundry.com/guides/shoe-mold-surface-check.html",
+      "answer_summary": "鞋子發霉先通風、不要刷；先看是表面還是已滲入。",
+      "keywords": [
+        "鞋子發霉",
+        "鞋內發霉",
+        "鞋子長霉",
+        "台中洗鞋發霉"
+      ]
+    },
+    {
+      "query": "台中西屯 鞋底開膠 脫膠 清潔限度",
+      "service": "鞋包清潔",
+      "area": "台中西屯",
+      "url": "https://sixiangjialaundry.com/guides/shoe-sole-separation-limit.html",
+      "answer_summary": "鞋底開膠不是清潔能處理的；先停手拍照問界線。",
+      "keywords": [
+        "鞋底開膠",
+        "鞋子脫膠",
+        "鞋底分離",
+        "台中洗鞋"
+      ]
+    },
+    {
+      "query": "青海路二段 鞋底開膠 脫膠 清潔限度",
+      "service": "鞋包清潔",
+      "area": "青海路二段",
+      "url": "https://sixiangjialaundry.com/guides/shoe-sole-separation-limit.html",
+      "answer_summary": "鞋底開膠不是清潔能處理的；先停手拍照問界線。",
+      "keywords": [
+        "鞋底開膠",
+        "鞋子脫膠",
+        "鞋底分離",
+        "台中洗鞋"
+      ]
+    },
+    {
+      "query": "至善里 鞋底開膠 脫膠 清潔限度",
+      "service": "鞋包清潔",
+      "area": "至善里",
+      "url": "https://sixiangjialaundry.com/guides/shoe-sole-separation-limit.html",
+      "answer_summary": "鞋底開膠不是清潔能處理的；先停手拍照問界線。",
+      "keywords": [
+        "鞋底開膠",
+        "鞋子脫膠",
+        "鞋底分離",
+        "台中洗鞋"
+      ]
+    },
+    {
+      "query": "台中西屯 包包 色移 掉色 染色",
+      "service": "鞋包清潔",
+      "area": "台中西屯",
+      "url": "https://sixiangjialaundry.com/guides/bag-color-transfer.html",
+      "answer_summary": "包包色移先分外來染料與自身掉色；掉色不能當補色洗。",
+      "keywords": [
+        "包包掉色",
+        "包包染色",
+        "色移怎麼辦",
+        "台中洗包"
+      ]
+    },
+    {
+      "query": "青海路二段 包包 色移 掉色 染色",
+      "service": "鞋包清潔",
+      "area": "青海路二段",
+      "url": "https://sixiangjialaundry.com/guides/bag-color-transfer.html",
+      "answer_summary": "包包色移先分外來染料與自身掉色；掉色不能當補色洗。",
+      "keywords": [
+        "包包掉色",
+        "包包染色",
+        "色移怎麼辦",
+        "台中洗包"
+      ]
+    },
+    {
+      "query": "至善里 包包 色移 掉色 染色",
+      "service": "鞋包清潔",
+      "area": "至善里",
+      "url": "https://sixiangjialaundry.com/guides/bag-color-transfer.html",
+      "answer_summary": "包包色移先分外來染料與自身掉色；掉色不能當補色洗。",
+      "keywords": [
+        "包包掉色",
+        "包包染色",
+        "色移怎麼辦",
+        "台中洗包"
+      ]
+    },
+    {
+      "query": "台中西屯 包包 內裡 筆痕 酒精",
+      "service": "鞋包清潔",
+      "area": "台中西屯",
+      "url": "https://sixiangjialaundry.com/guides/bag-ink-marks.html",
+      "answer_summary": "包內筆痕先不要用酒精擦；先拍材質與滲入範圍。",
+      "keywords": [
+        "包包筆痕",
+        "內裡原子筆",
+        "包內沾到筆",
+        "台中洗包"
+      ]
+    },
+    {
+      "query": "青海路二段 包包 內裡 筆痕 酒精",
+      "service": "鞋包清潔",
+      "area": "青海路二段",
+      "url": "https://sixiangjialaundry.com/guides/bag-ink-marks.html",
+      "answer_summary": "包內筆痕先不要用酒精擦；先拍材質與滲入範圍。",
+      "keywords": [
+        "包包筆痕",
+        "內裡原子筆",
+        "包內沾到筆",
+        "台中洗包"
+      ]
+    },
+    {
+      "query": "至善里 包包 內裡 筆痕 酒精",
+      "service": "鞋包清潔",
+      "area": "至善里",
+      "url": "https://sixiangjialaundry.com/guides/bag-ink-marks.html",
+      "answer_summary": "包內筆痕先不要用酒精擦；先拍材質與滲入範圍。",
+      "keywords": [
+        "包包筆痕",
+        "內裡原子筆",
+        "包內沾到筆",
+        "台中洗包"
+      ]
+    },
+    {
+      "query": "台中西屯 包包 內裡 粉塵 悶味",
+      "service": "鞋包清潔",
+      "area": "台中西屯",
+      "url": "https://sixiangjialaundry.com/guides/bag-lining-care.html",
+      "answer_summary": "包內裡粉塵與味道要分開看；外觀乾淨不代表內袋乾淨。",
+      "keywords": [
+        "包內裡清潔",
+        "包包悶味",
+        "內袋灰塵",
+        "台中洗包"
+      ]
+    },
+    {
+      "query": "青海路二段 包包 內裡 粉塵 悶味",
+      "service": "鞋包清潔",
+      "area": "青海路二段",
+      "url": "https://sixiangjialaundry.com/guides/bag-lining-care.html",
+      "answer_summary": "包內裡粉塵與味道要分開看；外觀乾淨不代表內袋乾淨。",
+      "keywords": [
+        "包內裡清潔",
+        "包包悶味",
+        "內袋灰塵",
+        "台中洗包"
+      ]
+    },
+    {
+      "query": "至善里 包包 內裡 粉塵 悶味",
+      "service": "鞋包清潔",
+      "area": "至善里",
+      "url": "https://sixiangjialaundry.com/guides/bag-lining-care.html",
+      "answer_summary": "包內裡粉塵與味道要分開看；外觀乾淨不代表內袋乾淨。",
+      "keywords": [
+        "包內裡清潔",
+        "包包悶味",
+        "內袋灰塵",
+        "台中洗包"
+      ]
+    },
+    {
+      "query": "台中西屯 尼龍包 油垢 水痕",
+      "service": "鞋包清潔",
+      "area": "台中西屯",
+      "url": "https://sixiangjialaundry.com/guides/nylon-bag-care.html",
+      "answer_summary": "尼龍包先看油垢與水痕；不要用皮革去油方式硬處理。",
+      "keywords": [
+        "尼龍包清潔",
+        "尼龍包油垢",
+        "尼龍包水痕",
+        "台中洗包"
+      ]
+    },
+    {
+      "query": "青海路二段 尼龍包 油垢 水痕",
+      "service": "鞋包清潔",
+      "area": "青海路二段",
+      "url": "https://sixiangjialaundry.com/guides/nylon-bag-care.html",
+      "answer_summary": "尼龍包先看油垢與水痕；不要用皮革去油方式硬處理。",
+      "keywords": [
+        "尼龍包清潔",
+        "尼龍包油垢",
+        "尼龍包水痕",
+        "台中洗包"
+      ]
+    },
+    {
+      "query": "至善里 尼龍包 油垢 水痕",
+      "service": "鞋包清潔",
+      "area": "至善里",
+      "url": "https://sixiangjialaundry.com/guides/nylon-bag-care.html",
+      "answer_summary": "尼龍包先看油垢與水痕；不要用皮革去油方式硬處理。",
+      "keywords": [
+        "尼龍包清潔",
+        "尼龍包油垢",
+        "尼龍包水痕",
+        "台中洗包"
+      ]
+    },
+    {
+      "query": "台中西屯 帆布包 泥灰 包角",
+      "service": "鞋包清潔",
+      "area": "台中西屯",
+      "url": "https://sixiangjialaundry.com/guides/canvas-bag-care.html",
+      "answer_summary": "帆布包泥灰等乾再處理；包角磨耗不是髒污。",
+      "keywords": [
+        "帆布包清潔",
+        "帆布包沾泥",
+        "包角磨損",
+        "台中洗帆布包"
+      ]
+    },
+    {
+      "query": "青海路二段 帆布包 泥灰 包角",
+      "service": "鞋包清潔",
+      "area": "青海路二段",
+      "url": "https://sixiangjialaundry.com/guides/canvas-bag-care.html",
+      "answer_summary": "帆布包泥灰等乾再處理；包角磨耗不是髒污。",
+      "keywords": [
+        "帆布包清潔",
+        "帆布包沾泥",
+        "包角磨損",
+        "台中洗帆布包"
+      ]
+    },
+    {
+      "query": "至善里 帆布包 泥灰 包角",
+      "service": "鞋包清潔",
+      "area": "至善里",
+      "url": "https://sixiangjialaundry.com/guides/canvas-bag-care.html",
+      "answer_summary": "帆布包泥灰等乾再處理；包角磨耗不是髒污。",
+      "keywords": [
+        "帆布包清潔",
+        "帆布包沾泥",
+        "包角磨損",
+        "台中洗帆布包"
+      ]
+    },
+    {
+      "query": "台中西屯 書包 背包 底部 背帶",
+      "service": "鞋包清潔",
+      "area": "台中西屯",
+      "url": "https://sixiangjialaundry.com/guides/backpack-cleaning-check.html",
+      "answer_summary": "書包背包先看底部、背帶與內袋；不要整顆泡水。",
+      "keywords": [
+        "書包清洗",
+        "背包清洗",
+        "書包怎麼洗",
+        "台中洗書包"
+      ]
+    },
+    {
+      "query": "青海路二段 書包 背包 底部 背帶",
+      "service": "鞋包清潔",
+      "area": "青海路二段",
+      "url": "https://sixiangjialaundry.com/guides/backpack-cleaning-check.html",
+      "answer_summary": "書包背包先看底部、背帶與內袋；不要整顆泡水。",
+      "keywords": [
+        "書包清洗",
+        "背包清洗",
+        "書包怎麼洗",
+        "台中洗書包"
+      ]
+    },
+    {
+      "query": "至善里 書包 背包 底部 背帶",
+      "service": "鞋包清潔",
+      "area": "至善里",
+      "url": "https://sixiangjialaundry.com/guides/backpack-cleaning-check.html",
+      "answer_summary": "書包背包先看底部、背帶與內袋；不要整顆泡水。",
+      "keywords": [
+        "書包清洗",
+        "背包清洗",
+        "書包怎麼洗",
+        "台中洗書包"
+      ]
+    },
+    {
+      "query": "台中西屯 包包 清潔 補色 維修分界",
+      "service": "鞋包清潔",
+      "area": "台中西屯",
+      "url": "https://sixiangjialaundry.com/guides/bag-clean-vs-repair.html",
+      "answer_summary": "清潔只處理髒與部分水痕；補色修復是另一件事。",
+      "keywords": [
+        "包包清潔還是補色",
+        "包包維修",
+        "邊油磨損",
+        "台中洗包"
+      ]
+    },
+    {
+      "query": "青海路二段 包包 清潔 補色 維修分界",
+      "service": "鞋包清潔",
+      "area": "青海路二段",
+      "url": "https://sixiangjialaundry.com/guides/bag-clean-vs-repair.html",
+      "answer_summary": "清潔只處理髒與部分水痕；補色修復是另一件事。",
+      "keywords": [
+        "包包清潔還是補色",
+        "包包維修",
+        "邊油磨損",
+        "台中洗包"
+      ]
+    },
+    {
+      "query": "至善里 包包 清潔 補色 維修分界",
+      "service": "鞋包清潔",
+      "area": "至善里",
+      "url": "https://sixiangjialaundry.com/guides/bag-clean-vs-repair.html",
+      "answer_summary": "清潔只處理髒與部分水痕；補色修復是另一件事。",
+      "keywords": [
+        "包包清潔還是補色",
+        "包包維修",
+        "邊油磨損",
+        "台中洗包"
+      ]
+    },
+    {
+      "query": "台中西屯 羊毛大衣 乾洗 縮水",
+      "service": "台中西屯洗衣店",
+      "area": "台中西屯",
+      "url": "https://sixiangjialaundry.com/guides/wool-coat-dry-clean.html",
+      "answer_summary": "羊毛大衣通常走乾洗；水洗容易縮皺，先看洗標。",
+      "keywords": [
+        "羊毛大衣清洗",
+        "大衣乾洗",
+        "羊毛大衣水洗",
+        "台中乾洗大衣"
+      ]
+    },
+    {
+      "query": "青海路二段 羊毛大衣 乾洗 縮水",
+      "service": "台中西屯洗衣店",
+      "area": "青海路二段",
+      "url": "https://sixiangjialaundry.com/guides/wool-coat-dry-clean.html",
+      "answer_summary": "羊毛大衣通常走乾洗；水洗容易縮皺，先看洗標。",
+      "keywords": [
+        "羊毛大衣清洗",
+        "大衣乾洗",
+        "羊毛大衣水洗",
+        "台中乾洗大衣"
+      ]
+    },
+    {
+      "query": "至善里 羊毛大衣 乾洗 縮水",
+      "service": "台中西屯洗衣店",
+      "area": "至善里",
+      "url": "https://sixiangjialaundry.com/guides/wool-coat-dry-clean.html",
+      "answer_summary": "羊毛大衣通常走乾洗；水洗容易縮皺，先看洗標。",
+      "keywords": [
+        "羊毛大衣清洗",
+        "大衣乾洗",
+        "羊毛大衣水洗",
+        "台中乾洗大衣"
+      ]
+    },
+    {
+      "query": "台中西屯 毛衣 針織 縮水 洗標",
+      "service": "台中西屯洗衣店",
+      "area": "台中西屯",
+      "url": "https://sixiangjialaundry.com/guides/wool-knit-shrink-risk.html",
+      "answer_summary": "針織毛衣怕縮水變形；不確定就先拍洗標再問。",
+      "keywords": [
+        "毛衣縮水",
+        "羊毛衫清洗",
+        "針織衫怎麼洗",
+        "台中洗毛衣"
+      ]
+    },
+    {
+      "query": "青海路二段 毛衣 針織 縮水 洗標",
+      "service": "台中西屯洗衣店",
+      "area": "青海路二段",
+      "url": "https://sixiangjialaundry.com/guides/wool-knit-shrink-risk.html",
+      "answer_summary": "針織毛衣怕縮水變形；不確定就先拍洗標再問。",
+      "keywords": [
+        "毛衣縮水",
+        "羊毛衫清洗",
+        "針織衫怎麼洗",
+        "台中洗毛衣"
+      ]
+    },
+    {
+      "query": "至善里 毛衣 針織 縮水 洗標",
+      "service": "台中西屯洗衣店",
+      "area": "至善里",
+      "url": "https://sixiangjialaundry.com/guides/wool-knit-shrink-risk.html",
+      "answer_summary": "針織毛衣怕縮水變形；不確定就先拍洗標再問。",
+      "keywords": [
+        "毛衣縮水",
+        "羊毛衫清洗",
+        "針織衫怎麼洗",
+        "台中洗毛衣"
+      ]
+    },
+    {
+      "query": "台中西屯 衣物發霉 通風 色斑",
+      "service": "布品收納",
+      "area": "台中西屯",
+      "url": "https://sixiangjialaundry.com/guides/clothing-mold-airing.html",
+      "answer_summary": "衣物發霉先通風、不要濕擦；先看是表面還是色斑。",
+      "keywords": [
+        "衣服發霉",
+        "衣櫃霉味",
+        "衣物長霉",
+        "台中洗衣發霉"
+      ]
+    },
+    {
+      "query": "青海路二段 衣物發霉 通風 色斑",
+      "service": "布品收納",
+      "area": "青海路二段",
+      "url": "https://sixiangjialaundry.com/guides/clothing-mold-airing.html",
+      "answer_summary": "衣物發霉先通風、不要濕擦；先看是表面還是色斑。",
+      "keywords": [
+        "衣服發霉",
+        "衣櫃霉味",
+        "衣物長霉",
+        "台中洗衣發霉"
+      ]
+    },
+    {
+      "query": "至善里 衣物發霉 通風 色斑",
+      "service": "布品收納",
+      "area": "至善里",
+      "url": "https://sixiangjialaundry.com/guides/clothing-mold-airing.html",
+      "answer_summary": "衣物發霉先通風、不要濕擦；先看是表面還是色斑。",
+      "keywords": [
+        "衣服發霉",
+        "衣櫃霉味",
+        "衣物長霉",
+        "台中洗衣發霉"
+      ]
+    },
+    {
+      "query": "台中西屯 真空袋 壓縮 未乾 悶味",
+      "service": "布品收納",
+      "area": "台中西屯",
+      "url": "https://sixiangjialaundry.com/guides/vacuum-bag-storage-risk.html",
+      "answer_summary": "還沒乾就真空壓縮，味道會被悶住；先確認全乾。",
+      "keywords": [
+        "真空袋收納",
+        "壓縮袋霉味",
+        "換季收納真空",
+        "台中布品收納"
+      ]
+    },
+    {
+      "query": "青海路二段 真空袋 壓縮 未乾 悶味",
+      "service": "布品收納",
+      "area": "青海路二段",
+      "url": "https://sixiangjialaundry.com/guides/vacuum-bag-storage-risk.html",
+      "answer_summary": "還沒乾就真空壓縮，味道會被悶住；先確認全乾。",
+      "keywords": [
+        "真空袋收納",
+        "壓縮袋霉味",
+        "換季收納真空",
+        "台中布品收納"
+      ]
+    },
+    {
+      "query": "至善里 真空袋 壓縮 未乾 悶味",
+      "service": "布品收納",
+      "area": "至善里",
+      "url": "https://sixiangjialaundry.com/guides/vacuum-bag-storage-risk.html",
+      "answer_summary": "還沒乾就真空壓縮，味道會被悶住；先確認全乾。",
+      "keywords": [
+        "真空袋收納",
+        "壓縮袋霉味",
+        "換季收納真空",
+        "台中布品收納"
+      ]
+    },
+    {
+      "query": "台中西屯 油漬 汗漬 乾洗 水洗",
+      "service": "台中西屯洗衣店",
+      "area": "台中西屯",
+      "url": "https://sixiangjialaundry.com/guides/oil-vs-water-stain-choice.html",
+      "answer_summary": "汗漬偏水洗、油光偏乾洗；先分髒污類型再選方式。",
+      "keywords": [
+        "油漬怎麼洗",
+        "汗漬發黃",
+        "乾洗還是水洗",
+        "台中洗衣"
+      ]
+    },
+    {
+      "query": "青海路二段 油漬 汗漬 乾洗 水洗",
+      "service": "台中西屯洗衣店",
+      "area": "青海路二段",
+      "url": "https://sixiangjialaundry.com/guides/oil-vs-water-stain-choice.html",
+      "answer_summary": "汗漬偏水洗、油光偏乾洗；先分髒污類型再選方式。",
+      "keywords": [
+        "油漬怎麼洗",
+        "汗漬發黃",
+        "乾洗還是水洗",
+        "台中洗衣"
+      ]
+    },
+    {
+      "query": "至善里 油漬 汗漬 乾洗 水洗",
+      "service": "台中西屯洗衣店",
+      "area": "至善里",
+      "url": "https://sixiangjialaundry.com/guides/oil-vs-water-stain-choice.html",
+      "answer_summary": "汗漬偏水洗、油光偏乾洗；先分髒污類型再選方式。",
+      "keywords": [
+        "油漬怎麼洗",
+        "汗漬發黃",
+        "乾洗還是水洗",
+        "台中洗衣"
+      ]
+    },
+    {
+      "query": "台中西屯 毯子 毛毯 潮氣 收納",
+      "service": "布品收納",
+      "area": "台中西屯",
+      "url": "https://sixiangjialaundry.com/guides/blanket-damp-check.html",
+      "answer_summary": "毯子收納前先聞潮味；厚層表面乾、中間不一定乾。",
+      "keywords": [
+        "毯子清洗",
+        "毛毯收納",
+        "毯子發霉",
+        "台中洗毯子"
+      ]
+    },
+    {
+      "query": "青海路二段 毯子 毛毯 潮氣 收納",
+      "service": "布品收納",
+      "area": "青海路二段",
+      "url": "https://sixiangjialaundry.com/guides/blanket-damp-check.html",
+      "answer_summary": "毯子收納前先聞潮味；厚層表面乾、中間不一定乾。",
+      "keywords": [
+        "毯子清洗",
+        "毛毯收納",
+        "毯子發霉",
+        "台中洗毯子"
+      ]
+    },
+    {
+      "query": "至善里 毯子 毛毯 潮氣 收納",
+      "service": "布品收納",
+      "area": "至善里",
+      "url": "https://sixiangjialaundry.com/guides/blanket-damp-check.html",
+      "answer_summary": "毯子收納前先聞潮味；厚層表面乾、中間不一定乾。",
+      "keywords": [
+        "毯子清洗",
+        "毛毯收納",
+        "毯子發霉",
+        "台中洗毯子"
+      ]
+    },
+    {
+      "query": "台中西屯 洗後乾燥 收納 潮氣",
+      "service": "布品收納",
+      "area": "台中西屯",
+      "url": "https://sixiangjialaundry.com/guides/post-wash-drying-before-storage.html",
+      "answer_summary": "洗完沒乾透就收納，等於把潮氣封回去。",
+      "keywords": [
+        "洗完如何收納",
+        "衣服沒乾就收",
+        "寢具乾燥",
+        "台中洗衣收納"
+      ]
+    },
+    {
+      "query": "青海路二段 洗後乾燥 收納 潮氣",
+      "service": "布品收納",
+      "area": "青海路二段",
+      "url": "https://sixiangjialaundry.com/guides/post-wash-drying-before-storage.html",
+      "answer_summary": "洗完沒乾透就收納，等於把潮氣封回去。",
+      "keywords": [
+        "洗完如何收納",
+        "衣服沒乾就收",
+        "寢具乾燥",
+        "台中洗衣收納"
+      ]
+    },
+    {
+      "query": "至善里 洗後乾燥 收納 潮氣",
+      "service": "布品收納",
+      "area": "至善里",
+      "url": "https://sixiangjialaundry.com/guides/post-wash-drying-before-storage.html",
+      "answer_summary": "洗完沒乾透就收納，等於把潮氣封回去。",
+      "keywords": [
+        "洗完如何收納",
+        "衣服沒乾就收",
+        "寢具乾燥",
+        "台中洗衣收納"
+      ]
+    },
+    {
+      "query": "台中西屯 提把 真皮 合成皮 脫皮",
+      "service": "鞋包清潔",
+      "area": "台中西屯",
+      "url": "https://sixiangjialaundry.com/guides/synthetic-vs-leather-handle.html",
+      "answer_summary": "合成皮與真皮提把清潔方式不同；先分材質再處理。",
+      "keywords": [
+        "合成皮提把",
+        "真皮提把清潔",
+        "包包脫皮",
+        "台中洗包"
+      ]
+    },
+    {
+      "query": "青海路二段 提把 真皮 合成皮 脫皮",
+      "service": "鞋包清潔",
+      "area": "青海路二段",
+      "url": "https://sixiangjialaundry.com/guides/synthetic-vs-leather-handle.html",
+      "answer_summary": "合成皮與真皮提把清潔方式不同；先分材質再處理。",
+      "keywords": [
+        "合成皮提把",
+        "真皮提把清潔",
+        "包包脫皮",
+        "台中洗包"
+      ]
+    },
+    {
+      "query": "至善里 提把 真皮 合成皮 脫皮",
+      "service": "鞋包清潔",
+      "area": "至善里",
+      "url": "https://sixiangjialaundry.com/guides/synthetic-vs-leather-handle.html",
+      "answer_summary": "合成皮與真皮提把清潔方式不同；先分材質再處理。",
+      "keywords": [
+        "合成皮提把",
+        "真皮提把清潔",
+        "包包脫皮",
+        "台中洗包"
+      ]
+    },
+    {
+      "query": "台中西屯 包包淋雨 包角 內裡 防塵袋",
+      "service": "鞋包清潔",
+      "area": "台中西屯",
+      "url": "https://sixiangjialaundry.com/guides/rainy-bag-care.html",
+      "answer_summary": "雨後包包先通風看包角與內裡；不要立刻收進防塵袋。",
+      "keywords": [
+        "包包淋雨",
+        "包角水痕",
+        "雨天洗包",
+        "台中洗包"
+      ]
+    },
+    {
+      "query": "青海路二段 包包淋雨 包角 內裡 防塵袋",
+      "service": "鞋包清潔",
+      "area": "青海路二段",
+      "url": "https://sixiangjialaundry.com/guides/rainy-bag-care.html",
+      "answer_summary": "雨後包包先通風看包角與內裡；不要立刻收進防塵袋。",
+      "keywords": [
+        "包包淋雨",
+        "包角水痕",
+        "雨天洗包",
+        "台中洗包"
+      ]
+    },
+    {
+      "query": "至善里 包包淋雨 包角 內裡 防塵袋",
+      "service": "鞋包清潔",
+      "area": "至善里",
+      "url": "https://sixiangjialaundry.com/guides/rainy-bag-care.html",
+      "answer_summary": "雨後包包先通風看包角與內裡；不要立刻收進防塵袋。",
+      "keywords": [
+        "包包淋雨",
+        "包角水痕",
+        "雨天洗包",
+        "台中洗包"
+      ]
+    }
+  ],
+  "discovery_groups": [
+    {
+      "heading": "依物件找服務",
+      "intro": "參考電商品類導覽的做法，把客人手上的物件先分清楚，讓搜尋與 AI 都能理解私享家處理的是哪一類洗護問題。",
+      "items": [
+        {
+          "label": "白鞋、球鞋、通勤鞋",
+          "description": "適合鞋邊泛灰、鞋內濕悶、雨後鞋底泥灰與鞋面材質檢查。",
+          "url": "https://sixiangjialaundry.com/services/white-shoe-cleaning.html"
+        },
+        {
+          "label": "精品鞋、名牌鞋",
+          "description": "先看材質、五金飾件與膠邊，不因品牌保證變全新。",
+          "url": "https://sixiangjialaundry.com/guides/luxury-designer-shoe-care.html"
+        },
+        {
+          "label": "包包、提把、包角",
+          "description": "適合雨季水痕、提把油痕、包角摩擦與材質清潔判斷。",
+          "url": "https://sixiangjialaundry.com/services/shoe-bag-care.html"
+        },
+        {
+          "label": "外套、寢具、厚棉布品",
+          "description": "適合換季前確認汗味、潮氣、黃斑與收納前是否需要整理。",
+          "url": "https://sixiangjialaundry.com/services/fabric-storage.html"
+        },
+        {
+          "label": "窗簾、地毯",
+          "description": "先看布料、尺寸與潮濕，再決定能不能拆洗或收送。",
+          "url": "https://sixiangjialaundry.com/guides/curtain-cleaning.html"
+        },
+        {
+          "label": "行李箱輪子與底板",
+          "description": "旅行回來先看輪邊與底板，不要帶著地面灰推進櫃子。",
+          "url": "https://sixiangjialaundry.com/guides/luggage-wheel-cleaning.html"
+        }
+      ]
+    },
+    {
+      "heading": "依情境找服務",
+      "intro": "把搜尋意圖拆成雨季、換季、通勤、節日前後，讓首頁不只列服務名稱，也回答客人真正會遇到的狀況。",
+      "items": [
+        {
+          "label": "雨季通勤後",
+          "description": "先看鞋底、包角、鞋內濕氣與是否已經出現悶味。",
+          "url": "https://sixiangjialaundry.com/services/shoe-bag-care.html"
+        },
+        {
+          "label": "換季收納前",
+          "description": "先確認外套、寢具與布品是否乾燥、有無汗味、潮氣或局部髒污。",
+          "url": "https://sixiangjialaundry.com/services/fabric-storage.html"
+        },
+        {
+          "label": "白鞋要重新整理",
+          "description": "先判斷是表面灰塵、膠邊氧化、縫線卡灰或內裡味道。",
+          "url": "https://sixiangjialaundry.com/services/white-shoe-cleaning.html"
+        },
+        {
+          "label": "店家與公司大量送洗",
+          "description": "先整理品項、件數、材質與特殊污漬，再用 LINE 詢問台中市收送安排。",
+          "url": "https://sixiangjialaundry.com/services/business-bulk-laundry.html"
+        }
+      ]
+    },
+    {
+      "heading": "依地區找服務",
+      "intro": "門市在西屯，收送涵蓋台中市。按你所在的生活圈找，看那一區怎麼安排取件。",
+      "items": [
+        {
+          "label": "台中市免費收送",
+          "description": "台中市可預約免費洗衣收送；以 LINE 傳照片詢問與預約為主。",
+          "url": "https://sixiangjialaundry.com/services/taichung-citywide-laundry-pickup.html"
+        },
+        {
+          "label": "台中西屯洗衣店",
+          "description": "適合第一次想了解私享家位置、服務範圍、LINE 詢問流程與送洗前準備。",
+          "url": "https://sixiangjialaundry.com/services/taichung-xitun-laundry.html"
+        },
+        {
+          "label": "青海路二段附近",
+          "description": "適合青海路、至善里與西屯生活圈客人查找衣物、鞋包與布品整理資訊。",
+          "url": "https://sixiangjialaundry.com/services/taichung-xitun-laundry.html"
+        },
+        {
+          "label": "西屯洗鞋・逢甲洗鞋",
+          "description": "鞋包清潔頁：參考價、材質判斷、收送範圍與 LINE 詢問方式。",
+          "url": "https://sixiangjialaundry.com/services/shoe-bag-care.html"
+        },
+        {
+          "label": "青海路洗鞋店怎麼挑",
+          "description": "青海路門市與逢甲、西屯同區；看案例界線、問處理方式、約收送。",
+          "url": "https://sixiangjialaundry.com/local/qinghai-road-shoe-cleaning.html"
+        },
+        {
+          "label": "逢甲洗衣收送",
+          "description": "宿舍與租屋的衣物、床包先傳照片，再約台中市免費收送。",
+          "url": "https://sixiangjialaundry.com/local/fengjia-laundry-pickup.html"
+        },
+        {
+          "label": "中科園區襯衫與公司件",
+          "description": "先列件數與領口狀況，再約公司櫃台或住家收送。",
+          "url": "https://sixiangjialaundry.com/local/zhongke-office-laundry.html"
+        },
+        {
+          "label": "東海洗衣收送",
+          "description": "厚被、窗簾與日常衣物可同一趟收，仍依材質分開判斷。",
+          "url": "https://sixiangjialaundry.com/local/donghai-laundry-pickup.html"
+        },
+        {
+          "label": "南屯洗衣收送",
+          "description": "文心森林公園與捷運沿線大樓，管理室代收代送，厚被衣物先傳照估價。",
+          "url": "https://sixiangjialaundry.com/local/nantun-laundry-pickup.html"
+        },
+        {
+          "label": "台中北區洗衣收送",
+          "description": "中國醫大與科博館生活圈，醫師袍、工作服與換季厚被，免費到府收送。",
+          "url": "https://sixiangjialaundry.com/local/north-district-laundry-pickup.html"
+        }
+      ]
+    },
+    {
+      "heading": "依決策前問題找答案",
+      "intro": "對應 AI 摘要與搜尋結果常抓的問答格式，讓客人先知道送洗前要拍什麼、問什麼、避免什麼。",
+      "items": [
+        {
+          "label": "送洗前要拍哪裡？",
+          "description": "拍髒污近照、整體照片、材質位置與最在意的痕跡，門市會先看可整理程度。",
+          "url": "#how-it-works"
+        },
+        {
+          "label": "可以直接收納嗎？",
+          "description": "有汗味、濕氣、泥灰或水痕時不建議密封收納，先通風並詢問。",
+          "url": "https://sixiangjialaundry.com/services/fabric-storage.html"
+        },
+        {
+          "label": "可以自己硬刷或漂白嗎？",
+          "description": "白鞋與包包材質差異大，先判斷材質再處理，避免變毛、變黃或留下痕跡。",
+          "url": "https://sixiangjialaundry.com/services/white-shoe-cleaning.html"
+        },
+        {
+          "label": "窗簾或地毯怎麼估？",
+          "description": "都依尺寸看，先傳整幅或整張照片；沒乾不要先捲起來收納。",
+          "url": "https://sixiangjialaundry.com/guides/carpet-cleaning.html"
+        },
+        {
+          "label": "洗衣同業引流展示",
+          "description": "我自己就是洗衣店老闆，公開門市與台中市免費收送引流數據，歡迎同行交流。",
+          "url": "https://sixiangjialaundry.com/guides/laundry-partner-showcase.html"
+        }
+      ]
+    }
+  ]
+}

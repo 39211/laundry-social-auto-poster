@@ -67,8 +67,8 @@ function mainOf(html: string): string {
 describe("2026-11-26 週四指南 10 頁", () => {
   it("sitemap 為 389，新頁 lastmod 是 2026-11-26", () => {
     const report = checkSitemapLinks();
-    expect(report.locCount).toBe(426);
-    expect(EXPECTED_LOC_COUNT).toBe(426);
+    expect(report.locCount).toBe(442);
+    expect(EXPECTED_LOC_COUNT).toBe(442);
     expect(sitemapLinkReportFailed(report)).toBe(false);
     const sitemap = readOv("sitemap.xml");
     for (const slug of SLUGS) {
@@ -96,7 +96,7 @@ describe("2026-11-26 週四指南 10 頁", () => {
     const answers = JSON.parse(readOv("answers.json")) as {
       answers: Array<{ source_url: string; question: string; answer: string }>;
     };
-    expect(answers.answers).toHaveLength(678);
+    expect(answers.answers).toHaveLength(694);
 
     for (const slug of SLUGS) {
       const html = readOv(`guides/${slug}.html`);

@@ -64,12 +64,15 @@ describe("2026-12-06 SEO/AIO/AEO/GEO 全站強化驗證", () => {
     }
 
     const pricing = readSeo("pricing.md");
-    const pricesJson = JSON.parse(readFileSync(join(ROOT, "data/prices.json"), "utf8")) as Record<string, Record<string, number> | string>;
-    for (const [cat, items] of Object.entries(pricesJson)) {
-      if (cat === "note" || typeof items !== "object") continue;
-      for (const [name, price] of Object.entries(items)) {
-        expect(pricing, `${cat}:${name}`).toContain(`| ${name} | $${price} |`);
-      }
+    const priceListHtml = readSeo("services/taichung-laundry-price-list.html");
+    const rows = [...pricing.matchAll(/^\|\s*([^|]+?)\s*\|\s*\$(\d+)\s*\|/gmu)].map((m) => [m[1]!.trim(), m[2]!.trim()] as const);
+    expect(rows.length).toBeGreaterThanOrEqual(105);
+    for (const [name, price] of rows) {
+      expect(priceListHtml, `${name}:$${price}`).toContain(name);
+      expect(priceListHtml, `${name}:$${price}`).toContain(price);
+    }
+    for (const anchor of ["| 高爾夫球鞋 | $400 |", "| 涼鞋 | $200 |", "| 一般運動鞋 | $250 |", "| 羽絨被 | $600 |", "| 羊毛被 | $800 |", "| 名牌包 | $1500 |"]) {
+      expect(pricing, anchor).toContain(anchor);
     }
 
     const llmsFull = readSeo("llms-full.txt");

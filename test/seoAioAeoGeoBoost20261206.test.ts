@@ -87,7 +87,7 @@ describe("2026-12-06 SEO/AIO/AEO/GEO 全站強化驗證", () => {
 
   it("436 篇指南皆具 FAQPage 或可見 data-aeo-faq，且非凍結頁 WebPage 皆含 author、publisher 與 SpeakableSpecification", () => {
     const report = checkSitemapLinks(ROOT);
-    expect(report.locCount).toBe(508);
+    expect(report.locCount).toBe(512);
     expect(report.missing).toEqual([]);
     expect(report.duplicateLocs).toEqual([]);
 

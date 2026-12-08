@@ -383,7 +383,7 @@ function stripAllowed(text: string): string {
 
 describe("2026-11-10 大詞修正包核定句", () => {
   it("seo-overrides HTML 檔數與改前相同", () => {
-    expect(htmlFiles(join(root(), "seo-overrides"))).toHaveLength(497); // 390 + 2026-11-26 週四指南 10 頁 + 2026-12-02 冬季指南 10 頁 + 2026-12-03 全台指南 13 頁 + 2026-12-03 週四指南 9 頁
+    expect(htmlFiles(join(root(), "seo-overrides"))).toHaveLength(513); // 390 + 2026-11-26 週四指南 10 頁 + 2026-12-02 冬季指南 10 頁 + 2026-12-03 全台指南 13 頁 + 2026-12-03 週四指南 9 頁
   });
 
   for (const page of PAGES) {

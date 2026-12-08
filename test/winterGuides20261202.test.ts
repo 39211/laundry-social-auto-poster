@@ -73,8 +73,8 @@ function mainOf(html: string): string {
 describe("2026-12-02 冬季寢具鞋包衣物指南 10 頁", () => {
   it("sitemap 為 389，新頁 lastmod 是 2026-12-02", () => {
     const report = checkSitemapLinks();
-    expect(report.locCount).toBe(475);
-    expect(EXPECTED_LOC_COUNT).toBe(475);
+    expect(report.locCount).toBe(476);
+    expect(EXPECTED_LOC_COUNT).toBe(476);
     expect(sitemapLinkReportFailed(report)).toBe(false);
     const sitemap = readOv("sitemap.xml");
     for (const slug of SLUGS) {
@@ -102,7 +102,7 @@ describe("2026-12-02 冬季寢具鞋包衣物指南 10 頁", () => {
     const answers = JSON.parse(readOv("answers.json")) as {
       answers: Array<{ source_url: string; question: string; answer: string }>;
     };
-    expect(answers.answers).toHaveLength(727);
+    expect(answers.answers).toHaveLength(732);
 
     for (const slug of SLUGS) {
       const html = readOv(`guides/${slug}.html`);

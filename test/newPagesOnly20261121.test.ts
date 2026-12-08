@@ -77,7 +77,7 @@ const LINKED_20261203 = new Set(["wool-duvet-drying", "suede-water-hardened", "l
 describe("2026-11-21 只上新頁", () => {
   it("26 頁進 sitemap、llms、answers，且不要求既有頁加入鏈", () => {
     const report = checkSitemapLinks();
-    expect(report.locCount).toBe(475);
+    expect(report.locCount).toBe(476);
     expect(report.missing).toEqual([]);
     expect(report.missingInbound).toEqual([]);
     expect(report.duplicateLocs).toEqual([]);

@@ -83,8 +83,8 @@ function parseGraph(html: string): Array<Record<string, unknown>> {
 describe("2026-12-04 Wave-7 GEO / AIO 強化與 15 篇高流量指南", () => {
   it("sitemap 為 426 頁且無 /posts/，guides 100% 收錄於 llms.txt（防幻覺消歧）與 answers.json", () => {
     const report = checkSitemapLinks();
-    expect(report.locCount).toBe(475);
-    expect(EXPECTED_LOC_COUNT).toBe(475);
+    expect(report.locCount).toBe(476);
+    expect(EXPECTED_LOC_COUNT).toBe(476);
     expect(sitemapLinkReportFailed(report)).toBe(false);
 
     const sitemap = readOv("sitemap.xml");
@@ -104,7 +104,7 @@ describe("2026-12-04 Wave-7 GEO / AIO 強化與 15 篇高流量指南", () => {
     const ans = JSON.parse(readOv("answers.json")) as {
       answers: Array<{ source_url: string }>;
     };
-    expect(ans.answers).toHaveLength(727);
+    expect(ans.answers).toHaveLength(732);
     const ansUrls = new Set(ans.answers.map((a) => a.source_url));
     for (const url of guideLocs) {
       expect(ansUrls.has(url), `answers.json missing ${url}`).toBe(true);

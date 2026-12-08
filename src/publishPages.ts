@@ -141,7 +141,7 @@ export function isAllowlistedAssetFile(relativePath: string): boolean {
   const ext = file.slice(dot + 1).toLowerCase();
   if (bucket === "v4") return V4_PUBLIC_ASSET_FILES.has(file);
   if (!ALLOWED_ASSET_EXTENSIONS.has(ext)) return false;
-  if (bucket === "backgrounds" || bucket === "services") return true;
+  if (bucket === "backgrounds" || bucket === "services" || bucket === "xishi") return true;
   return /^\d{4}-\d{2}-\d{2}$/.test(bucket);
 }
 
@@ -365,7 +365,8 @@ const MIRROR_REPLACE_DIRS = new Set([
   "go",
   "posts",
   "content-calendar",
-  "docs"
+  "docs",
+  "xishi"
 ]);
 
 type MirrorPathKind = "replace-directory" | "overlay-directory" | "file";
@@ -394,7 +395,7 @@ function mirrorPathKind(docsRoot: string, relativePath: string, date: string): M
   const info = statSync(source);
   if (info.isDirectory()) {
     if (MIRROR_REPLACE_DIRS.has(relativePath)) return "replace-directory";
-    if (["campaign", "assets/v4", "assets/backgrounds", "assets/services", `assets/${date}`].includes(relativePath)) {
+    if (["campaign", "assets/v4", "assets/backgrounds", "assets/services", "assets/xishi", `assets/${date}`].includes(relativePath)) {
       return "overlay-directory";
     }
     throw new Error(`Refusing to mirror a non-allowlisted directory: docs/${relativePath}`);
@@ -541,7 +542,9 @@ export function publishPagesAssets(
     "docs/docs",
     "docs/assets/backgrounds",
     "docs/assets/services",
+    "docs/assets/xishi",
     "docs/assets/v4",
+    "docs/xishi",
     "docs/campaign",
     "docs/content-calendar",
     "docs/posts",

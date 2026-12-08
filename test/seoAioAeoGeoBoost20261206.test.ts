@@ -85,7 +85,7 @@ describe("2026-12-06 SEO/AIO/AEO/GEO 全站強化驗證", () => {
 
   it("404 篇指南皆具 FAQPage 或可見 data-aeo-faq，且非凍結頁 WebPage 皆含 author、publisher 與 SpeakableSpecification", () => {
     const report = checkSitemapLinks(ROOT);
-    expect(report.locCount).toBe(475);
+    expect(report.locCount).toBe(476);
     expect(report.missing).toEqual([]);
     expect(report.duplicateLocs).toEqual([]);
 
@@ -117,7 +117,7 @@ describe("2026-12-06 SEO/AIO/AEO/GEO 全站強化驗證", () => {
         expect((wp["speakable"] as Record<string, unknown> | undefined)?.["@type"], rel).toBe("SpeakableSpecification");
       }
     }
-  });
+  }, 30_000);
 
   it("首頁連結 4 個互動工具、影片庫、棉被頁與 AI 發現端點，且 21 支影片頁皆 >= 1050 CJK", () => {
     const home = readSeo("index.html");

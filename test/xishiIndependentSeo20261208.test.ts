@@ -109,8 +109,8 @@ describe("2026-12-08 洗事上門獨立部門 SEO / AEO / GEO 與品牌分線驗
     expect(existsSync(join(tempRoot, "docs/assets/xishi/xishi-logo.webp"))).toBe(true);
 
     const report = checkSitemapLinks();
-    expect(EXPECTED_LOC_COUNT).toBe(508);
-    expect(report.locCount).toBe(508);
+    expect(EXPECTED_LOC_COUNT).toBe(512);
+    expect(report.locCount).toBe(512);
     expect(sitemapLinkReportFailed(report)).toBe(false);
 
     const generatedSitemap = readFileSync(join(tempRoot, "docs/sitemap.xml"), "utf8");
@@ -121,9 +121,36 @@ describe("2026-12-08 洗事上門獨立部門 SEO / AEO / GEO 與品牌分線驗
     expect(llms).toBe(readRel("seo-overrides/.well-known/llms.txt"));
     expect(llms).toContain("https://sixiangjialaundry.com/xishi/");
     expect(llms).toContain("@873axiro");
+    expect(llms).toContain("@xishi_shangmen");
 
     for (const rel of ["seo-overrides/index.html", "seo-overrides/hubs/shoe-care.html", "seo-overrides/services/shoe-bag-care.html"]) {
       expect(readRel(rel), rel).toContain("https://sixiangjialaundry.com/xishi/");
+    }
+
+    const indexHtml = readRel("seo-overrides/xishi/index.html");
+    expect(indexHtml).toContain("https://www.instagram.com/xishi_shangmen/");
+    expect(indexHtml).toContain("https://www.threads.com/@xishi_shangmen");
+
+    const clusterSlugs = [
+      "taipei-new-taipei-shoe-pickup.html",
+      "taoyuan-shoe-pickup.html",
+      "hsinchu-zhubei-concierge-shoe-pickup.html",
+      "inspection-quote-and-free-box-guide.html"
+    ];
+    for (const slug of clusterSlugs) {
+      expect(existsSync(join(tempRoot, "docs/xishi", slug)), slug).toBe(true);
+      expect(generatedSitemap).toContain(`<loc>https://sixiangjialaundry.com/xishi/${slug}</loc>`);
+      const cHtml = readRel(`seo-overrides/xishi/${slug}`);
+      expect(cHtml, slug).toContain("@873axiro");
+      expect(cHtml, slug).not.toContain("@454foyks");
+      expect(cHtml, slug).not.toContain("04-2452-7411");
+      expect(cHtml, slug).not.toContain("只補");
+      const cg = extractJsonLdGraph(cHtml).map((node) => String(node["@type"] ?? ""));
+      expect(cg).toContain("Service");
+      expect(cg).toContain("WebPage");
+      expect(cg).toContain("HowTo");
+      expect(cg).toContain("FAQPage");
+      expect(cg).toContain("BreadcrumbList");
     }
   }, 60_000);
 });

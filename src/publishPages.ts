@@ -8,7 +8,6 @@ import { assertLocalSitemapHasNoFutureLastmod } from "./auditSitemap";
 import { getFlag, getNumberOption, getOption, isMain } from "./cli";
 import { getConfig } from "./config";
 import { docsContentCalendarPath, projectRoot, relativeAssetPath } from "./paths";
-import { regeneratePublicImageMetadataSync } from "./publicImageMetadata";
 import { getZonedDateParts } from "./scheduler";
 import { submitIndexNow } from "./submitIndexNow";
 
@@ -94,6 +93,39 @@ function sha256File(path: string): string {
   return createHash("sha256").update(readFileSync(path)).digest("hex");
 }
 
+const V4_PUBLIC_ASSET_FILES = new Set([
+  "camp-halloween.jpg",
+  "camp-newyear.jpg",
+  "camp-winter.jpg",
+  "camp-xmas.jpg",
+  "hero-business.jpg",
+  "hero-luxury.jpg",
+  "hero-pickup.jpg",
+  "hero-shoes.jpg",
+  "home-hands.jpg",
+  "home-hero.jpg",
+  "principle-boundary.jpg",
+  "principle-material.jpg",
+  "principle-pickup.jpg",
+  "step-01.jpg",
+  "step-02.jpg",
+  "step-03.jpg",
+  "step-04.jpg",
+  "store-bench.jpg",
+  "store-counter.jpg",
+  "store-front.jpg",
+  "svc-baby.jpg",
+  "svc-bags.jpg",
+  "svc-bedding.jpg",
+  "svc-business.jpg",
+  "svc-luxury.jpg",
+  "svc-shoes.jpg",
+  "sxj-map.js",
+  "sxj-shell.css",
+  "sxj-v4.css",
+  "sxj-v4.js"
+]);
+
 export function isAllowlistedAssetFile(relativePath: string): boolean {
   const normalized = normalizeGitPath(relativePath);
   if (!normalized || /[%\\\0]/.test(normalized)) return false;
@@ -107,8 +139,9 @@ export function isAllowlistedAssetFile(relativePath: string): boolean {
   const dot = file.lastIndexOf(".");
   if (dot <= 0 || dot === file.length - 1) return false;
   const ext = file.slice(dot + 1).toLowerCase();
+  if (bucket === "v4") return V4_PUBLIC_ASSET_FILES.has(file);
   if (!ALLOWED_ASSET_EXTENSIONS.has(ext)) return false;
-  if (bucket === "backgrounds" || bucket === "services") return true;
+  if (bucket === "backgrounds" || bucket === "services" || bucket === "xishi") return true;
   return /^\d{4}-\d{2}-\d{2}$/.test(bucket);
 }
 
@@ -167,8 +200,8 @@ function assertNoSecretsInPublishTargets(root: string, paths: string[]): void {
     /META_ACCESS_TOKEN\s*["']?\s*[:=]/i,
     /CLOUDINARY_URL\s*["']?\s*[:=]/i,
     /SUPABASE_SERVICE_ROLE_KEY\s*["']?\s*[:=]/i,
-    /\bsk-[A-Za-z0-9_-]{20,}/,
-    /\bEAA[A-Za-z0-9]{20,}/
+    /sk-[A-Za-z0-9_-]{20,}/,
+    /EAA[A-Za-z0-9]{20,}/
   ];
 
   const files = paths.flatMap((path) => collectFiles(root, path)).filter(isTextPublishFile);
@@ -182,18 +215,7 @@ function assertNoSecretsInPublishTargets(root: string, paths: string[]): void {
 }
 
 function existingPublishPaths(root: string, paths: string[]): string[] {
-  return paths.filter((path) => {
-    const fullPath = join(root, ...path.split("/"));
-    if (!existsSync(fullPath)) return false;
-
-    const info = statSync(fullPath);
-    if (!info.isDirectory()) return true;
-
-    // Git cannot stage an empty directory. Keep it in the pathspec only when
-    // it contains files or has tracked descendants (including deleted files),
-    // so empty folders cannot make `git commit --pathspec-from-file` fail.
-    return collectFiles(root, path).length > 0 || gitTracksPath(root, path);
-  });
+  return paths.filter((path) => existsSync(join(root, ...path.split("/"))));
 }
 
 function isAssetPublishPath(relativePath: string): boolean {
@@ -343,7 +365,8 @@ const MIRROR_REPLACE_DIRS = new Set([
   "go",
   "posts",
   "content-calendar",
-  "docs"
+  "docs",
+  "xishi"
 ]);
 
 type MirrorPathKind = "replace-directory" | "overlay-directory" | "file";
@@ -372,7 +395,7 @@ function mirrorPathKind(docsRoot: string, relativePath: string, date: string): M
   const info = statSync(source);
   if (info.isDirectory()) {
     if (MIRROR_REPLACE_DIRS.has(relativePath)) return "replace-directory";
-    if (["assets/backgrounds", "assets/services", `assets/${date}`].includes(relativePath)) {
+    if (["campaign", "assets/v4", "assets/backgrounds", "assets/services", "assets/xishi", `assets/${date}`].includes(relativePath)) {
       return "overlay-directory";
     }
     throw new Error(`Refusing to mirror a non-allowlisted directory: docs/${relativePath}`);
@@ -501,8 +524,7 @@ export function publishPagesAssets(
   date: string,
   root = projectRoot(),
   rootPagesRepo = "",
-  now: Date = new Date(),
-  options?: { env?: NodeJS.ProcessEnv }
+  now: Date = new Date()
 ): string {
   // Future-lastmod is a local fail-closed publish gate. It cannot be bypassed
   // by --skip-audit (public URL audit), IndexNow, warnings, or network state.
@@ -520,6 +542,10 @@ export function publishPagesAssets(
     "docs/docs",
     "docs/assets/backgrounds",
     "docs/assets/services",
+    "docs/assets/xishi",
+    "docs/assets/v4",
+    "docs/xishi",
+    "docs/campaign",
     "docs/content-calendar",
     "docs/posts",
     "docs/services",
@@ -571,22 +597,10 @@ export function publishPagesAssets(
   const pathsToPublish = uniquePaths([...paths, ...referencedDocsPaths]);
   // Missing CNAME must still be staged on the source so a later clone cannot
   // resurrect it. Do not pass the missing path to the root mirror copy.
-  const imageMetadataPath = "docs-internal/public-image-metadata.json";
-  const sourcePathsToStage = uniquePaths([
-    ...pathsToPublish,
-    ...sourceCnameTombstonePaths(root),
-    imageMetadataPath
-  ]);
+  const sourcePathsToStage = uniquePaths([...pathsToPublish, ...sourceCnameTombstonePaths(root)]);
 
-  // Regen before the secret scan so the JSON is on disk and included in the
-  // scanned set. A bad PNG fails closed here (intentional): abort this tick.
-  // Site base is PUBLIC_SITE_BASE_URL only. PUBLIC_IMAGE_BASE_URL may be a
-  // separate CDN path and must not become the HTML/sitemap base.
-  regeneratePublicImageMetadataSync(root, {
-    env: options?.env ?? { PUBLIC_SITE_BASE_URL: process.env.PUBLIC_SITE_BASE_URL }
-  });
   assertNoForbiddenStagedPaths(root);
-  assertNoSecretsInPublishTargets(root, uniquePaths([...pathsToPublish, imageMetadataPath]));
+  assertNoSecretsInPublishTargets(root, pathsToPublish);
 
   gitAddPaths(root, sourcePathsToStage);
   // The mirror is what actually serves the public site, and it can be behind

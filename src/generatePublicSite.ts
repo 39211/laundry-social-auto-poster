@@ -8515,7 +8515,12 @@ export async function generatePublicSite(options: GeneratePublicSiteOptions = {}
         .filter(({ posixPath }) => posixPath !== "price-list.html" && !noindexOverrides.has(posixPath))
         .map(({ posixPath }) => {
           // Build URL using URL constructor for proper path joining
-          const urlPath = posixPath === "index.html" ? "" : posixPath;
+          const urlPath =
+            posixPath === "index.html"
+              ? ""
+              : posixPath.endsWith("/index.html")
+                ? posixPath.slice(0, -"index.html".length)
+                : posixPath;
           const baseUrl = siteBaseUrl || "";
           return new URL(urlPath, baseUrl.endsWith("/") ? baseUrl : baseUrl + "/").href;
         });

@@ -75,7 +75,7 @@ const LINKED_20261203 = new Set(["leather-bag-surface-sticky", "clothing-alterat
 describe("2026-11-22 點擊加強新頁", () => {
   it("3 頁進 sitemap、llms、answers，lastmod 2026-11-22", () => {
     const report = checkSitemapLinks();
-    expect(report.locCount).toBe(475);
+    expect(report.locCount).toBe(492);
     expect(report.missing).toEqual([]);
     expect(report.missingInbound).toEqual([]);
     expect(report.duplicateLocs).toEqual([]);
@@ -85,7 +85,7 @@ describe("2026-11-22 點擊加強新頁", () => {
     const answers = JSON.parse(read("seo-overrides/answers.json")) as {
       answers: Array<{ id: string; source_url: string; answer: string }>;
     };
-    expect(answers.answers).toHaveLength(727);
+    expect(answers.answers).toHaveLength(748);
     for (const page of PAGES) {
       const url = `https://sixiangjialaundry.com/guides/${page.slug}.html`;
       expect(sitemap, page.slug).toContain(`<loc>${url}</loc><lastmod>2026-11-22</lastmod>`);

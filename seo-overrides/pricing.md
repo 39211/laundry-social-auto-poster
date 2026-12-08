@@ -14,6 +14,7 @@
   - [污漬急救與洗標符號自檢器](https://sixiangjialaundry.com/guides/stain-and-care-label-checker.html)
   - [換季與喜宴前送洗排程器](https://sixiangjialaundry.com/guides/seasonal-cleaning-schedule-planner.html)
   - [精品包與特殊鞋款風險分流器](https://sixiangjialaundry.com/guides/bag-and-shoe-risk-triage-tool.html)
+  - [衣物洗標符號翻譯與急件送洗判斷器](https://sixiangjialaundry.com/guides/care-label-symbol-and-urgent-wash-decoder.html)
 
 ## 衣物（水洗參考價）
 
@@ -159,3 +160,12 @@
 |---|---:|---|
 | 整燙 | $50 | 發霉、特污與修補類看過實品另行報價 |
 | 修改 | $60 | 發霉、特污與修補類看過實品另行報價 |
+
+## 洗事上門（獨立部門・北北桃竹順豐含運洗鞋方案）
+- **服務範圍**：台北市、新北市、桃園市、新竹市、新竹縣（不含離島）
+- **專屬入口與預約帳號**：https://sixiangjialaundry.com/xishi/ ｜ 官方 LINE `@873axiro`（https://line.me/R/ti/p/@873axiro）
+- **方案價目（含順豐來回運費與免費帶紙箱選項）**：
+  - 1 雙含運方案：NT599
+  - 3 雙含運方案：NT890（平均約 NT297／雙）
+  - 5 雙含運方案：NT1,190（NT238／雙）
+  - 其他雙數（如 2 雙、4 雙）：到店實品點驗後透過 LINE 發送報價確認並完成 LINE Pay 後才清洗。

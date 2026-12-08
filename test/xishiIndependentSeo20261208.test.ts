@@ -109,8 +109,8 @@ describe("2026-12-08 洗事上門獨立部門 SEO / AEO / GEO 與品牌分線驗
     expect(existsSync(join(tempRoot, "docs/assets/xishi/xishi-logo.webp"))).toBe(true);
 
     const report = checkSitemapLinks();
-    expect(EXPECTED_LOC_COUNT).toBe(512);
-    expect(report.locCount).toBe(512);
+    expect(EXPECTED_LOC_COUNT).toBe(528);
+    expect(report.locCount).toBe(528);
     expect(sitemapLinkReportFailed(report)).toBe(false);
 
     const generatedSitemap = readFileSync(join(tempRoot, "docs/sitemap.xml"), "utf8");

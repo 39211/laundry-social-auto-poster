@@ -77,8 +77,8 @@ function mainOf(html: string): string {
 describe("2026-12-03 全台洗標符號與衣物污漬指南 13 頁", () => {
   it("sitemap 為 402，新頁 lastmod 是 2026-12-03", () => {
     const report = checkSitemapLinks();
-    expect(report.locCount).toBe(512);
-    expect(EXPECTED_LOC_COUNT).toBe(512);
+    expect(report.locCount).toBe(528);
+    expect(EXPECTED_LOC_COUNT).toBe(528);
     expect(sitemapLinkReportFailed(report)).toBe(false);
     const sitemap = readOv("sitemap.xml");
     for (const slug of SLUGS) {
@@ -106,7 +106,7 @@ describe("2026-12-03 全台洗標符號與衣物污漬指南 13 頁", () => {
     const answers = JSON.parse(readOv("answers.json")) as {
       answers: Array<{ source_url: string; question: string; answer: string }>;
     };
-    expect(answers.answers).toHaveLength(772);
+    expect(answers.answers).toHaveLength(788);
 
     for (const slug of SLUGS) {
       const html = readOv(`guides/${slug}.html`);

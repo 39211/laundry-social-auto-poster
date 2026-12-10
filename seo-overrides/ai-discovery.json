@@ -706,7 +706,15 @@
     "https://sixiangjialaundry.com/guides/taichung-plush-doll-cleaning-comparison.html",
     "https://sixiangjialaundry.com/pricing.md",
     "https://sixiangjialaundry.com/llms-full.txt",
-    "https://sixiangjialaundry.com/.well-known/ai-catalog.json"
+    "https://sixiangjialaundry.com/.well-known/ai-catalog.json",
+    "https://sixiangjialaundry.com/guides/sock-dyed-in-washer-not-by-shoe.html",
+    "https://sixiangjialaundry.com/guides/character-body-pillow-wash.html",
+    "https://sixiangjialaundry.com/guides/iron-temperature-by-care-label-dots.html",
+    "https://sixiangjialaundry.com/guides/washer-delicate-permanent-press-normal-cycle.html",
+    "https://sixiangjialaundry.com/guides/wool-duvet-yellow-spot-not-sun-page.html",
+    "https://sixiangjialaundry.com/guides/duvet-insert-name-separate-from-cover.html",
+    "https://sixiangjialaundry.com/guides/cashmere-pilling-is-not-felting.html",
+    "https://sixiangjialaundry.com/guides/coat-fade-shoulder-sun-vs-dye-transfer.html"
   ],
   "capabilities": {
     "supports_daily_updates": true,
@@ -7111,6 +7119,142 @@
       "faq_count": 3,
       "step_count": 4,
       "lastmod": "2026-12-09"
+    },
+    {
+      "slug": "sock-dyed-in-washer-not-by-shoe",
+      "category": "guide",
+      "title": "襪子被染色怎麼辦？先分鞋子掉色和洗衣機混洗｜私享家洗衣店",
+      "description": "襪子被染色先看位置。只在腳跟、腳掌或鞋口壓到的一圈，是鞋子內裡掉色，改看鞋子染色指南。整雙襪筒都有、而且跟深色衣服一起洗過，才是洗衣機混洗染上；已經烘過或熨過的只能淡化。一律先看洗標，照洗標做。襪子沒有公開單價，看過實品再報價。台中市全區免費收送、沒有最低消費。",
+      "url": "https://sixiangjialaundry.com/guides/sock-dyed-in-washer-not-by-shoe.html",
+      "keywords": [
+        "襪子染色怎麼辦",
+        "襪子被染色",
+        "襪子被衣服染色",
+        "白襪混洗染色"
+      ],
+      "local_intent": "台中市全區免費收送",
+      "faq_count": 4,
+      "step_count": 4,
+      "lastmod": "2026-12-10"
+    },
+    {
+      "slug": "character-body-pillow-wash",
+      "category": "guide",
+      "title": "玩偶抱枕怎麼洗？先拆枕套，再看印花和內芯｜私享家洗衣店",
+      "description": "玩偶抱枕、娃娃抱枕先看拉鍊能不能拆下枕套。印花在淺色布上要分開看，內芯是棉片、顆粒或泡棉時不要整顆泡水。有填充的約 10 天，只洗布套且洗標允許當衣物洗的約 7 天。看過實品再報價。台中市全區免費收送、沒有最低消費。",
+      "url": "https://sixiangjialaundry.com/guides/character-body-pillow-wash.html",
+      "keywords": [
+        "玩偶抱枕怎麼洗",
+        "娃娃抱枕怎麼洗",
+        "等身抱枕洗標",
+        "長型抱枕內芯"
+      ],
+      "local_intent": "台中市全區免費收送",
+      "faq_count": 4,
+      "step_count": 4,
+      "lastmod": "2026-12-10"
+    },
+    {
+      "slug": "iron-temperature-by-care-label-dots",
+      "category": "guide",
+      "title": "熨斗幾度？沒有一個度數適用所有衣服，先看洗標點數｜私享家洗衣店",
+      "description": "熨斗沒有一個度數適用所有衣服。洗標熨斗裡一點是低溫、兩點是中溫、三點是高溫，加叉是不可熨。網路上的固定度數不要直接套到每一件。整燙約 2 天。一律先看洗標，照洗標做。看過實品再報價。台中市全區免費收送、沒有最低消費。",
+      "url": "https://sixiangjialaundry.com/guides/iron-temperature-by-care-label-dots.html",
+      "keywords": [
+        "熨斗幾度",
+        "熨斗溫度",
+        "洗標熨斗點數",
+        "衣服不可熨"
+      ],
+      "local_intent": "台中市全區免費收送",
+      "faq_count": 4,
+      "step_count": 4,
+      "lastmod": "2026-12-10"
+    },
+    {
+      "slug": "washer-delicate-permanent-press-normal-cycle",
+      "category": "guide",
+      "title": "洗衣機精緻洗是什麼？和免燙洗、一般洗差在行程｜私享家洗衣店",
+      "description": "洗衣機面板上的精緻洗、免燙洗、一般洗是家用行程，不是洗衣店的精緻洗衣。精緻洗仍然是水洗；洗標寫只能乾洗的，不能改選精緻洗來代替。免燙洗只是少皺一點，不是已經燙好。一律先看洗標，照洗標做。看過實品再報價。台中市全區免費收送、沒有最低消費。",
+      "url": "https://sixiangjialaundry.com/guides/washer-delicate-permanent-press-normal-cycle.html",
+      "keywords": [
+        "洗衣機精緻洗是什麼",
+        "免燙洗",
+        "一般洗 精緻洗",
+        "洗衣機行程"
+      ],
+      "local_intent": "台中市全區免費收送",
+      "faq_count": 4,
+      "step_count": 4,
+      "lastmod": "2026-12-10"
+    },
+    {
+      "slug": "wool-duvet-yellow-spot-not-sun-page",
+      "category": "guide",
+      "title": "羊毛被黃斑怎麼辦？汗漬、收納和日曬要分開｜私享家洗衣店",
+      "description": "羊毛被上的黃斑要先分：貼身那一面的汗、收很久的被角，和整床被日曬到的均勻變黃。黃色只能淡化。洗標寫只能乾洗的，只能乾洗。能不能曬、能不能烘、發霉黑點各看別的指南。大件約 10～14 天。看過實品再報價。台中市全區免費收送、沒有最低消費。",
+      "url": "https://sixiangjialaundry.com/guides/wool-duvet-yellow-spot-not-sun-page.html",
+      "keywords": [
+        "羊毛被黃斑",
+        "羊毛被發黃",
+        "羊毛被汗漬",
+        "羊毛被收納變黃"
+      ],
+      "local_intent": "台中市全區免費收送",
+      "faq_count": 4,
+      "step_count": 4,
+      "lastmod": "2026-12-10"
+    },
+    {
+      "slug": "duvet-insert-name-separate-from-cover",
+      "category": "guide",
+      "title": "棉被裡面叫被胎嗎？被套和被胎可以分開送洗嗎｜私享家洗衣店",
+      "description": "棉被外面的布是被套，裡面的芯是被胎，也有人叫被芯或棉胎。被套和被胎可以分開送，不要綁成一件估。發霉黑點、能不能丟洗衣機各看別的指南。大件約 10～14 天。看過實品再報價。台中市全區免費收送、沒有最低消費。",
+      "url": "https://sixiangjialaundry.com/guides/duvet-insert-name-separate-from-cover.html",
+      "keywords": [
+        "被胎是什麼",
+        "棉被裡面叫什麼",
+        "被套和被胎",
+        "被胎送洗"
+      ],
+      "local_intent": "台中市全區免費收送",
+      "faq_count": 4,
+      "step_count": 4,
+      "lastmod": "2026-12-10"
+    },
+    {
+      "slug": "cashmere-pilling-is-not-felting",
+      "category": "guide",
+      "title": "羊絨會起毛球嗎？毛球和織目糊掉要分開｜私享家洗衣店",
+      "description": "羊絨會起毛球，多半是短纖維在摩擦時纏在一起。已經成形的球，清洗帶不走。織目糊掉、變厚變硬是另一件事。怎麼洗看羊絨清洗指南。洗標寫只能乾洗的，只能乾洗。看過實品再報價。台中市全區免費收送、沒有最低消費。",
+      "url": "https://sixiangjialaundry.com/guides/cashmere-pilling-is-not-felting.html",
+      "keywords": [
+        "羊絨會起毛球嗎",
+        "喀什米爾起毛球",
+        "羊絨毛球",
+        "羊絨刮毛"
+      ],
+      "local_intent": "台中市全區免費收送",
+      "faq_count": 4,
+      "step_count": 4,
+      "lastmod": "2026-12-10"
+    },
+    {
+      "slug": "coat-fade-shoulder-sun-vs-dye-transfer",
+      "category": "guide",
+      "title": "外套褪色怎麼辦？肩線日曬、袖口摩擦和被染上要分開｜私享家洗衣店",
+      "description": "外套褪色先看位置。兩肩和上背均勻變淡，多半是日曬；袖口、下擺一圈比較淺，多半是摩擦；一塊對得上別件衣服的，是被染上。清潔不會把顏色染回去。厚外套 $180、長大衣 $300，參考價，看過實品再報價。台中市全區免費收送、沒有最低消費。",
+      "url": "https://sixiangjialaundry.com/guides/coat-fade-shoulder-sun-vs-dye-transfer.html",
+      "keywords": [
+        "外套褪色怎麼辦",
+        "外套肩線褪色",
+        "外套被染色",
+        "大衣顏色變淡"
+      ],
+      "local_intent": "台中市全區免費收送",
+      "faq_count": 4,
+      "step_count": 4,
+      "lastmod": "2026-12-10"
     }
   ],
   "content_contract": {

@@ -19948,6 +19948,230 @@
           "週日公休"
         ]
       }
+    },
+    {
+      "id": "sock-dyed-in-washer-not-by-shoe-page-summary",
+      "type": "guide_summary",
+      "question": "襪子被染色怎麼辦？先分鞋子掉色和洗衣機混洗",
+      "answer": "襪子被染色要先分來源。腳跟、腳掌、鞋口那一圈對得上穿鞋摩擦的位置，是鞋子內裡的染料，和整雙丟進洗衣機被深色衣服染上不是同一件事；鞋子那一種改看「襪子被鞋子染色」指南。混洗染上的，先把襪子和深色衣服分開，不要再烘、不要熨，熱會把顏色定住。洗標寫只能乾洗的，只能乾洗。洗標允許水洗的，也先在襪口內側做小範圍測試，沒有繼續滲色再處理整雙。已經烘過或熨過的，只能淡化，不能把改善程度說死。襪子沒有公開單價，看過實品再報價。衣物約 7 天。一律先看洗標，照洗標做。",
+      "source_url": "https://sixiangjialaundry.com/guides/sock-dyed-in-washer-not-by-shoe.html",
+      "local_intent": "台中市全區免費收送",
+      "keywords": [
+        "襪子染色怎麼辦",
+        "襪子被染色",
+        "襪子被衣服染色",
+        "白襪混洗染色"
+      ],
+      "store": {
+        "name": "私享家洗衣店",
+        "branch": "西屯門市",
+        "address": "台中市西屯區青海路二段365號（至善國中對面）",
+        "phone": "04-2452-7411",
+        "line_url": "https://lin.ee/w8qGVqM",
+        "line_id": "0968327653",
+        "line_official_id": "@454foyks",
+        "hours": [
+          "週一至週五 10:00-20:00",
+          "週六 12:00-18:00",
+          "週日公休"
+        ]
+      }
+    },
+    {
+      "id": "character-body-pillow-wash-page-summary",
+      "type": "guide_summary",
+      "question": "玩偶抱枕怎麼洗？先拆枕套，再看印花和內芯",
+      "answer": "玩偶抱枕先找拉鍊或開口。拆得下來的枕套，依枕套洗標處理，不要連內芯一起丟進洗衣機。內芯若是棉片、顆粒或泡棉，整顆泡水會移位，中間也不容易乾。縫死、沒有開口的，把它當成有填充的娃娃看，不要高速脫水。印花或深色繡線在淺色布上，先在不明顯的內側做小範圍測試。洗標寫只能乾洗的，只能乾洗。洗標不能烘乾的，不要用家用烘衣機硬烘；送洗時用店內除溼技術快速乾燥。有填充、要整只處理的，約 10 天。只送布質枕套、洗標允許當衣物洗的，約 7 天。沒有公開單價，看過實品再報價。一律先看洗標，照洗標做。",
+      "source_url": "https://sixiangjialaundry.com/guides/character-body-pillow-wash.html",
+      "local_intent": "台中市全區免費收送",
+      "keywords": [
+        "玩偶抱枕怎麼洗",
+        "娃娃抱枕怎麼洗",
+        "等身抱枕洗標",
+        "長型抱枕內芯"
+      ],
+      "store": {
+        "name": "私享家洗衣店",
+        "branch": "西屯門市",
+        "address": "台中市西屯區青海路二段365號（至善國中對面）",
+        "phone": "04-2452-7411",
+        "line_url": "https://lin.ee/w8qGVqM",
+        "line_id": "0968327653",
+        "line_official_id": "@454foyks",
+        "hours": [
+          "週一至週五 10:00-20:00",
+          "週六 12:00-18:00",
+          "週日公休"
+        ]
+      }
+    },
+    {
+      "id": "iron-temperature-by-care-label-dots-page-summary",
+      "type": "guide_summary",
+      "question": "熨斗幾度？沒有一個度數適用所有衣服，先看洗標點數",
+      "answer": "問熨斗幾度，先看這件衣服洗標上的熨斗符號，不要把網路上的固定度數套到每一件。熨斗裡一點是低溫，兩點是中溫，三點是高溫，熨斗加叉是不可熨。不同年代的洗標，點數對應的刻度不完全一樣，所以符號比一個網路度數有用。有膠印、亮片、塗層或反光條的位置要避開，或先墊一層布。洗標看不懂，或家裡的熨斗沒有對應刻度，就不要硬熨。送洗整燙約 2 天。沒有對得上的公開單價時，看過實品再報價。一律先看洗標，照洗標做。襯衫燙不平、漿太多，看襯衫燙不平那份指南；這份只回答溫度怎麼選。",
+      "source_url": "https://sixiangjialaundry.com/guides/iron-temperature-by-care-label-dots.html",
+      "local_intent": "台中市全區免費收送",
+      "keywords": [
+        "熨斗幾度",
+        "熨斗溫度",
+        "洗標熨斗點數",
+        "衣服不可熨"
+      ],
+      "store": {
+        "name": "私享家洗衣店",
+        "branch": "西屯門市",
+        "address": "台中市西屯區青海路二段365號（至善國中對面）",
+        "phone": "04-2452-7411",
+        "line_url": "https://lin.ee/w8qGVqM",
+        "line_id": "0968327653",
+        "line_official_id": "@454foyks",
+        "hours": [
+          "週一至週五 10:00-20:00",
+          "週六 12:00-18:00",
+          "週日公休"
+        ]
+      }
+    },
+    {
+      "id": "washer-delicate-permanent-press-normal-cycle-page-summary",
+      "type": "guide_summary",
+      "question": "洗衣機精緻洗是什麼？和免燙洗、一般洗差在行程",
+      "answer": "洗衣機精緻洗是面板上的行程，水量和轉動通常比一般洗小，但它仍然是水洗。洗標寫只能乾洗的，選精緻洗還是會碰到水，不能拿來代替只能乾洗。免燙洗多半把水溫和脫水降低，讓部分合成纖維少一點皺，不是把皺消掉，也不能代替熨斗。一般洗給洗標允許機洗的日常布料。各家用字不完全一樣，有的寫輕柔、有的寫精緻，都要回到洗標，而不是只看面板上的字。店裡的精緻洗衣是單件看洗標、內裡和飾件，寫在「精緻洗衣是什麼」指南。衣物約 7 天。看過實品再報價。一律先看洗標，照洗標做。",
+      "source_url": "https://sixiangjialaundry.com/guides/washer-delicate-permanent-press-normal-cycle.html",
+      "local_intent": "台中市全區免費收送",
+      "keywords": [
+        "洗衣機精緻洗是什麼",
+        "免燙洗",
+        "一般洗 精緻洗",
+        "洗衣機行程"
+      ],
+      "store": {
+        "name": "私享家洗衣店",
+        "branch": "西屯門市",
+        "address": "台中市西屯區青海路二段365號（至善國中對面）",
+        "phone": "04-2452-7411",
+        "line_url": "https://lin.ee/w8qGVqM",
+        "line_id": "0968327653",
+        "line_official_id": "@454foyks",
+        "hours": [
+          "週一至週五 10:00-20:00",
+          "週六 12:00-18:00",
+          "週日公休"
+        ]
+      }
+    },
+    {
+      "id": "wool-duvet-yellow-spot-not-sun-page-page-summary",
+      "type": "guide_summary",
+      "question": "羊毛被黃斑怎麼辦？汗漬、收納和日曬要分開",
+      "answer": "羊毛被黃斑不是一種髒。貼身那一面、局部一塊，多半是汗和皮脂。收在櫃子裡很久、沿著被角或摺線變黃，多半是放久之後的變化。整床均勻、向光的那一面比較黃，才是日曬。三種都只能淡化，不能把改善程度說死。洗標寫只能乾洗的，只能乾洗，不要整床泡水攪拌。洗標不能烘乾的，不要用家用烘衣機硬烘；送洗用店內除溼技術快速乾燥。能不能曬太陽、能不能水洗、黑點是不是發霉，各有已經寫好的指南。羊毛被的價格看過實品再報價。大件約 10～14 天。一律先看洗標，照洗標做。",
+      "source_url": "https://sixiangjialaundry.com/guides/wool-duvet-yellow-spot-not-sun-page.html",
+      "local_intent": "台中市全區免費收送",
+      "keywords": [
+        "羊毛被黃斑",
+        "羊毛被發黃",
+        "羊毛被汗漬",
+        "羊毛被收納變黃"
+      ],
+      "store": {
+        "name": "私享家洗衣店",
+        "branch": "西屯門市",
+        "address": "台中市西屯區青海路二段365號（至善國中對面）",
+        "phone": "04-2452-7411",
+        "line_url": "https://lin.ee/w8qGVqM",
+        "line_id": "0968327653",
+        "line_official_id": "@454foyks",
+        "hours": [
+          "週一至週五 10:00-20:00",
+          "週六 12:00-18:00",
+          "週日公休"
+        ]
+      }
+    },
+    {
+      "id": "duvet-insert-name-separate-from-cover-page-summary",
+      "type": "guide_summary",
+      "question": "棉被裡面叫被胎嗎？被套和被胎可以分開送洗嗎",
+      "answer": "棉被裡面那層，洗標和店裡通常叫被胎，也有人叫被芯或棉胎。外面可拆的布是被套；床包又是另一件，不要跟被胎算在一起。被套是布，依被套自己的洗標，可以跟被胎分開送。被胎要看填充是化纖、羽絨、羊毛還是棉；洗標寫只能乾洗的，只能乾洗。家用洗衣機裝不裝得下，寫在棉被能不能丟洗衣機的指南。黑點和霉味寫在棉被發霉的指南。被胎的價格看過實品再報價。大件約 10～14 天。一律先看洗標，照洗標做。",
+      "source_url": "https://sixiangjialaundry.com/guides/duvet-insert-name-separate-from-cover.html",
+      "local_intent": "台中市全區免費收送",
+      "keywords": [
+        "被胎是什麼",
+        "棉被裡面叫什麼",
+        "被套和被胎",
+        "被胎送洗"
+      ],
+      "store": {
+        "name": "私享家洗衣店",
+        "branch": "西屯門市",
+        "address": "台中市西屯區青海路二段365號（至善國中對面）",
+        "phone": "04-2452-7411",
+        "line_url": "https://lin.ee/w8qGVqM",
+        "line_id": "0968327653",
+        "line_official_id": "@454foyks",
+        "hours": [
+          "週一至週五 10:00-20:00",
+          "週六 12:00-18:00",
+          "週日公休"
+        ]
+      }
+    },
+    {
+      "id": "cashmere-pilling-is-not-felting-page-summary",
+      "type": "guide_summary",
+      "question": "羊絨會起毛球嗎？毛球和織目糊掉要分開",
+      "answer": "羊絨會起毛球。纖維比較短、比較軟時，穿的過程中袖口、側邊和包帶摩擦，就把表面的短毛纏成小球。這在穿的時候就會發生，不是清洗之後才突然出現的故障。已經纏緊的球，清洗只能整理旁邊的灰，不會把球變回散開的毛。織目糊成一片、布變厚變硬，那是縮絨，和一顆一顆的毛球不同。怎麼洗、能不能水洗，看「羊絨怎麼洗」指南。不要用粗的刮刀在薄的羊絨上來回刮。洗標寫只能乾洗的，只能乾洗。洗標不能烘乾的，送洗用店內除溼技術快速乾燥。羊絨衣對不上厚外套或長大衣的價目時，看過實品再報價。衣物、西裝乾洗約 7 天。一律先看洗標，照洗標做。",
+      "source_url": "https://sixiangjialaundry.com/guides/cashmere-pilling-is-not-felting.html",
+      "local_intent": "台中市全區免費收送",
+      "keywords": [
+        "羊絨會起毛球嗎",
+        "喀什米爾起毛球",
+        "羊絨毛球",
+        "羊絨刮毛"
+      ],
+      "store": {
+        "name": "私享家洗衣店",
+        "branch": "西屯門市",
+        "address": "台中市西屯區青海路二段365號（至善國中對面）",
+        "phone": "04-2452-7411",
+        "line_url": "https://lin.ee/w8qGVqM",
+        "line_id": "0968327653",
+        "line_official_id": "@454foyks",
+        "hours": [
+          "週一至週五 10:00-20:00",
+          "週六 12:00-18:00",
+          "週日公休"
+        ]
+      }
+    },
+    {
+      "id": "coat-fade-shoulder-sun-vs-dye-transfer-page-summary",
+      "type": "guide_summary",
+      "question": "外套褪色怎麼辦？肩線日曬、袖口摩擦和被染上要分開",
+      "answer": "外套褪色先看顏色少在哪裡。兩肩、上背、領背一大片均勻變淡，多半是日曬。袖口、下擺、包帶摩擦的一圈比較淺，多半是布被磨到。一塊邊界清楚、顏色對得上同洗的深色衣服，才是被染上。三種都不是把灰清一清就回到原來的深淺。清潔不會把顏色染回去，也不做改色。被染上而且還沒有烘過的，不要再烘、不要熨，只能淡化。洗標寫只能乾洗的，只能乾洗。對得上厚外套的，水洗參考價 $180；對得上長大衣的，$300。參考價，看過實品再報價。對不上這兩列的，看過實品再報價。衣物約 7 天。一律先看洗標，照洗標做。",
+      "source_url": "https://sixiangjialaundry.com/guides/coat-fade-shoulder-sun-vs-dye-transfer.html",
+      "local_intent": "台中市全區免費收送",
+      "keywords": [
+        "外套褪色怎麼辦",
+        "外套肩線褪色",
+        "外套被染色",
+        "大衣顏色變淡"
+      ],
+      "store": {
+        "name": "私享家洗衣店",
+        "branch": "西屯門市",
+        "address": "台中市西屯區青海路二段365號（至善國中對面）",
+        "phone": "04-2452-7411",
+        "line_url": "https://lin.ee/w8qGVqM",
+        "line_id": "0968327653",
+        "line_official_id": "@454foyks",
+        "hours": [
+          "週一至週五 10:00-20:00",
+          "週六 12:00-18:00",
+          "週日公休"
+        ]
+      }
     }
   ]
 }

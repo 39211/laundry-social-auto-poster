@@ -89,17 +89,17 @@ function parseGraph(html: string): Array<Record<string, unknown>> {
 }
 
 describe("2026-12-09 Wave 13（互動工具 #7 ＋ 15 篇全國高搜指南 ＋ Batch 6 六頁翻新）", () => {
-  it("sitemap 528 頁、guides 452/452 收錄於 llms.txt 與 answers.json (788)", () => {
+  it("sitemap 536 頁、guides 460/460 收錄於 llms.txt 與 answers.json (796)", () => {
     const report = checkSitemapLinks();
-    expect(report.locCount).toBe(528);
-    expect(EXPECTED_LOC_COUNT).toBe(528);
+    expect(report.locCount).toBe(536);
+    expect(EXPECTED_LOC_COUNT).toBe(536);
     expect(sitemapLinkReportFailed(report)).toBe(false);
 
     const sitemap = readOv("sitemap.xml");
     const guideLocs = [...sitemap.matchAll(/<loc>(https:\/\/sixiangjialaundry\.com\/guides\/[^<]+)<\/loc>/gu)].map(
       (m) => m[1] ?? ""
     );
-    expect(guideLocs.length).toBe(452);
+    expect(guideLocs.length).toBe(460);
 
     const llms = readOv("llms.txt");
     expect(llms).toBe(readOv(".well-known/llms.txt"));
@@ -111,7 +111,7 @@ describe("2026-12-09 Wave 13（互動工具 #7 ＋ 15 篇全國高搜指南 ＋ 
     const ans = JSON.parse(readOv("answers.json")) as {
       answers: Array<{ source_url: string }>;
     };
-    expect(ans.answers).toHaveLength(788);
+    expect(ans.answers).toHaveLength(796);
     const ansUrls = new Set(ans.answers.map((a) => a.source_url));
     for (const url of guideLocs) {
       expect(ansUrls.has(url), `answers.json missing ${url}`).toBe(true);

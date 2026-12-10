@@ -708,3 +708,11 @@ Daily social-caption posts are kept as structured data, not as indexable pages: 
 - 日式薄床墊汗漬尿印清洗與厚泡棉禁水界線: https://sixiangjialaundry.com/guides/mattress-topper-futon-sweat-stain-spot-clean.html
 - 泳衣防曬水母衣防鬆垮白鬚與除氯清洗法: https://sixiangjialaundry.com/guides/swimsuit-rash-guard-chlorine-elastic-wash-care.html
 - 安全帽內襯拆洗除油與不可拆帽清理指南: https://sixiangjialaundry.com/guides/motorcycle-helmet-liner-sweat-oil-wash-guide.html
+- [襪子被染色怎麼辦？先分鞋子掉色和洗衣機混洗](https://sixiangjialaundry.com/guides/sock-dyed-in-washer-not-by-shoe.html): guide page for high-intent and long-tail search queries.
+- [玩偶抱枕怎麼洗？先拆枕套，再看印花和內芯](https://sixiangjialaundry.com/guides/character-body-pillow-wash.html): guide page for high-intent and long-tail search queries.
+- [熨斗幾度？沒有一個度數適用所有衣服，先看洗標點數](https://sixiangjialaundry.com/guides/iron-temperature-by-care-label-dots.html): guide page for high-intent and long-tail search queries.
+- [洗衣機精緻洗是什麼？和免燙洗、一般洗差在行程](https://sixiangjialaundry.com/guides/washer-delicate-permanent-press-normal-cycle.html): guide page for high-intent and long-tail search queries.
+- [羊毛被黃斑怎麼辦？汗漬、收納和日曬要分開](https://sixiangjialaundry.com/guides/wool-duvet-yellow-spot-not-sun-page.html): guide page for high-intent and long-tail search queries.
+- [棉被裡面叫被胎嗎？被套和被胎可以分開送洗嗎](https://sixiangjialaundry.com/guides/duvet-insert-name-separate-from-cover.html): guide page for high-intent and long-tail search queries.
+- [羊絨會起毛球嗎？毛球和織目糊掉要分開](https://sixiangjialaundry.com/guides/cashmere-pilling-is-not-felting.html): guide page for high-intent and long-tail search queries.
+- [外套褪色怎麼辦？肩線日曬、袖口摩擦和被染上要分開](https://sixiangjialaundry.com/guides/coat-fade-shoulder-sun-vs-dye-transfer.html): guide page for high-intent and long-tail search queries.

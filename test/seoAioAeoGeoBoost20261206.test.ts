@@ -86,15 +86,15 @@ describe("2026-12-06 SEO/AIO/AEO/GEO 全站強化驗證", () => {
     expect(readSeo("llms.txt")).toBe(readSeo(".well-known/llms.txt"));
   });
 
-  it("452 篇指南皆具 FAQPage 或可見 data-aeo-faq，且非凍結頁 WebPage 皆含 author、publisher 與 SpeakableSpecification", () => {
+  it("460 篇指南皆具 FAQPage 或可見 data-aeo-faq，且非凍結頁 WebPage 皆含 author、publisher 與 SpeakableSpecification", () => {
     const report = checkSitemapLinks(ROOT);
-    expect(report.locCount).toBe(528);
+    expect(report.locCount).toBe(536);
     expect(report.missing).toEqual([]);
     expect(report.duplicateLocs).toEqual([]);
 
     const guidesDir = join(SEO, "guides");
     const guideFiles = readdirSync(guidesDir).filter((f) => f.endsWith(".html"));
-    expect(guideFiles.length).toBe(452);
+    expect(guideFiles.length).toBe(460);
     let faqSchemaCount = 0;
     for (const gf of guideFiles) {
       const html = readFileSync(join(guidesDir, gf), "utf8");

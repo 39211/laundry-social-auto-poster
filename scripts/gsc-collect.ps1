@@ -8,7 +8,7 @@ $OutputEncoding = [Text.UTF8Encoding]::new($false)
 $root = Split-Path -Parent $PSScriptRoot
 $tz = [TimeZoneInfo]::FindSystemTimeZoneById("Taipei Standard Time")
 $now = [TimeZoneInfo]::ConvertTime([DateTime]::UtcNow, $tz)
-$date = $now.ToString("yyyy-MM-dd")
+$date = $now.ToString("yyyy-MM-dd", [System.Globalization.CultureInfo]::InvariantCulture)
 
 $outDir = Join-Path $root "output\gsc-collect-logs"
 New-Item -ItemType Directory -Force -Path $outDir | Out-Null
@@ -41,13 +41,24 @@ if ($exit -ne 0) {
 # 2000/day quota.
 Write-Log "Inspecting sitemap URL index coverage."
 Push-Location $root
-$out2 = cmd /c "npm.cmd run gsc-index-inspect -- --no-fail 2>&1"
+$out2 = cmd /c "npm.cmd run gsc-index-inspect -- --no-fail --sitemap-url https://sixiangjialaundry.com/sitemap.xml 2>&1"
 $exit2 = $LASTEXITCODE
 Pop-Location
 $out2 | ForEach-Object { Write-Log $_ }
+$out2Text = $out2 -join [Environment]::NewLine
 
 if ($exit2 -ne 0) {
     Write-Log "gsc-index-inspect exited $exit2."
+} elseif ($out2Text -match '"skipped"\s*:\s*true') {
+    Write-Log "gsc-index-inspect reported skipped; index report not written."
 } else {
     Write-Log "Done."
+}
+
+if ($exit -ne 0) {
+    exit $exit
+} elseif ($exit2 -ne 0) {
+    exit $exit2
+} else {
+    exit 0
 }

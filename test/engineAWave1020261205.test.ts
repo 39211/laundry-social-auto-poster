@@ -94,15 +94,15 @@ function parseGraph(html: string): Array<Record<string, unknown>> {
 describe("2026-12-05 Wave 10（互動工具 #3/#4 ＋ 15 篇全國指南）", () => {
   it("sitemap 475 頁、guides 404/404 收錄於 llms.txt 與 answers.json (727)", () => {
     const report = checkSitemapLinks();
-    expect(report.locCount).toBe(528);
-    expect(EXPECTED_LOC_COUNT).toBe(528);
+    expect(report.locCount).toBe(527);
+    expect(EXPECTED_LOC_COUNT).toBe(527);
     expect(sitemapLinkReportFailed(report)).toBe(false);
 
     const sitemap = readOv("sitemap.xml");
     const guideLocs = [...sitemap.matchAll(/<loc>(https:\/\/sixiangjialaundry\.com\/guides\/[^<]+)<\/loc>/gu)].map(
       (m) => m[1] ?? ""
     );
-    expect(guideLocs.length).toBe(452);
+    expect(guideLocs.length).toBe(451);
 
     const llms = readOv("llms.txt");
     expect(llms).toBe(readOv(".well-known/llms.txt"));

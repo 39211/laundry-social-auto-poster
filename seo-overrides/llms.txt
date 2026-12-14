@@ -421,6 +421,14 @@ This is the curated AI entry point. Read this file first, then choose the smalle
 - [羊毛衣可以曬太陽嗎？毛衣與羊毛外套不要烈日直曬](https://sixiangjialaundry.com/guides/wool-garment-sun-dry.html): guide page for high-intent and long-tail search queries.
 - [合成皮黏黏的怎麼辦？摸起來黏、還沒掉屑時先停手](https://sixiangjialaundry.com/guides/synthetic-leather-sticky-before-peel.html): guide page for high-intent and long-tail search queries.
 - [皮衣保養怎麼做？先別自己上油，發霉、摺裂、掉屑分開看](https://sixiangjialaundry.com/guides/leather-jacket-routine-care.html): guide page for high-intent and long-tail search queries.
+- [合成皮外套怎麼洗？先確認還沒起泡，再照洗標｜私享家洗衣店](https://sixiangjialaundry.com/guides/synthetic-leather-jacket-how-to-wash.html): guide page for high-intent and long-tail search queries.
+- [17 公斤洗衣機可以洗多少衣服？公斤數不是件數｜私享家洗衣店](https://sixiangjialaundry.com/guides/washer-kg-not-piece-count.html): guide page for high-intent and long-tail search queries.
+- [鞋子內裡破掉怎麼辦？破洞、膜掀起、後跟磨破要分開｜私享家洗衣店](https://sixiangjialaundry.com/guides/shoe-lining-hole-not-peel.html): guide page for high-intent and long-tail search queries.
+- [洗衣店燙衣服要多久？整燙約 2 天，和送洗不是同一天數｜私享家洗衣店](https://sixiangjialaundry.com/guides/ironing-turnaround-two-days.html): guide page for high-intent and long-tail search queries.
+- [尼龍包包泛黃怎麼辦？整面變黃和油膜、水痕要分開｜私享家洗衣店](https://sixiangjialaundry.com/guides/nylon-bag-yellowing.html): guide page for high-intent and long-tail search queries.
+- [雪褲怎麼洗？先分有沒有羽絨，再看外層薄膜｜私享家洗衣店](https://sixiangjialaundry.com/guides/ski-snow-pants-wash.html): guide page for high-intent and long-tail search queries.
+- [靴子脫皮怎麼辦？鞋面膜掀起和後跟內裡磨破要分開｜私享家洗衣店](https://sixiangjialaundry.com/guides/boot-coating-peel.html): guide page for high-intent and long-tail search queries.
+- [EVA 拖鞋可以水洗嗎？先跟會不會臭分開｜私享家洗衣店](https://sixiangjialaundry.com/guides/eva-slipper-wash-not-odor.html): guide page for high-intent and long-tail search queries.
 - [台中洗鞋推薦怎麼挑？7 個檢查點與參考價對照](https://sixiangjialaundry.com/guides/taichung-shoe-cleaning-how-to-choose.html): guide page for high-intent and long-tail search queries.
 - [長靴、高筒靴送洗前先看筒身](https://sixiangjialaundry.com/guides/boot-shaft-cleaning.html): guide page for high-intent and long-tail search queries.
 - [皮夾、短夾清潔前先看邊角與內裡](https://sixiangjialaundry.com/guides/wallet-cleaning-check.html): guide page for high-intent and long-tail search queries.

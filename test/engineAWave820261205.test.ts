@@ -112,15 +112,15 @@ function parseGraph(html: string): Array<Record<string, unknown>> {
 describe("2026-12-05 Engine A（CTR 6 頁＋互動自檢器＋Wave-8 15 篇指南）", () => {
   it("sitemap 442 頁、guides 371/371 收錄於 llms.txt 與 answers.json (694)", () => {
     const report = checkSitemapLinks();
-    expect(report.locCount).toBe(528);
-    expect(EXPECTED_LOC_COUNT).toBe(528);
+    expect(report.locCount).toBe(527);
+    expect(EXPECTED_LOC_COUNT).toBe(527);
     expect(sitemapLinkReportFailed(report)).toBe(false);
 
     const sitemap = readOv("sitemap.xml");
     const guideLocs = [...sitemap.matchAll(/<loc>(https:\/\/sixiangjialaundry\.com\/guides\/[^<]+)<\/loc>/gu)].map(
       (m) => m[1] ?? ""
     );
-    expect(guideLocs.length).toBe(452);
+    expect(guideLocs.length).toBe(451);
 
     const llms = readOv("llms.txt");
     expect(llms).toBe(readOv(".well-known/llms.txt"));

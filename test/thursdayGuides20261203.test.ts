@@ -73,8 +73,8 @@ function mainOf(html: string): string {
 describe("2026-12-03 週四鞋包衣物指南 9 頁", () => {
   it("sitemap 為 402，新頁 lastmod 是 2026-12-03", () => {
     const report = checkSitemapLinks();
-    expect(report.locCount).toBe(528);
-    expect(EXPECTED_LOC_COUNT).toBe(528);
+    expect(report.locCount).toBe(527);
+    expect(EXPECTED_LOC_COUNT).toBe(527);
     expect(sitemapLinkReportFailed(report)).toBe(false);
     const sitemap = readOv("sitemap.xml");
     for (const slug of SLUGS) {

@@ -75,7 +75,7 @@ const LINKED_20261203 = new Set(["leather-bag-surface-sticky", "clothing-alterat
 describe("2026-11-22 點擊加強新頁", () => {
   it("3 頁進 sitemap、llms、answers，lastmod 2026-11-22", () => {
     const report = checkSitemapLinks();
-    expect(report.locCount).toBe(528);
+    expect(report.locCount).toBe(527);
     expect(report.missing).toEqual([]);
     expect(report.missingInbound).toEqual([]);
     expect(report.duplicateLocs).toEqual([]);

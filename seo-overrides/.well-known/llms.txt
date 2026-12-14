@@ -172,7 +172,7 @@ This is the curated AI entry point. Read this file first, then choose the smalle
 - [精品衣服送洗](https://sixiangjialaundry.com/services/luxury-garment-cleaning.html): service page for designer garments and leather jackets.
 - [台中精品包送洗](https://sixiangjialaundry.com/services/luxury-bag-cleaning.html): service page for designer bag cleaning.
 - [台中西裝乾洗](https://sixiangjialaundry.com/services/suit-dry-cleaning.html): service page for suit dry cleaning.
-- [台中洗棉被](https://sixiangjialaundry.com/services/duvet-bedding-cleaning.html): service page for duvet and bedding cleaning.
+- [洗棉被多少錢？單人 $350、雙人 $500](https://sixiangjialaundry.com/services/duvet-bedding-cleaning.html): service page for duvet and bedding cleaning.
 - [西屯洗衣店怎麼選](https://sixiangjialaundry.com/guides/xitun-laundry-how-to-choose.html): guide for choosing a Xitun laundry by store, price list, and limits.
 - [皮衣發霉怎麼處理](https://sixiangjialaundry.com/guides/leather-mold-treatment.html): guide, no like-new guarantee.
 - [送洗前怎麼拍照片詢問？](https://sixiangjialaundry.com/guides/photo-before-laundry.html): guide page for answer-engine and local-intent searches.
@@ -192,7 +192,7 @@ This is the curated AI entry point. Read this file first, then choose the smalle
 - [台中精品衣服怎麼送洗？名牌服飾精緻乾洗](https://sixiangjialaundry.com/guides/luxury-dry-cleaning.html): guide page for answer-engine and local-intent searches.
 - [精品鞋・名牌鞋：先看材質與飾件](https://sixiangjialaundry.com/guides/luxury-designer-shoe-care.html): guide page for answer-engine and local-intent searches.
 - [台中洗衣、洗鞋、洗包與收送怎麼找？](https://sixiangjialaundry.com/guides/taichung-laundry-service-search.html): guide page for answer-engine and local-intent searches.
-- [送洗順便改衣服，可以一起處理嗎？](https://sixiangjialaundry.com/guides/clothing-alteration-with-laundry.html): guide page for answer-engine and local-intent searches.
+- [送洗順便改衣服，可以跟洗衣一起收嗎？](https://sixiangjialaundry.com/guides/clothing-alteration-with-laundry.html): guide page for answer-engine and local-intent searches.
 - [台中行李箱清洗服務：輪子、底板與箱面怎麼處理](https://sixiangjialaundry.com/guides/luggage-wheel-cleaning.html): guide page for answer-engine and local-intent searches.
 - [台中洗窗簾：先看布料與軌道，再決定怎麼送](https://sixiangjialaundry.com/guides/curtain-cleaning.html): guide page for answer-engine and local-intent searches.
 - [台中洗地毯：先看材質與潮濕，再決定要不要捲](https://sixiangjialaundry.com/guides/carpet-cleaning.html): guide page for answer-engine and local-intent searches.
@@ -332,7 +332,7 @@ This is the curated AI entry point. Read this file first, then choose the smalle
 - [皮衣發霉送洗多少錢？皮衣 $1200／特殊皮衣 $2000 清潔參考價](https://sixiangjialaundry.com/guides/leather-jacket-mold-cleaning-price.html): guide page for high-intent and long-tail search queries.
 - [皮衣發霉可以用酒精或濕紙巾擦嗎？褪色發白硬化風險解析](https://sixiangjialaundry.com/guides/leather-jacket-alcohol-wipe-risk.html): guide page for high-intent and long-tail search queries.
 - [皮裙、皮褲可以洗嗎？真皮皮裙 $600／皮褲 $700／仿皮短裙 $80 參考價](https://sixiangjialaundry.com/guides/leather-skirt-pants-washing-guide.html): guide page for high-intent and long-tail search queries.
-- [洗棉被多少錢？單人 $350／雙人 $500／羽絨被 $600／床組 $300](https://sixiangjialaundry.com/guides/duvet-quilt-cleaning-price.html): guide page for high-intent and long-tail search queries.
+- [寢具價目對照：涼被 $180、床組 $300、羽絨被 $600](https://sixiangjialaundry.com/guides/duvet-quilt-cleaning-price.html): guide page for high-intent and long-tail search queries.
 - [洗衣店燙衣服多少錢？單純整燙 $50 起點檢與衣物洗加燙價格](https://sixiangjialaundry.com/guides/ironing-pressing-price.html): guide page for high-intent and long-tail search queries.
 - [洗羽絨外套多少錢？羽絨外套 $280／背心 $200／精品 $200 起](https://sixiangjialaundry.com/guides/down-jacket-cleaning-price.html): guide page for high-intent and long-tail search queries.
 - [西裝、洋裝、禮服只燙不洗可以嗎？整燙 $50 起評估與限制](https://sixiangjialaundry.com/guides/suit-and-dress-steam-pressing.html): guide page for high-intent and long-tail search queries.
@@ -355,7 +355,7 @@ This is the curated AI entry point. Read this file first, then choose the smalle
 - [G-T 機能防風膜外套怎麼洗？壓膠條老化檢查與 $250 參考價](https://sixiangjialaundry.com/guides/gore-tex-jacket-dry-clean-or-wash.html): guide page for high-intent and long-tail search queries.
 - [羽絨外套洗完結塊變扁怎麼救？羽絨外套 $280 參考價](https://sixiangjialaundry.com/guides/down-jacket-washing-machine-clump.html): guide page for high-intent and long-tail search queries.
 - [行李箱清洗費用怎麼算？20吋到29吋硬殼布箱與內裡發霉估價](https://sixiangjialaundry.com/guides/luggage-cleaning-cost-by-size.html): guide page for high-intent and long-tail search queries.
-- [修改衣服價目表台中](https://sixiangjialaundry.com/guides/taichung-clothing-alteration-pickup.html): guide page for high-intent and long-tail search queries.
+- [改衣 60 元起，實際價格現場由師傅報價](https://sixiangjialaundry.com/guides/taichung-clothing-alteration-pickup.html): guide page for high-intent and long-tail search queries.
 - [絨毛娃娃清洗店、洗娃娃專門店怎麼挑？手洗除溼徹乾與免費收送](https://sixiangjialaundry.com/guides/plush-doll-specialty-shop-taichung.html): guide page for high-intent and long-tail search queries.
 - [保潔墊可以丟洗衣機與烘乾嗎？底層塗層風險與 $120 參考價](https://sixiangjialaundry.com/guides/mattress-protector-machine-wash-and-dry.html): guide page for high-intent and long-tail search queries.
 - [羊毛毯可以水洗嗎？厚毛毯烘乾風險與單人 $200、雙人 $400 參考價](https://sixiangjialaundry.com/guides/wool-blanket-water-wash-vs-dry-clean.html): guide page for high-intent and long-tail search queries.

@@ -133,10 +133,13 @@ function skipped(reason: string): { status: "skipped"; reason: string } {
 }
 
 function sanitizeYouTubeText(text: string): string {
-  const normalizedDomain = text
+  const normalized = text
     .replace(/https?:\/\/39211\.github\.io(?:\/laundry-social-auto-poster)?/giu, SITE)
-    .replace(/39211\.github\.io/giu, "sixiangjialaundry.com");
-  return normalizedDomain
+    .replace(/39211\.github\.io/giu, "sixiangjialaundry.com")
+    .replace(/[（(]?\s*(?:或|或加)?\s*(?:LINE\s*[:：]?\s*)?0968[-\s]?327[-\s]?653\s*[）)]?/giu, "")
+    .replace(/([:：])\s*$/gmu, "$1")
+    .replace(/(?:拍照傳|加)\s*LINE[:：]?\s*(?=\n|$)/gmu, "加 LINE @454foyks");
+  return normalized
     .split(/\r?\n/u)
     .map((line) =>
       line

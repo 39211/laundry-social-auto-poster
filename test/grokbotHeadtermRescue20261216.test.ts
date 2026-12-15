@@ -40,19 +40,39 @@ function readOv(rel: string): string {
   return readFileSync(join(repoRootFromHere(), "seo-overrides", rel), "utf8");
 }
 
+function collectJsonLdNodes(value: unknown, out: Array<Record<string, unknown>>): void {
+  if (Array.isArray(value)) {
+    for (const item of value) collectJsonLdNodes(item, out);
+    return;
+  }
+  if (value && typeof value === "object") {
+    const rec = value as Record<string, unknown>;
+    out.push(rec);
+    if (Array.isArray(rec["@graph"])) {
+      collectJsonLdNodes(rec["@graph"], out);
+    }
+  }
+}
+
 function parseGraph(html: string): Array<Record<string, unknown>> {
   const blocks = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/gu)];
   const nodes: Array<Record<string, unknown>> = [];
   for (const m of blocks) {
-    const parsed = JSON.parse(m[1] ?? "{}") as Record<string, unknown>;
-    if (Array.isArray(parsed["@graph"])) {
-      nodes.push(...(parsed["@graph"] as Array<Record<string, unknown>>));
-    }
+    const parsed: unknown = JSON.parse(m[1] ?? "{}");
+    collectJsonLdNodes(parsed, nodes);
   }
   return nodes;
 }
 
 describe("2026-12-16 Grok Bot headterm rescue", () => {
+  it("JSON-LD 掃描涵蓋獨立頂層物件與 @graph（不會漏掉獨立 Review 區塊）", () => {
+    const sample =
+      '<script type="application/ld+json">{"@graph":[{"@type":"WebPage"}]}</script>' +
+      '<script type="application/ld+json">{"@context":"https://schema.org","@type":"Review"}</script>';
+    const allNodes = parseGraph(sample);
+    expect(JSON.stringify(allNodes)).toMatch(/"Review"/);
+  });
+
   it("所有修改頁面具備 dateModified 2026-12-16、有效 JSON-LD、無 Review/AggregateRating、無禁詞與無舊網域外洩", () => {
     for (const rel of MODIFIED_HTML_FILES) {
       const html = readOv(rel);

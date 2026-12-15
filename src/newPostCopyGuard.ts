@@ -17,10 +17,16 @@ const WATERPROOF_ALLOWED = ["防潑水", "防水透氣鞋"] as const;
 export type NewPostCopyField = "title" | "body";
 export type NewPostCopyRule = "除霉" | "防水" | "免費" | "台中全市";
 export type YouTubeMetadataField = "title" | "description" | "tags";
-export type YouTubeMetadataRule = NewPostCopyRule | "hashtag" | "legacy_domain" | "missing_site_link";
+export type YouTubeMetadataRule =
+  | NewPostCopyRule
+  | "hashtag"
+  | "legacy_domain"
+  | "legacy_mobile"
+  | "missing_site_link";
 
 export const YOUTUBE_CANONICAL_SITE_PREFIX = "https://sixiangjialaundry.com/";
 export const LEGACY_GITHUB_IO_DOMAIN = "39211.github.io";
+const LEGACY_MOBILE_RE = /0968[-\s]?327[-\s]?653/u;
 
 export interface NewPostCopyViolation {
   rule: NewPostCopyRule;
@@ -156,6 +162,14 @@ export function findYouTubeMetadataStructuralViolations(
         rule: "legacy_domain",
         field,
         excerpt: excerptAround(text, text.slice(legacyIndex, legacyIndex + LEGACY_GITHUB_IO_DOMAIN.length))
+      });
+    }
+    const mobileMatch = text.match(LEGACY_MOBILE_RE);
+    if (mobileMatch) {
+      violations.push({
+        rule: "legacy_mobile",
+        field,
+        excerpt: excerptAround(text, mobileMatch[0])
       });
     }
   }

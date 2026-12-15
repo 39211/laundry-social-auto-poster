@@ -370,13 +370,16 @@ describe("scheduleYouTubeShort", () => {
 
     const built = buildShortMetadata({
       topic: "白鞋泛黃 #Shorts",
-      caption: "第一段\n\n#白鞋 #洗鞋",
+      caption: "第一段\n\n拍照傳 LINE：0968327653\n\n#白鞋 #洗鞋",
       date: "2026-12-16",
       slot: 2
     });
     expect(built.title).not.toContain("#");
     expect(built.description).not.toContain("#");
     expect(built.description).not.toContain("39211.github.io");
+    expect(built.description).not.toMatch(/0968[-\s]?327[-\s]?653/u);
+    expect(built.description).toContain("@454foyks");
+    expect(built.description).toContain("04-2452-7411");
     expect(built.description).toContain("https://sixiangjialaundry.com/guides/white-shoe-yellowing.html");
   });
 });

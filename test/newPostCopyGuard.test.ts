@@ -376,6 +376,14 @@ describe("YouTube Shorts 中繼資料閘門（零 #hashtag、零 39211.github.io
       })
     ).toThrow(/sixiangjialaundry\.com/);
 
+    expect(() =>
+      assertYouTubeMetadataCopyAllowed({
+        date: "2026-12-16",
+        title: "白鞋鞋邊泛灰｜台中洗鞋洗包 收送",
+        description: "拍照傳 LINE：0968327653\nhttps://sixiangjialaundry.com/guides/white-shoe-yellowing.html"
+      })
+    ).toThrow(/legacy_mobile/);
+
     expect(
       youtubeMetadataViolations({
         date: "2026-12-16",

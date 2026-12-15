@@ -55,7 +55,11 @@ function collectJsonLdNodes(value: unknown, out: Array<Record<string, unknown>>)
 }
 
 function parseGraph(html: string): Array<Record<string, unknown>> {
-  const blocks = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/gu)];
+  const blocks = [
+    ...html.matchAll(
+      /<script\b[^>]*\btype\s*=\s*(?:"application\/ld\+json"|'application\/ld\+json'|application\/ld\+json\b)[^>]*>([\s\S]*?)<\/script>/giu
+    )
+  ];
   const nodes: Array<Record<string, unknown>> = [];
   for (const m of blocks) {
     const parsed: unknown = JSON.parse(m[1] ?? "{}");
@@ -65,12 +69,15 @@ function parseGraph(html: string): Array<Record<string, unknown>> {
 }
 
 describe("2026-12-16 Grok Bot headterm rescue", () => {
-  it("JSON-LD 掃描涵蓋獨立頂層物件與 @graph（不會漏掉獨立 Review 區塊）", () => {
+  it("JSON-LD 掃描涵蓋獨立頂層物件、帶屬性標籤與 @graph（不會漏掉獨立 Review/AggregateRating 區塊）", () => {
     const sample =
       '<script type="application/ld+json">{"@graph":[{"@type":"WebPage"}]}</script>' +
-      '<script type="application/ld+json">{"@context":"https://schema.org","@type":"Review"}</script>';
+      '<script id="review" type="application/ld+json">{"@context":"https://schema.org","@type":"Review"}</script>' +
+      '<script type=\'application/ld+json\' data-x="1">{"@type":"AggregateRating"}</script>';
     const allNodes = parseGraph(sample);
-    expect(JSON.stringify(allNodes)).toMatch(/"Review"/);
+    const dumped = JSON.stringify(allNodes);
+    expect(dumped).toMatch(/"Review"/);
+    expect(dumped).toMatch(/"AggregateRating"/);
   });
 
   it("所有修改頁面具備 dateModified 2026-12-16、有效 JSON-LD、無 Review/AggregateRating、無禁詞與無舊網域外洩", () => {

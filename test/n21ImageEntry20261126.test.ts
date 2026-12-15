@@ -30,8 +30,9 @@ const ENTRIES: Entry[] = [
   { page: "guides/blanket-washing", file: "fleece-blanket-thickness-check.webp", width: 1200, height: 900, alt: "一條摺好的灰色刷毛毛毯放在木桌上，用手捏起邊角看厚度", howto: false, dateModified: "2026-11-02" },
   { page: "guides/pu-leather-peeling", file: "pu-leather-bag-handle-peeling.webp", width: 1200, height: 900, alt: "黑色合成皮手提包的提把表層龜裂掉屑，碎屑落在木桌上", howto: false, dateModified: "2026-10-26" },
   { page: "guides/down-jacket-cleaning", file: "down-jacket-stitching-check.webp", width: 1200, height: 900, alt: "深藍色羽絨外套平放在木桌上，用手翻起袖口查看車縫線", howto: true, dateModified: "2026-10-22" },
-  { page: "guides/suede-jacket-cleaning", file: "suede-jacket-nap-brushing.webp", width: 1200, height: 900, alt: "深棕色麂皮外套平放在木桌上，用軟毛刷順著毛流刷袖子", howto: false, dateModified: "2026-11-05" },
-  { page: "guides/birkenstock-care", file: "cork-footbed-sandal-inspection.webp", width: 1200, height: 900, alt: "深棕色麂皮鞋帶的軟木鞋床涼鞋，手指著腳跟處發黑的鞋床", howto: true, dateModified: "2026-11-15" },
+  // 2026-12-16 Grok Bot headterm rescue: suede-jacket-cleaning & birkenstock-care dateModified updated to 2026-12-16
+  { page: "guides/suede-jacket-cleaning", file: "suede-jacket-nap-brushing.webp", width: 1200, height: 900, alt: "深棕色麂皮外套平放在木桌上，用軟毛刷順著毛流刷袖子", howto: false, dateModified: "2026-12-16" },
+  { page: "guides/birkenstock-care", file: "cork-footbed-sandal-inspection.webp", width: 1200, height: 900, alt: "深棕色麂皮鞋帶的軟木鞋床涼鞋，手指著腳跟處發黑的鞋床", howto: true, dateModified: "2026-12-16" },
   { page: "guides/leather-jacket-care", file: "leather-jacket-mildew-spots-check.webp", width: 824, height: 618, alt: "深咖啡色皮衣的肩背縫線上有幾處淡淡的灰白霉點", howto: true, dateModified: "2026-09-29" },
   { page: "guides/new-shoe-dye-ruboff", file: "dark-sneaker-dye-transfer-sock.webp", width: 1200, height: 900, alt: "深藍色帆布鞋旁放著淺灰色襪子，襪底腳跟沾到藍色染料", howto: false, dateModified: "2026-10-27" },
 ];

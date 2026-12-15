@@ -72,7 +72,13 @@ function htmlFiles(dir: string, acc: string[] = []): string[] {
 }
 
 // 2026-12-03 排名槓桿批次：這三頁刻意加了站內連結（hub「常被搜尋的問題」與相關指南），不再維持「零內連」。
-const LINKED_20261203 = new Set(["wool-duvet-drying", "suede-water-hardened", "laundry-pickup-process-turnaround"]);
+// 2026-12-16 Grok Bot 搶救「台中洗包」：由台中洗衣總覽與精品包送洗頁連往 taichung-bag-cleaning-how-to-choose。
+const LINKED_20261203 = new Set([
+  "wool-duvet-drying",
+  "suede-water-hardened",
+  "laundry-pickup-process-turnaround",
+  "taichung-bag-cleaning-how-to-choose"
+]);
 
 describe("2026-11-21 只上新頁", () => {
   it("26 頁進 sitemap、llms、answers，且不要求既有頁加入鏈", () => {

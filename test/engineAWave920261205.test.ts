@@ -186,10 +186,13 @@ describe("2026-12-05 Wave 9 Engine A+B（7 頁 CTR＋容量與價目試算器＋
       expect(html).toContain(`name="twitter:title" content="${expectedTitle}"`);
       const webPage = parseGraph(html).find((n) => n["@type"] === "WebPage");
       expect(webPage?.name).toBe(expectedTitle);
+      // 2026-12-16 Grok Bot headterm rescue: wool-duvet-washing dateModified updated to 2026-12-16
       const expectedDate =
-        rel === "guides/wool-duvet-washing.html" || rel === "guides/down-duvet-washing.html"
-          ? "2026-11-02"
-          : "2026-12-05";
+        rel === "guides/wool-duvet-washing.html"
+          ? "2026-12-16"
+          : rel === "guides/down-duvet-washing.html"
+            ? "2026-11-02"
+            : "2026-12-05";
       expect(webPage?.dateModified).toBe(expectedDate);
     }
 

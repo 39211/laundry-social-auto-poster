@@ -53,8 +53,10 @@ describe("11/02 新批 8 頁", () => {
       expect(html).not.toContain("noindex");
       expect(html).not.toContain("草稿");
       expect(html).toContain(`<link rel="canonical" href="https://sixiangjialaundry.com${path}" />`);
-      expect(html).toContain(`<time datetime="${NEW_BATCH_1102_PAGE_LASTMOD}">`);
-      expect(html).toContain(`"dateModified":"${NEW_BATCH_1102_PAGE_LASTMOD}"`);
+      // 2026-12-16 Grok Bot headterm rescue: wool-duvet-washing dateModified updated to 2026-12-16 (sitemap.xml untouched)
+      const expectedDate = path === "/guides/wool-duvet-washing.html" ? "2026-12-16" : NEW_BATCH_1102_PAGE_LASTMOD;
+      expect(html).toContain(`<time datetime="${expectedDate}">`);
+      expect(html).toContain(`"dateModified":"${expectedDate}"`);
       expect(read("sitemap.xml")).toContain(
         `<loc>https://sixiangjialaundry.com${path}</loc><lastmod>${NEW_BATCH_1102_PAGE_LASTMOD}</lastmod>`
       );

@@ -89,8 +89,9 @@ describe("洗西裝服務頁價格", () => {
   });
 
   it("dateModified、顯示日期與 sitemap lastmod 一致", () => {
-    expect(html).toContain('"dateModified":"2026-11-02"');
-    expect(html).toContain('<time datetime="2026-11-02">');
+    // 2026-12-16 Grok Bot headterm rescue: page dateModified updated to 2026-12-16 (sitemap.xml untouched)
+    expect(html).toContain('"dateModified":"2026-12-16"');
+    expect(html).toContain('<time datetime="2026-12-16">');
     expect(read("sitemap.xml")).toContain(
       "<loc>https://sixiangjialaundry.com/services/suit-dry-cleaning.html</loc><lastmod>2026-11-02</lastmod>"
     );

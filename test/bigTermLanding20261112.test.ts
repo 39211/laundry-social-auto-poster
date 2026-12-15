@@ -428,11 +428,12 @@ describe("2026-11-10 大詞修正包核定句", () => {
     expect(laundry).toContain(M6);
     expect(laundry).toContain("<h2>依物件和問題找服務</h2>");
     expect(laundry).toContain("先對意圖，再進對應頁");
-    expect(choose).toContain(`<time datetime="${TODAY}">${TODAY}</time>`);
-    expect(laundry).toContain(`<time datetime="${TODAY}">${TODAY}</time>`);
-    expect(webPage(choose).dateModified).toBe(TODAY);
-    expect(webPage(laundry).dateModified).toBe(TODAY);
-    expect(webPage(shoe).dateModified).toBe("2026-10-22");
+    // 2026-12-16 Grok Bot headterm rescue: dateModified updated on modified rescue pages (sitemap.xml untouched)
+    expect(choose).toContain('<time datetime="2026-12-16">2026-12-16</time>');
+    expect(laundry).toContain('<time datetime="2026-12-16">2026-12-16</time>');
+    expect(webPage(choose).dateModified).toBe("2026-12-16");
+    expect(webPage(laundry).dateModified).toBe("2026-12-16");
+    expect(webPage(shoe).dateModified).toBe("2026-12-16");
     expect(shoe).toContain("10/26–11/9");
     expect(choose).toContain(
       "台中洗鞋推薦怎麼挑？先問 7 件事：有沒有先分材質、價格公開嗎、洗壞怎麼賠、多久可以拿、收送要不要最低消費、做不到的會不會先講、能不能先傳照片。私享家洗衣店（台中西屯）的答案寫在下表。參考價，看過實品再報價。門市在西屯，東海只有收送。"
@@ -450,7 +451,8 @@ describe("2026-11-10 大詞修正包核定句", () => {
     const qinghai = read("local/qinghai-road-shoe-cleaning.html");
     const pickup = read("services/taichung-citywide-laundry-pickup.html");
     const prices = read("services/taichung-laundry-price-list.html");
-    expect(webPage(xitun).dateModified).toBe("2026-10-07");
+    // 2026-12-16 Grok Bot headterm rescue
+    expect(webPage(xitun).dateModified).toBe("2026-12-16");
     expect(webPage(qinghai).dateModified).toBe("2026-10-15");
     expect(xitun).toContain(
       '洗鞋價目與材質見<a href="https://sixiangjialaundry.com/services/shoe-bag-care.html">台中洗鞋店</a>；挑店檢查表見<a href="https://sixiangjialaundry.com/guides/taichung-laundry-service-search.html">台中洗衣推薦怎麼挑</a>。'

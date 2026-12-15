@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { stampDailyContentWrite } from "../src/contentPlan";
 import { writeJsonAtomic } from "../src/logging";
-import { scheduleYouTubeShort, uploadShort } from "../src/postYouTube";
+import { buildShortMetadata, scheduleYouTubeShort, uploadShort } from "../src/postYouTube";
 import { recordVideoReview } from "../src/videoReviewGate";
 
 const DATE = "2026-08-29";
@@ -323,5 +323,60 @@ describe("scheduleYouTubeShort", () => {
     expect(evening.status).toBe("scheduled");
     expect(evening.scheduled_publish_at).toBe("2026-08-29T13:15:00Z");
     expect(metadataFromUpload(eveningCalls).status.publishAt).toBe("2026-08-29T13:15:00Z");
+  });
+
+  it("R10: uploaded Short metadata has zero #/#Shorts, zero 39211.github.io, and includes canonical sixiangjialaundry.com links", async () => {
+    const slotWithLegacyNoise = {
+      ...slotShape({ slot: 2, time: "20:30", mediaType: "reel", video: true }),
+      topic: "羽絨外套洗前檢查 #Shorts",
+      instagram_caption: [
+        "羽絨外套先看洗標，不要直接丟高溫烘。",
+        "完整對照看 https://39211.github.io/guides/down-jacket-cleaning.html",
+        "#私享家洗衣店 #台中洗衣店"
+      ].join("\n\n"),
+      facebook_caption: "羽絨外套先看洗標，不要直接丟高溫烘。"
+    };
+    await seedCalendar(root, [slotShape({ slot: 1, time: "11:30", mediaType: "image" }), slotWithLegacyNoise]);
+    await writeJsonAtomic(join(root, "data", "posted-log", `${DATE}.json`), [
+      {
+        date: DATE,
+        slot: 2,
+        platform: "instagram",
+        status: "success",
+        dry_run: false,
+        attempts: 1,
+        published_media_type: "reel",
+        created_at: NOW_D3.toISOString()
+      }
+    ]);
+    const calls: CapturedCall[] = [];
+    const result = await uploadShort({
+      date: DATE,
+      slot: 2,
+      root,
+      fetchImpl: fakeFetch(calls)
+    });
+    expect("skipped" in result).toBe(false);
+    const metadata = metadataFromUpload(calls);
+    expect(metadata.snippet.title).not.toContain("#");
+    expect(metadata.snippet.title).not.toContain("#Shorts");
+    expect(metadata.snippet.title).not.toContain("39211.github.io");
+    expect(metadata.snippet.description).not.toContain("#");
+    expect(metadata.snippet.description).not.toContain("#Shorts");
+    expect(metadata.snippet.description).not.toContain("39211.github.io");
+    expect(metadata.snippet.description).toContain("https://sixiangjialaundry.com/guides/down-jacket-cleaning.html");
+    expect(metadata.snippet.description).toContain("04-2452-7411");
+    expect(metadata.snippet.description).toContain("@454foyks");
+
+    const built = buildShortMetadata({
+      topic: "白鞋泛黃 #Shorts",
+      caption: "第一段\n\n#白鞋 #洗鞋",
+      date: "2026-12-16",
+      slot: 2
+    });
+    expect(built.title).not.toContain("#");
+    expect(built.description).not.toContain("#");
+    expect(built.description).not.toContain("39211.github.io");
+    expect(built.description).toContain("https://sixiangjialaundry.com/guides/white-shoe-yellowing.html");
   });
 });

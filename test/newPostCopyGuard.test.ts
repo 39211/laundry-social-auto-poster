@@ -12,7 +12,9 @@ import { INDEX_GROWTH_CATALOG } from "../src/indexGrowthPages";
 import {
   APPROVED_FREE_PICKUP_PHRASE,
   assertNewPostCopyAllowed,
-  newPostCopyViolations
+  assertYouTubeMetadataCopyAllowed,
+  newPostCopyViolations,
+  youtubeMetadataViolations
 } from "../src/newPostCopyGuard";
 import { postCurrentSlot } from "../src/postCurrentSlot";
 
@@ -337,5 +339,49 @@ describe("可見 seo-overrides 與 src 不得再出現除霉", () => {
   it("台中全市仍會被新貼文閘門擋下，標準句可以過", () => {
     expect(() => assertNewPostCopyAllowed({ date: NEW_DATE, body: `台中全市${PICKUP_SENTENCE}` })).toThrow(/台中全市/);
     expect(() => assertNewPostCopyAllowed({ date: NEW_DATE, body: PICKUP_SENTENCE })).not.toThrow();
+  });
+});
+
+describe("YouTube Shorts 中繼資料閘門（零 #hashtag、零 39211.github.io、必含官網連結）", () => {
+  it("拒絕標題或說明欄含 #Shorts/#hashtag、39211.github.io 或缺乏 sixiangjialaundry.com 連結", () => {
+    expect(() =>
+      assertYouTubeMetadataCopyAllowed({
+        date: "2026-12-16",
+        title: "羽絨外套怎麼洗｜台中洗衣店 收送 #Shorts",
+        description: "完整說明：https://sixiangjialaundry.com/guides/down-jacket-cleaning.html"
+      })
+    ).toThrow(/hashtag/);
+
+    expect(() =>
+      assertYouTubeMetadataCopyAllowed({
+        date: "2026-12-16",
+        title: "白鞋鞋邊泛灰｜台中洗鞋洗包 收送",
+        description: "完整說明：https://sixiangjialaundry.com/guides/white-shoe-yellowing.html\n\n#台中洗鞋 #白鞋"
+      })
+    ).toThrow(/hashtag/);
+
+    expect(() =>
+      assertYouTubeMetadataCopyAllowed({
+        date: "2026-12-16",
+        title: "白鞋鞋邊泛灰｜台中洗鞋洗包 收送",
+        description: "舊站：https://39211.github.io/guides/white-shoe-yellowing.html\n官網：https://sixiangjialaundry.com/"
+      })
+    ).toThrow(/39211\.github\.io/);
+
+    expect(() =>
+      assertYouTubeMetadataCopyAllowed({
+        date: "2026-12-16",
+        title: "白鞋鞋邊泛灰｜台中洗鞋洗包 收送",
+        description: "沒有官網網址的說明欄"
+      })
+    ).toThrow(/sixiangjialaundry\.com/);
+
+    expect(
+      youtubeMetadataViolations({
+        date: "2026-12-16",
+        title: "安全標題",
+        description: "先看洗標說明：https://sixiangjialaundry.com/guides/down-jacket-cleaning.html"
+      })
+    ).toEqual([]);
   });
 });

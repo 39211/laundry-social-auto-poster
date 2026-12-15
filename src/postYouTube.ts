@@ -13,7 +13,11 @@ import {
   readJsonFile,
   writeJsonAtomic
 } from "./logging";
-import { assertNewPostCopyAllowed } from "./newPostCopyGuard";
+import {
+  assertNewPostCopyAllowed,
+  assertYouTubeMetadataCopyAllowed,
+  assertYouTubeMetadataStructuralAllowed
+} from "./newPostCopyGuard";
 import { projectRoot } from "./paths";
 import { getZonedDateParts } from "./scheduler";
 import { utmCampaign, utmTagged } from "./utm";
@@ -77,12 +81,17 @@ async function accessToken(fetchImpl: typeof fetch = fetch): Promise<string> {
 
 async function postShortMultipart(
   metadata: {
-    snippet: { title: string; description: string; categoryId: string; defaultLanguage: string };
+    snippet: { title: string; description: string; categoryId: string; defaultLanguage: string; tags?: string[] };
     status: Record<string, unknown>;
   },
   video: Buffer,
   fetchImpl: typeof fetch
 ): Promise<string> {
+  assertYouTubeMetadataStructuralAllowed({
+    title: metadata.snippet.title,
+    description: metadata.snippet.description,
+    tags: metadata.snippet.tags
+  });
   const boundary = `sixiangjia-${Date.now()}`;
   const head = Buffer.from(
     `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n` +
@@ -123,39 +132,60 @@ function skipped(reason: string): { status: "skipped"; reason: string } {
   return { status: "skipped", reason };
 }
 
+function sanitizeYouTubeText(text: string): string {
+  const normalizedDomain = text
+    .replace(/https?:\/\/39211\.github\.io(?:\/laundry-social-auto-poster)?/giu, SITE)
+    .replace(/39211\.github\.io/giu, "sixiangjialaundry.com");
+  return normalizedDomain
+    .split(/\r?\n/u)
+    .map((line) =>
+      line
+        .replace(/#[^\s#]*/gu, "")
+        .replace(/[ \t]{2,}/gu, " ")
+        .trim()
+    )
+    .filter(Boolean)
+    .join("\n");
+}
+
 /** Title and description come from the day's own copy, not a new voice. */
 export function buildShortMetadata(input: { topic: string; caption: string; date: string; slot?: number }): {
   title: string;
   description: string;
 } {
-  // YouTube titles cap at 100 characters; the hook is already short. #Shorts
-  // in title or description is what routes the upload into the Shorts shelf.
-  // The geo suffix is what YouTube/Google video search matches for "台中洗鞋"
-  // queries — the bare hook alone carries no locality at all.
-  const geoSuffix = /[鞋包靴]/.test(input.topic) ? "台中洗鞋洗包 收送" : "台中洗衣店 收送";
-  const title = `${input.topic}`.slice(0, 70) + `｜${geoSuffix} #Shorts`;
+  // YouTube titles cap at 100 characters; the hook is already short. Vertical
+  // <=3-minute uploads route to Shorts automatically without #Shorts, and
+  // brand/platform policy forbids hashtags (#Shorts / #hashtag) and legacy
+  // 39211.github.io URLs across all YouTube metadata.
+  const cleanTopic = sanitizeYouTubeText(input.topic).replace(/\s+/gu, " ").trim() || "衣物洗護";
+  const geoSuffix = /[鞋包靴]/.test(cleanTopic) ? "台中洗鞋洗包 收送" : "台中洗衣店 收送";
+  const title = `${cleanTopic}`.slice(0, 70) + `｜${geoSuffix}`;
   // AI answer engines quote YouTube descriptions, so the first line has to
   // stand alone as a fact rather than continue the video, and the link has to
   // land on the page that answers this topic. A generic home-page link gives a
   // reader nowhere to go and gives a crawler no topical connection.
   const campaign = utmCampaign(input.date, input.slot ?? 2, "reel");
   const tracking = { source: "youtube" as const, campaign };
-  const deepLink = utmTagged(guideLinkFor(input.topic), tracking);
+  const deepLink = utmTagged(guideLinkFor(cleanTopic), tracking);
   const lineUrl = utmTagged(`${SITE}/go/line.html?source=yt`, tracking);
   // The daily article is now an indexable page of its own, so the Short's
   // second line points at it: the video is the article's clip, not a separate
   // piece of content (iprinter pattern: reel <-> article share one headline).
   const articleUrl = `${SITE}/posts/${input.date}-slot-${String(input.slot ?? 2).padStart(2, "0")}.html`;
+  const captionBlocks = input.caption
+    .split("\n\n")
+    .slice(0, 3)
+    .map((block) => sanitizeYouTubeText(block))
+    .filter(Boolean);
   const description = [
-    `台中西屯的私享家洗衣店在處理${topicObject(input.topic)}時的判斷方式;免費收送、沒有最低消費,清潔費另依物件判斷。`,
+    `台中西屯的私享家洗衣店在處理${topicObject(cleanTopic)}時的判斷方式;免費收送、沒有最低消費,清潔費另依物件判斷。`,
     `這則紀錄的完整文章:${utmTagged(articleUrl, tracking)}`,
-    input.caption.split("\n\n").slice(0, 3).join("\n\n"),
-    priceLineFor(input.topic),
-    "門市:台中市西屯區青海路二段365號(至善國中對面)｜LINE 傳照片先估:0968327653",
+    captionBlocks.join("\n\n"),
+    priceLineFor(cleanTopic),
+    "門市:407 台中市西屯區青海路二段365號(至善國中對面)｜市話:04-2452-7411｜LINE 官方:@454foyks",
     `一鍵加 LINE:${lineUrl}`,
     "儲值優惠:滿1000送100、儲3000送400、儲6000送1000",
-    `這個主題的完整說明:${deepLink}`,
-    "#Shorts #台中洗衣店 #台中洗鞋 #西屯洗鞋 #逢甲洗鞋 #洗包"
+    `這個主題的完整說明:${deepLink}`
   ]
     .filter(Boolean)
     .join("\n\n");
@@ -173,6 +203,7 @@ function assertYouTubeShortCopy(
     title: `${slot.topic ?? ""}\n${title}`,
     body: `${slot.facebook_caption ?? ""}\n${slot.instagram_caption ?? ""}\n${description}`
   });
+  assertYouTubeMetadataCopyAllowed({ date, title, description });
 }
 
 // R8: custom domain is the canonical host; the github.io origin 301s but drops

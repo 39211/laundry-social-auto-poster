@@ -75,6 +75,10 @@ describe("iprinter posting rules (2026-09-04)", () => {
     const lines = description.split("\n\n");
     expect(lines[1]).toContain("/posts/2026-07-02-slot-03.html");
     expect(lines[1]).toMatch(/^這則紀錄的完整文章:https:\/\//u);
-    expect(title).toContain("#Shorts");
+    expect(title).not.toContain("#");
+    expect(title).toContain("台中洗鞋洗包 收送");
+    expect(description).not.toContain("#");
+    expect(description).not.toContain("39211.github.io");
+    expect(description).toContain("https://sixiangjialaundry.com/");
   });
 });

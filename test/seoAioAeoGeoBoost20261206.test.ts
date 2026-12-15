@@ -12,7 +12,8 @@ const TOOLS = [
   "bag-and-shoe-risk-triage-tool.html",
   "care-label-symbol-and-urgent-wash-decoder.html",
   "dehumidifier-indoor-drying-time-calculator.html",
-  "laundry-detergent-dosage-and-stain-soak-calculator.html"
+  "laundry-detergent-dosage-and-stain-soak-calculator.html",
+  "stain-emergency-first-aid-and-do-not-do-triage-tool.html"
 ];
 const FORBIDDEN_LEAK = "4m-rA6hxf6";
 const O04_FROZEN = new Set([
@@ -86,15 +87,15 @@ describe("2026-12-06 SEO/AIO/AEO/GEO 全站強化驗證", () => {
     expect(readSeo("llms.txt")).toBe(readSeo(".well-known/llms.txt"));
   });
 
-  it("452 篇指南皆具 FAQPage 或可見 data-aeo-faq，且非凍結頁 WebPage 皆含 author、publisher 與 SpeakableSpecification", () => {
+  it("468 篇指南皆具 FAQPage 或可見 data-aeo-faq，且非凍結頁 WebPage 皆含 author、publisher 與 SpeakableSpecification", () => {
     const report = checkSitemapLinks(ROOT);
-    expect(report.locCount).toBe(528);
+    expect(report.locCount).toBe(544);
     expect(report.missing).toEqual([]);
     expect(report.duplicateLocs).toEqual([]);
 
     const guidesDir = join(SEO, "guides");
     const guideFiles = readdirSync(guidesDir).filter((f) => f.endsWith(".html"));
-    expect(guideFiles.length).toBe(452);
+    expect(guideFiles.length).toBe(468);
     let faqSchemaCount = 0;
     for (const gf of guideFiles) {
       const html = readFileSync(join(guidesDir, gf), "utf8");
@@ -103,7 +104,7 @@ describe("2026-12-06 SEO/AIO/AEO/GEO 全站強化驗證", () => {
       if (hasFaqSchema) faqSchemaCount++;
       expect(hasFaqSchema || html.includes("data-aeo-faq"), gf).toBe(true);
     }
-    expect(faqSchemaCount).toBeGreaterThanOrEqual(411);
+    expect(faqSchemaCount).toBeGreaterThanOrEqual(427);
 
     const sitemap = readSeo("sitemap.xml");
     const locs = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/gu)].map((m) => m[1] ?? "");

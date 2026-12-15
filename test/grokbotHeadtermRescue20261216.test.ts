@@ -55,29 +55,29 @@ function collectJsonLdNodes(value: unknown, out: Array<Record<string, unknown>>)
 }
 
 function parseGraph(html: string): Array<Record<string, unknown>> {
-  const blocks = [
-    ...html.matchAll(
-      /<script\b[^>]*\btype\s*=\s*(?:"application\/ld\+json"|'application\/ld\+json'|application\/ld\+json\b)[^>]*>([\s\S]*?)<\/script>/giu
-    )
-  ];
+  const scriptRe = /<script\b((?:[^>"']|"[^"]*"|'[^']*')*)>([\s\S]*?)<\/script>/giu;
+  const ldTypeRe = /\btype\s*=\s*(?:"application\/ld\+json"|'application\/ld\+json'|application\/ld\+json(?:\s|$))/iu;
   const nodes: Array<Record<string, unknown>> = [];
-  for (const m of blocks) {
-    const parsed: unknown = JSON.parse(m[1] ?? "{}");
+  for (const m of html.matchAll(scriptRe)) {
+    if (!ldTypeRe.test(m[1] ?? "")) continue;
+    const parsed: unknown = JSON.parse(m[2] ?? "{}");
     collectJsonLdNodes(parsed, nodes);
   }
   return nodes;
 }
 
 describe("2026-12-16 Grok Bot headterm rescue", () => {
-  it("JSON-LD 掃描涵蓋獨立頂層物件、帶屬性標籤與 @graph（不會漏掉獨立 Review/AggregateRating 區塊）", () => {
+  it("JSON-LD 掃描涵蓋獨立頂層物件、帶屬性與含 '>' 屬性值之標籤與 @graph", () => {
     const sample =
       '<script type="application/ld+json">{"@graph":[{"@type":"WebPage"}]}</script>' +
       '<script id="review" type="application/ld+json">{"@context":"https://schema.org","@type":"Review"}</script>' +
+      '<script data-note="A > B" type="application/ld+json">{"@type":"Review"}</script>' +
       '<script type=\'application/ld+json\' data-x="1">{"@type":"AggregateRating"}</script>';
     const allNodes = parseGraph(sample);
     const dumped = JSON.stringify(allNodes);
     expect(dumped).toMatch(/"Review"/);
     expect(dumped).toMatch(/"AggregateRating"/);
+    expect(allNodes.filter((n) => n["@type"] === "Review")).toHaveLength(2);
   });
 
   it("所有修改頁面具備 dateModified 2026-12-16、有效 JSON-LD、無 Review/AggregateRating、無禁詞與無舊網域外洩", () => {

@@ -16,6 +16,11 @@ const WATERPROOF_ALLOWED = ["防潑水", "防水透氣鞋"] as const;
 
 export type NewPostCopyField = "title" | "body";
 export type NewPostCopyRule = "除霉" | "防水" | "免費" | "台中全市";
+export type YouTubeMetadataField = "title" | "description" | "tags";
+export type YouTubeMetadataRule = NewPostCopyRule | "hashtag" | "legacy_domain" | "missing_site_link";
+
+export const YOUTUBE_CANONICAL_SITE_PREFIX = "https://sixiangjialaundry.com/";
+export const LEGACY_GITHUB_IO_DOMAIN = "39211.github.io";
 
 export interface NewPostCopyViolation {
   rule: NewPostCopyRule;
@@ -113,4 +118,90 @@ export function assertDailySlotMayShip(
     title: slot.topic ?? "",
     body: `${slot.facebook_caption ?? ""}\n${slot.instagram_caption ?? ""}`
   });
+}
+
+export interface YouTubeMetadataViolation {
+  rule: YouTubeMetadataRule;
+  field: YouTubeMetadataField;
+  excerpt: string;
+}
+
+export interface YouTubeMetadataInput {
+  date?: string;
+  title: string;
+  description: string;
+  tags?: readonly string[];
+}
+
+export function findYouTubeMetadataStructuralViolations(
+  input: Pick<YouTubeMetadataInput, "title" | "description" | "tags">
+): YouTubeMetadataViolation[] {
+  const violations: YouTubeMetadataViolation[] = [];
+  const entries: Array<{ field: YouTubeMetadataField; text: string }> = [
+    { field: "title", text: input.title },
+    { field: "description", text: input.description }
+  ];
+  if (input.tags && input.tags.length > 0) {
+    entries.push({ field: "tags", text: input.tags.join(" ") });
+  }
+
+  for (const { field, text } of entries) {
+    if (text.includes("#")) {
+      violations.push({ rule: "hashtag", field, excerpt: excerptAround(text, "#") });
+    }
+    const lower = text.toLowerCase();
+    const legacyIndex = lower.indexOf(LEGACY_GITHUB_IO_DOMAIN);
+    if (legacyIndex >= 0) {
+      violations.push({
+        rule: "legacy_domain",
+        field,
+        excerpt: excerptAround(text, text.slice(legacyIndex, legacyIndex + LEGACY_GITHUB_IO_DOMAIN.length))
+      });
+    }
+  }
+
+  if (!input.description.includes(YOUTUBE_CANONICAL_SITE_PREFIX)) {
+    violations.push({
+      rule: "missing_site_link",
+      field: "description",
+      excerpt: "missing https://sixiangjialaundry.com/"
+    });
+  }
+
+  return violations;
+}
+
+export function assertYouTubeMetadataStructuralAllowed(
+  input: Pick<YouTubeMetadataInput, "title" | "description" | "tags">
+): void {
+  const violations = findYouTubeMetadataStructuralViolations(input);
+  if (violations.length === 0) return;
+  const detail = violations
+    .map((item) => `${item.field} 違反「${item.rule}」（${item.excerpt}）`)
+    .join("；");
+  throw new Error(
+    `YouTube Shorts 中繼資料不可包含 #hashtag/#Shorts 或 ${LEGACY_GITHUB_IO_DOMAIN}，且說明欄必須包含 ${YOUTUBE_CANONICAL_SITE_PREFIX}。${detail}`
+  );
+}
+
+export function youtubeMetadataViolations(input: YouTubeMetadataInput): YouTubeMetadataViolation[] {
+  const copyViolations: YouTubeMetadataViolation[] = newPostCopyViolations({
+    date: input.date,
+    title: input.title,
+    body: input.description
+  }).map((item) => ({
+    rule: item.rule,
+    field: item.field === "title" ? "title" : "description",
+    excerpt: item.excerpt
+  }));
+  return [...copyViolations, ...findYouTubeMetadataStructuralViolations(input)];
+}
+
+export function assertYouTubeMetadataCopyAllowed(input: YouTubeMetadataInput): void {
+  assertNewPostCopyAllowed({
+    date: input.date,
+    title: input.title,
+    body: input.description
+  });
+  assertYouTubeMetadataStructuralAllowed(input);
 }

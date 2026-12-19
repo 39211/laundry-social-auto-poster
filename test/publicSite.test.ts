@@ -2712,22 +2712,22 @@ describe("generatePublicSite", () => {
 
     // The thin caption also renders as noindex (same policy applies to all slots).
     expect(thin).toContain('name="robots" content="noindex, follow, max-image-preview:large"');
-    
+
     // 0 篇可索引：文章頁與清單頁都不進 sitemap。清單頁即使以後有可索引文章也不進，見下一則。
     expect(sitemapLocs(sitemap)).not.toContain(thickUrl);
     expect(sitemapLocs(sitemap)).not.toContain(thinUrl);
     expect(sitemapLocs(sitemap)).not.toContain(`${baseUrl}/posts/`);
     expect(sitemapLocs(sitemap)).not.toContain(`${baseUrl}/posts`);
-    
+
     // AI sitemap excludes post articles but may still include other post-related resources (calendars, images).
     expect(aiSitemap).not.toContain(thickUrl);
     expect(aiSitemap).not.toContain(thinUrl);
-    
+
     // RSS feed is also empty under the new policy (RSS uses indexablePostArticles which returns empty).
     // Posts are still published as HTML pages for direct access and social sharing, just not in feeds/sitemaps.
     expect(rss).not.toContain(thickUrl);
     expect(rss).not.toContain(thinUrl);
-    
+
     // Discovery contract reflects that no posts are indexable under the new policy.
     expect(discovery.content_contract.daily_article_policy).toMatchObject({ indexable_article_count: 0, article_count: 2 });
 
@@ -2738,7 +2738,7 @@ describe("generatePublicSite", () => {
     expect(hub).toContain('"@type":"CollectionPage"');
     expect(hub).toContain(thickUrl);
     expect(hub).toContain(thinUrl);
-    
+
     // Homepage RSS link and posts link remain (posts are still published, just not indexed).
     expect(home).toContain('href="rss.xml"');
     expect(home).toContain(`${baseUrl}/posts/`);
@@ -3059,14 +3059,14 @@ describe("generatePublicSite", () => {
 
   it("seo override files should be byte-identical after generation", async function () {
     const root = mkdtempSync(join(tmpdir(), "public-site-test-"));
-    
+
     // Copy seo-overrides/ from repo root to temp root
     const repoSeoOverridesDir = join(__dirname, "..", "seo-overrides");
     if (!existsSync(repoSeoOverridesDir)) {
       // seo-overrides/ doesn't exist in repo, skip this test
       return;
     }
-    
+
     // generatePublicSite 只讀 <root>/seo-overrides、不該寫它，所以不把 25 MB、近 250 個檔案整份複製進暫存目錄，
     // 改用目錄 junction（Windows 不需管理員權限）指回 repo 原檔。
     // 因為產生器的輸入就是 repo 原檔本身，「產生後 docs/ 等於來源」自己就會自己跟自己比；
@@ -3099,7 +3099,7 @@ describe("generatePublicSite", () => {
 
     const docsRoot = join(root, "docs");
     const overrideFiles: string[] = [];
-    
+
     // Collect all override files (recursively)
     const collectFiles = (dir: string, relPath: string = ""): void => {
       const entries = readdirSync(dir, { withFileTypes: true });
@@ -3135,14 +3135,14 @@ describe("generatePublicSite", () => {
       expect(item.generatedExists, `Generated file should exist: ${item.file}`).toBe(true);
       expect(item.generatedContent.equals(item.sourceContent), `File should be byte-identical: ${item.file}`).toBe(true);
     }
-    
+
     // Verify sitemap contains override URLs and no /posts/ URLs
     const sitemapPath = join(docsRoot, "sitemap.xml");
     const sitemap = await readFile(sitemapPath, "utf8");
     const sitemapUrls = Array.from(sitemap.matchAll(/<loc>([^<]+)<\/loc>/g))
       .map(m => m[1])
       .filter((url): url is string => typeof url === "string");
-    
+
     // Should contain override HTML pages (except price-list.html which is noindex)
     const overrideHtmlFiles = overrideFiles.filter(f => f.endsWith(".html") && f !== "price-list.html");
     expect(overrideHtmlFiles.length).toBeGreaterThan(60);
@@ -3218,21 +3218,21 @@ describe("generatePublicSite", () => {
       expect(sitemapUrls.filter((item) => item === url), path).toHaveLength(1);
       expect(aiSitemapUrls.filter((item) => item === url), path).toHaveLength(1);
     }
-    expect(EXPECTED_LOC_COUNT).toBe(575);
+    expect(EXPECTED_LOC_COUNT).toBe(591);
 
     // Should have no /posts/ URLs (all slot posts are noindex)
     const postsUrls = sitemapUrls.filter(url => url.includes("/posts/") || url.endsWith("/posts"));
     expect(postsUrls).toEqual([]);
     expect(aiSitemapUrls.filter((url) => url.includes("/posts/") || url.endsWith("/posts"))).toEqual([]);
-    
+
     // Windows path separator check: no sitemap <loc> should contain backslashes
     const backslashUrls = sitemapUrls.filter(url => url.includes("\\"));
     expect(backslashUrls).toEqual([]);
-    
+
     // All sitemap URLs should be unique (no duplicates from Windows path issues)
     const uniqueUrls = Array.from(new Set(sitemapUrls));
     expect(sitemapUrls.length).toBe(uniqueUrls.length);
-    
+
     // Verify birkenstock-care override has correct lastmod from its dateModified
     const birkenstockHtml = await readFile(join(docsRoot, "guides", "birkenstock-care.html"), "utf8");
     const dateModifiedMatch = birkenstockHtml.match(/"dateModified"\s*:\s*"(\d{4}-\d{2}-\d{2})"/);
@@ -3256,7 +3256,7 @@ describe("generatePublicSite", () => {
     const normalized = testPath.split("\\").join("/");
     expect(normalized).toBe("guides/birkenstock-care.html");
     expect(normalized).not.toContain("\\");
-    
+
     // Verify URL construction doesn't contain backslashes
     const siteBaseUrl = "https://example.com";
     const url = new URL(normalized, siteBaseUrl.endsWith("/") ? siteBaseUrl : siteBaseUrl + "/").href;

@@ -132,14 +132,54 @@ function skipped(reason: string): { status: "skipped"; reason: string } {
   return { status: "skipped", reason };
 }
 
-function sanitizeYouTubeText(text: string): string {
+function enforceYouTubeSiteUtm(text: string, campaign?: string): string {
+  if (!campaign) return text;
+  return text.replace(/https?:\/\/[^\s<>"'（）【】「」『』《》〈〉。，、；：！？]+/giu, (raw) => {
+    let suffix = "";
+    let core = raw;
+    let changed = true;
+    while (changed) {
+      changed = false;
+      for (const [open, close] of [
+        ["(", ")"],
+        ["[", "]"]
+      ] as const) {
+        if (core.endsWith(close) && core.split(close).length - 1 > core.split(open).length - 1) {
+          suffix = close + suffix;
+          core = core.slice(0, -1);
+          changed = true;
+        }
+      }
+    }
+    try {
+      const parsed = new URL(core);
+      if (parsed.hostname.toLowerCase() !== "sixiangjialaundry.com") return raw;
+      parsed.protocol = "https:";
+      parsed.port = "";
+      parsed.username = "";
+      parsed.password = "";
+      parsed.searchParams.delete("utm_source");
+      parsed.searchParams.delete("utm_medium");
+      parsed.searchParams.delete("utm_campaign");
+      parsed.searchParams.set("utm_source", "youtube");
+      parsed.searchParams.set("utm_medium", "social");
+      parsed.searchParams.set("utm_campaign", campaign);
+      return `${parsed.toString()}${suffix}`;
+    } catch {
+      return raw;
+    }
+  });
+}
+
+function sanitizeYouTubeText(text: string, campaign?: string): string {
   const normalized = text
     .replace(/https?:\/\/39211\.github\.io(?:\/laundry-social-auto-poster)?/giu, SITE)
     .replace(/39211\.github\.io/giu, "sixiangjialaundry.com")
     .replace(/[（(]?\s*(?:或|或加)?\s*(?:LINE\s*[:：]?\s*)?0968[-\s]?327[-\s]?653\s*[）)]?/giu, "")
     .replace(/([:：])\s*$/gmu, "$1")
     .replace(/(?:拍照傳|加)\s*LINE[:：]?\s*(?=\n|$)/gmu, "加 LINE @454foyks");
-  return normalized
+  const withUtm = enforceYouTubeSiteUtm(normalized, campaign);
+  return withUtm
     .split(/\r?\n/u)
     .map((line) =>
       line
@@ -178,7 +218,7 @@ export function buildShortMetadata(input: { topic: string; caption: string; date
   const captionBlocks = input.caption
     .split("\n\n")
     .slice(0, 3)
-    .map((block) => sanitizeYouTubeText(block))
+    .map((block) => sanitizeYouTubeText(block, campaign))
     .filter(Boolean);
   const description = [
     `台中西屯的私享家洗衣店在處理${topicObject(cleanTopic)}時的判斷方式;免費收送、沒有最低消費,清潔費另依物件判斷。`,

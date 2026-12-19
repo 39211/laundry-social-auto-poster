@@ -30,33 +30,68 @@ export type YouTubeMetadataRule =
 export const YOUTUBE_CANONICAL_SITE_PREFIX = "https://sixiangjialaundry.com/";
 export const LEGACY_GITHUB_IO_DOMAIN = "39211.github.io";
 const LEGACY_MOBILE_RE = /0968[-\s]?327[-\s]?653/u;
-const YOUTUBE_CANONICAL_URL_RE = /https:\/\/sixiangjialaundry\.com\/[^\s<>"')\]）】。，、；：]*/gu;
+const TOP_LEVEL_URL_RE = /https?:\/\/[^\s<>"'（）【】「」『』《》〈〉。，、；：！？]+/giu;
 const YOUTUBE_UTM_CAMPAIGN_RE = /^[A-Za-z0-9._-]+$/u;
+const SITE_HOST = "sixiangjialaundry.com";
 
-function hasValidYouTubeCanonicalUtm(description: string): boolean {
-  const urls = description.match(YOUTUBE_CANONICAL_URL_RE) ?? [];
-  for (const raw of urls) {
-    try {
-      const parsed = new URL(raw);
-      if (parsed.origin !== "https://sixiangjialaundry.com") continue;
-      const sources = parsed.searchParams.getAll("utm_source");
-      const mediums = parsed.searchParams.getAll("utm_medium");
-      const campaigns = parsed.searchParams.getAll("utm_campaign");
-      if (
-        sources.length === 1 &&
-        sources[0] === "youtube" &&
-        mediums.length === 1 &&
-        mediums[0] === "social" &&
-        campaigns.length === 1 &&
-        YOUTUBE_UTM_CAMPAIGN_RE.test(campaigns[0]!)
-      ) {
-        return true;
+function trimUnbalancedClosingBrackets(raw: string): string {
+  let out = raw;
+  const pairs: ReadonlyArray<readonly [string, string]> = [
+    ["(", ")"],
+    ["[", "]"]
+  ];
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const [open, close] of pairs) {
+      if (out.endsWith(close)) {
+        const opens = out.split(open).length - 1;
+        const closes = out.split(close).length - 1;
+        if (closes > opens) {
+          out = out.slice(0, -1);
+          changed = true;
+        }
       }
-    } catch {
-      continue;
     }
   }
-  return false;
+  return out;
+}
+
+function inspectYouTubeDescriptionSiteUrls(description: string): { siteCount: number; allValid: boolean } {
+  const rawTokens = description.match(TOP_LEVEL_URL_RE) ?? [];
+  let siteCount = 0;
+  let allValid = true;
+  for (const token of rawTokens) {
+    const cleaned = trimUnbalancedClosingBrackets(token);
+    let parsed: URL;
+    try {
+      parsed = new URL(cleaned);
+    } catch {
+      if (/^https?:\/\/sixiangjialaundry\.com(?:[:/?#]|$)/iu.test(cleaned)) {
+        siteCount += 1;
+        allValid = false;
+      }
+      continue;
+    }
+    if (parsed.hostname.toLowerCase() !== SITE_HOST) continue;
+    siteCount += 1;
+    const sources = parsed.searchParams.getAll("utm_source");
+    const mediums = parsed.searchParams.getAll("utm_medium");
+    const campaigns = parsed.searchParams.getAll("utm_campaign");
+    const ok =
+      parsed.protocol === "https:" &&
+      parsed.port === "" &&
+      parsed.username === "" &&
+      parsed.password === "" &&
+      sources.length === 1 &&
+      sources[0] === "youtube" &&
+      mediums.length === 1 &&
+      mediums[0] === "social" &&
+      campaigns.length === 1 &&
+      YOUTUBE_UTM_CAMPAIGN_RE.test(campaigns[0]!);
+    if (!ok) allValid = false;
+  }
+  return { siteCount, allValid };
 }
 
 export interface NewPostCopyViolation {
@@ -205,17 +240,18 @@ export function findYouTubeMetadataStructuralViolations(
     }
   }
 
-  if (!input.description.includes(YOUTUBE_CANONICAL_SITE_PREFIX)) {
+  const siteCheck = inspectYouTubeDescriptionSiteUrls(input.description);
+  if (siteCheck.siteCount === 0) {
     violations.push({
       rule: "missing_site_link",
       field: "description",
       excerpt: "missing https://sixiangjialaundry.com/"
     });
-  } else if (!hasValidYouTubeCanonicalUtm(input.description)) {
+  } else if (!siteCheck.allValid) {
     violations.push({
       rule: "missing_site_utm",
       field: "description",
-      excerpt: "missing utm_source=youtube&utm_medium=social&utm_campaign=<non-empty>"
+      excerpt: "every sixiangjialaundry.com URL must use https with single utm_source=youtube&utm_medium=social&utm_campaign=<non-empty>"
     });
   }
 

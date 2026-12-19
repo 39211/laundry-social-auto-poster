@@ -30,11 +30,14 @@ export type YouTubeMetadataRule =
 export const YOUTUBE_CANONICAL_SITE_PREFIX = "https://sixiangjialaundry.com/";
 export const LEGACY_GITHUB_IO_DOMAIN = "39211.github.io";
 const LEGACY_MOBILE_RE = /0968[-\s]?327[-\s]?653/u;
-const TOP_LEVEL_URL_RE = /https?:\/\/[^\s<>"'（）【】「」『』《》〈〉。，、；：！？]+/giu;
+// Keep RFC 3986 legal characters including apostrophe (') and balanced parens/brackets inside URLs;
+// only terminate at whitespace, RFC 3986 unwise/delim chars (<>"`{}\|^), or full-width CJK punctuation.
+const TOP_LEVEL_URL_RE = /https?:\/\/[^\s<>"`{}\\|^（）【】「」『』《》〈〉。，、；：！？]+/giu;
+const URL_FORBIDDEN_PRECEDING_CHAR_RE = /[A-Za-z0-9=&?/+%._~-]/u;
 const YOUTUBE_UTM_CAMPAIGN_RE = /^[A-Za-z0-9._-]+$/u;
 const SITE_HOST = "sixiangjialaundry.com";
 
-function trimUnbalancedClosingBrackets(raw: string): string {
+function trimUnbalancedClosingDelims(raw: string, precedingChar: string): string {
   let out = raw;
   const pairs: ReadonlyArray<readonly [string, string]> = [
     ["(", ")"],
@@ -53,16 +56,24 @@ function trimUnbalancedClosingBrackets(raw: string): string {
         }
       }
     }
+    if (precedingChar === "'" && out.endsWith("'") && (out.split("'").length - 1) % 2 === 1) {
+      out = out.slice(0, -1);
+      changed = true;
+    }
   }
   return out;
 }
 
 function inspectYouTubeDescriptionSiteUrls(description: string): { siteCount: number; allValid: boolean } {
-  const rawTokens = description.match(TOP_LEVEL_URL_RE) ?? [];
   let siteCount = 0;
   let allValid = true;
-  for (const token of rawTokens) {
-    const cleaned = trimUnbalancedClosingBrackets(token);
+  for (const match of description.matchAll(TOP_LEVEL_URL_RE)) {
+    const start = match.index ?? 0;
+    const precedingChar = start > 0 ? description[start - 1]! : "";
+    if (precedingChar && URL_FORBIDDEN_PRECEDING_CHAR_RE.test(precedingChar)) {
+      continue;
+    }
+    const cleaned = trimUnbalancedClosingDelims(match[0], precedingChar);
     let parsed: URL;
     try {
       parsed = new URL(cleaned);

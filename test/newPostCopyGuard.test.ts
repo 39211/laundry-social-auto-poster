@@ -438,6 +438,34 @@ describe("YouTube Shorts 中繼資料閘門（零 #hashtag、零 39211.github.io
       })
     ).toThrow(/missing_site_utm/);
 
+    // R7 Astra regressions: (1) apostrophe inside query hiding duplicate utm_campaign, (2) apostrophe inside external URL before embedded site URL, (3) whitespace-padded %20r7%20 utm_campaign
+    expect(() =>
+      assertYouTubeMetadataCopyAllowed({
+        date: "2026-12-16",
+        title: "羽絨外套結塊怎麼辦",
+        description:
+          "先看洗標：https://sixiangjialaundry.com/a?utm_source=youtube&utm_medium=social&utm_campaign=r7&note=O'Brien&utm_campaign=second"
+      })
+    ).toThrow(/missing_site_utm/);
+
+    expect(() =>
+      assertYouTubeMetadataCopyAllowed({
+        date: "2026-12-16",
+        title: "羽絨外套結塊怎麼辦",
+        description:
+          "先看洗標：https://example.org/?name=O'Brien&next=https://sixiangjialaundry.com/a?utm_source=youtube&utm_medium=social&utm_campaign=r7"
+      })
+    ).toThrow(/missing_site_link/);
+
+    expect(() =>
+      assertYouTubeMetadataCopyAllowed({
+        date: "2026-12-16",
+        title: "羽絨外套結塊怎麼辦",
+        description:
+          "先看洗標：https://sixiangjialaundry.com/a?utm_source=youtube&utm_medium=social&utm_campaign=%20r7%20"
+      })
+    ).toThrow(/missing_site_utm/);
+
     expect(() =>
       assertYouTubeMetadataCopyAllowed({
         date: "2026-12-16",

@@ -134,7 +134,9 @@ function skipped(reason: string): { status: "skipped"; reason: string } {
 
 function enforceYouTubeSiteUtm(text: string, campaign?: string): string {
   if (!campaign) return text;
-  return text.replace(/https?:\/\/[^\s<>"'（）【】「」『』《》〈〉。，、；：！？]+/giu, (raw) => {
+  return text.replace(/https?:\/\/[^\s<>"`{}\\|^（）【】「」『』《》〈〉。，、；：！？]+/giu, (raw, offset: number, whole: string) => {
+    const precedingChar = offset > 0 ? whole[offset - 1]! : "";
+    if (precedingChar && /[A-Za-z0-9=&?/+%._~-]/u.test(precedingChar)) return raw;
     let suffix = "";
     let core = raw;
     let changed = true;
@@ -150,6 +152,11 @@ function enforceYouTubeSiteUtm(text: string, campaign?: string): string {
           changed = true;
         }
       }
+      if (precedingChar === "'" && core.endsWith("'") && (core.split("'").length - 1) % 2 === 1) {
+        suffix = "'" + suffix;
+        core = core.slice(0, -1);
+        changed = true;
+      }
     }
     try {
       const parsed = new URL(core);
@@ -158,6 +165,7 @@ function enforceYouTubeSiteUtm(text: string, campaign?: string): string {
       parsed.port = "";
       parsed.username = "";
       parsed.password = "";
+      parsed.hash = "";
       parsed.searchParams.delete("utm_source");
       parsed.searchParams.delete("utm_medium");
       parsed.searchParams.delete("utm_campaign");

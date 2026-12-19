@@ -388,7 +388,43 @@ describe("YouTube Shorts 中繼資料閘門（零 #hashtag、零 39211.github.io
       assertYouTubeMetadataCopyAllowed({
         date: "2026-12-16",
         title: "羽絨外套結塊怎麼辦",
-        description: "我會先檢查袖口。https://sixiangjialaundry.com/guides/down-jacket-cleaning.html"
+        description: "先看洗標說明：https://sixiangjialaundry.com/guides/down-jacket-cleaning.html"
+      })
+    ).toThrow(/missing_site_utm/);
+
+    expect(() =>
+      assertYouTubeMetadataCopyAllowed({
+        date: "2026-12-16",
+        title: "羽絨外套結塊怎麼辦",
+        description:
+          "先看洗標說明：https://sixiangjialaundry.com/guides/down-jacket-cleaning.html?utm_source=youtube&utm_medium=social&utm_campaign="
+      })
+    ).toThrow(/missing_site_utm/);
+
+    expect(() =>
+      assertYouTubeMetadataCopyAllowed({
+        date: "2026-12-16",
+        title: "羽絨外套結塊怎麼辦",
+        description:
+          "先看洗標說明：https://sixiangjialaundry.com/guides/down-jacket-cleaning.html?utm_source=facebook&utm_medium=social&utm_campaign=2026-12-20-reel"
+      })
+    ).toThrow(/missing_site_utm/);
+
+    expect(() =>
+      assertYouTubeMetadataCopyAllowed({
+        date: "2026-12-16",
+        title: "羽絨衣結塊怎麼辦",
+        description:
+          "我會先檢查袖口。https://sixiangjialaundry.com/guides/down-jacket-cleaning.html?utm_source=youtube&utm_medium=social&utm_campaign=2026-12-20-reel"
+      })
+    ).toThrow(/down_jacket_care_label/);
+
+    expect(() =>
+      assertYouTubeMetadataCopyAllowed({
+        date: "2026-12-16",
+        title: "羽絨外套結塊怎麼辦",
+        description:
+          "我會先檢查袖口。https://sixiangjialaundry.com/guides/down-jacket-cleaning.html?utm_source=youtube&utm_medium=social&utm_campaign=2026-12-20-reel"
       })
     ).toThrow(/down_jacket_care_label/);
 
@@ -396,7 +432,8 @@ describe("YouTube Shorts 中繼資料閘門（零 #hashtag、零 39211.github.io
       assertYouTubeMetadataCopyAllowed({
         date: "2026-12-16",
         title: "枕頭黃垢怎麼處理",
-        description: "洗後恢復全白。https://sixiangjialaundry.com/guides/pillow-yellow-stain.html"
+        description:
+          "洗後恢復全白。https://sixiangjialaundry.com/guides/pillow-yellow-stain.html?utm_source=youtube&utm_medium=social&utm_campaign=2026-12-20-reel"
       })
     ).toThrow(/pillow_all_white/);
 
@@ -404,7 +441,8 @@ describe("YouTube Shorts 中繼資料閘門（零 #hashtag、零 39211.github.io
       youtubeMetadataViolations({
         date: "2026-12-16",
         title: "羽絨外套結塊怎麼辦",
-        description: "先看洗標說明：https://sixiangjialaundry.com/guides/down-jacket-cleaning.html"
+        description:
+          "先看洗標說明：https://sixiangjialaundry.com/guides/down-jacket-cleaning.html?utm_source=youtube&utm_medium=social&utm_campaign=2026-12-20-reel"
       })
     ).toEqual([]);
   });

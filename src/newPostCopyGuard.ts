@@ -23,12 +23,41 @@ export type YouTubeMetadataRule =
   | "legacy_domain"
   | "legacy_mobile"
   | "missing_site_link"
+  | "missing_site_utm"
   | "down_jacket_care_label"
   | "pillow_all_white";
 
 export const YOUTUBE_CANONICAL_SITE_PREFIX = "https://sixiangjialaundry.com/";
 export const LEGACY_GITHUB_IO_DOMAIN = "39211.github.io";
 const LEGACY_MOBILE_RE = /0968[-\s]?327[-\s]?653/u;
+const YOUTUBE_CANONICAL_URL_RE = /https:\/\/sixiangjialaundry\.com\/[^\s<>"')\]）】。，、；：]*/gu;
+const YOUTUBE_UTM_CAMPAIGN_RE = /^[A-Za-z0-9._-]+$/u;
+
+function hasValidYouTubeCanonicalUtm(description: string): boolean {
+  const urls = description.match(YOUTUBE_CANONICAL_URL_RE) ?? [];
+  for (const raw of urls) {
+    try {
+      const parsed = new URL(raw);
+      if (parsed.origin !== "https://sixiangjialaundry.com") continue;
+      const sources = parsed.searchParams.getAll("utm_source");
+      const mediums = parsed.searchParams.getAll("utm_medium");
+      const campaigns = parsed.searchParams.getAll("utm_campaign");
+      if (
+        sources.length === 1 &&
+        sources[0] === "youtube" &&
+        mediums.length === 1 &&
+        mediums[0] === "social" &&
+        campaigns.length === 1 &&
+        YOUTUBE_UTM_CAMPAIGN_RE.test(campaigns[0]!)
+      ) {
+        return true;
+      }
+    } catch {
+      continue;
+    }
+  }
+  return false;
+}
 
 export interface NewPostCopyViolation {
   rule: NewPostCopyRule;
@@ -182,6 +211,12 @@ export function findYouTubeMetadataStructuralViolations(
       field: "description",
       excerpt: "missing https://sixiangjialaundry.com/"
     });
+  } else if (!hasValidYouTubeCanonicalUtm(input.description)) {
+    violations.push({
+      rule: "missing_site_utm",
+      field: "description",
+      excerpt: "missing utm_source=youtube&utm_medium=social&utm_campaign=<non-empty>"
+    });
   }
 
   const combined = `${input.title}\n${input.description}`;
@@ -214,7 +249,7 @@ export function assertYouTubeMetadataStructuralAllowed(
     .map((item) => `${item.field} 違反「${item.rule}」（${item.excerpt}）`)
     .join("；");
   throw new Error(
-    `YouTube Shorts 中繼資料不可包含 #hashtag/#Shorts 或 ${LEGACY_GITHUB_IO_DOMAIN}，且說明欄必須包含 ${YOUTUBE_CANONICAL_SITE_PREFIX}。${detail}`
+    `YouTube Shorts 中繼資料不可包含 #hashtag/#Shorts 或 ${LEGACY_GITHUB_IO_DOMAIN}，且說明欄必須包含帶非空 UTM 之 ${YOUTUBE_CANONICAL_SITE_PREFIX}。${detail}`
   );
 }
 

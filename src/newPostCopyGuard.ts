@@ -22,7 +22,9 @@ export type YouTubeMetadataRule =
   | "hashtag"
   | "legacy_domain"
   | "legacy_mobile"
-  | "missing_site_link";
+  | "missing_site_link"
+  | "down_jacket_care_label"
+  | "pillow_all_white";
 
 export const YOUTUBE_CANONICAL_SITE_PREFIX = "https://sixiangjialaundry.com/";
 export const LEGACY_GITHUB_IO_DOMAIN = "39211.github.io";
@@ -179,6 +181,24 @@ export function findYouTubeMetadataStructuralViolations(
       rule: "missing_site_link",
       field: "description",
       excerpt: "missing https://sixiangjialaundry.com/"
+    });
+  }
+
+  const combined = `${input.title}\n${input.description}`;
+  if (/(?:羽絨外套|羽絨衣)/u.test(combined) && !combined.includes("先看洗標")) {
+    const downField: YouTubeMetadataField = /(?:羽絨外套|羽絨衣)/u.test(input.title) ? "title" : "description";
+    violations.push({
+      rule: "down_jacket_care_label",
+      field: downField,
+      excerpt: excerptAround(combined, combined.includes("羽絨外套") ? "羽絨外套" : "羽絨衣")
+    });
+  }
+  if (combined.includes("全白")) {
+    const whiteField: YouTubeMetadataField = input.title.includes("全白") ? "title" : "description";
+    violations.push({
+      rule: "pillow_all_white",
+      field: whiteField,
+      excerpt: excerptAround(combined, "全白")
     });
   }
 

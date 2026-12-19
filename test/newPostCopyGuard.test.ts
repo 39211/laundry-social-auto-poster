@@ -384,10 +384,26 @@ describe("YouTube Shorts 中繼資料閘門（零 #hashtag、零 39211.github.io
       })
     ).toThrow(/legacy_mobile/);
 
+    expect(() =>
+      assertYouTubeMetadataCopyAllowed({
+        date: "2026-12-16",
+        title: "羽絨外套結塊怎麼辦",
+        description: "我會先檢查袖口。https://sixiangjialaundry.com/guides/down-jacket-cleaning.html"
+      })
+    ).toThrow(/down_jacket_care_label/);
+
+    expect(() =>
+      assertYouTubeMetadataCopyAllowed({
+        date: "2026-12-16",
+        title: "枕頭黃垢怎麼處理",
+        description: "洗後恢復全白。https://sixiangjialaundry.com/guides/pillow-yellow-stain.html"
+      })
+    ).toThrow(/pillow_all_white/);
+
     expect(
       youtubeMetadataViolations({
         date: "2026-12-16",
-        title: "安全標題",
+        title: "羽絨外套結塊怎麼辦",
         description: "先看洗標說明：https://sixiangjialaundry.com/guides/down-jacket-cleaning.html"
       })
     ).toEqual([]);

@@ -55,7 +55,7 @@ function collectJsonLdNodes(value: unknown, out: Array<Record<string, unknown>>)
 }
 
 function parseGraph(html: string): Array<Record<string, unknown>> {
-  const scriptRe = /<script\b((?:[^>"']|"[^"]*"|'[^']*')*)>([\s\S]*?)<\/script>/giu;
+  const scriptRe = /<script\b((?:[^>"']|"[^"]*"|'[^']*')*)>([\s\S]*?)<\/script\s*>/giu;
   const ldTypeRe = /\btype\s*=\s*(?:"application\/ld\+json"|'application\/ld\+json'|application\/ld\+json(?:\s|$))/iu;
   const nodes: Array<Record<string, unknown>> = [];
   for (const m of html.matchAll(scriptRe)) {
@@ -71,7 +71,7 @@ describe("2026-12-16 Grok Bot headterm rescue", () => {
     const sample =
       '<script type="application/ld+json">{"@graph":[{"@type":"WebPage"}]}</script>' +
       '<script id="review" type="application/ld+json">{"@context":"https://schema.org","@type":"Review"}</script>' +
-      '<script data-note="A > B" type="application/ld+json">{"@type":"Review"}</script>' +
+      '<script data-note="A > B" type="application/ld+json">{"@type":"Review"}</script >' +
       '<script type=\'application/ld+json\' data-x="1">{"@type":"AggregateRating"}</script>';
     const allNodes = parseGraph(sample);
     const dumped = JSON.stringify(allNodes);

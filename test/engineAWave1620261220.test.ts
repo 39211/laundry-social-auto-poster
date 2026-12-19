@@ -65,6 +65,30 @@ function readOv(rel: string): string {
   return readFileSync(join(repoRootFromHere(), "seo-overrides", rel), "utf8");
 }
 
+function toLf(s: string): string {
+  return s.replace(/\r\n/gu, "\n");
+}
+
+function toCrLf(s: string): string {
+  return toLf(s).replace(/\n/gu, "\r\n");
+}
+
+function mustReplace(src: string, pat: string | RegExp, repl: string, label?: string): string {
+  const next = src.replace(pat, repl);
+  if (next === src) {
+    throw new Error(`MutationSetupError(${label ?? String(pat)}): pattern did not match`);
+  }
+  return next;
+}
+
+function mustReplaceAll(src: string, pat: string, repl: string, label?: string): string {
+  const next = src.replaceAll(pat, repl);
+  if (next === src) {
+    throw new Error(`MutationSetupError(${label ?? pat}): pattern did not match`);
+  }
+  return next;
+}
+
 function parseGraph(html: string): Array<Record<string, unknown>> {
   const raw = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/u)?.[1] ?? "{}";
   return ((JSON.parse(raw) as { "@graph"?: Array<Record<string, unknown>> })["@graph"] ?? []);
@@ -91,24 +115,23 @@ function loadPriceValidator() {
   const escRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
   const unlistedItemPriceRe =
-    /(頭紗|襯裙|澎裙|披肩|抱枕芯|靠墊芯|靠枕芯|竹蓆|藤蓆|麻將蓆|草蓆|相機包(?:防撞)?隔板|防撞隔板|安全帽內襯|防寒衣|月亮枕芯|薄被|厚被|床組被套)[^$，。；、／/|｜\n！？]{0,16}\$\d+/u;
+    /(頭紗|襯裙|澎裙|披肩|抱枕芯|靠墊芯|靠枕芯|竹蓆|藤蓆|麻將蓆|草蓆|相機包(?:防撞)?隔板|防撞隔板|安全帽內襯|防寒衣|月亮枕芯|薄被|厚被|床組被套)[^$，。；、／/|｜\r\n！？]{0,16}\$\d+/u;
 
-  // R2-B01: Only strictly whitelisted price-modifier words/parentheses may appear between item key and $amount.
-  // Commas, clause separators, arbitrary parenthetical notes, or other item nouns are strictly rejected.
-  const BRIDGE_ATOM = String.raw`(?:\s*(?:水洗|清潔|乾洗|單件|基準|送洗|參考價|為|款|[（(]\s*(?:(?:水洗|清潔|乾洗|單件|基準|送洗|參考價)\s*)*|[:：]))`;
-  const ALLOWED_BRIDGE_RE = new RegExp(`^${BRIDGE_ATOM}*\\s*$`, "u");
+  // R2-B01 & R3-N04: Only strictly whitelisted price-modifier words/parentheses and horizontal whitespace [ \t]* may appear between item key and $amount.
+  const BRIDGE_ATOM = String.raw`(?:[ \t]*(?:水洗|清潔|乾洗|單件|基準|送洗|參考價|為|款|[（(][ \t]*(?:(?:水洗|清潔|乾洗|單件|基準|送洗|參考價)[ \t]*)*|[:：]))`;
+  const ALLOWED_BRIDGE_RE = new RegExp(`^${BRIDGE_ATOM}*[ \\t]*$`, "u");
 
   const sharedPrefixRules: Array<[RegExp, string]> = [
-    [new RegExp(`棉被單人\\s*\\$\\d+\\s*[、／/，]\\s*雙人${BRIDGE_ATOM}*\\s*$`, "u"), "棉被雙人"],
-    [new RegExp(`毛毯單人\\s*\\$\\d+\\s*[、／/，]\\s*雙人${BRIDGE_ATOM}*\\s*$`, "u"), "毛毯雙人"],
-    [new RegExp(`床單被套薄\\s*\\$\\d+\\s*[、／/，]\\s*厚${BRIDGE_ATOM}*\\s*$`, "u"), "床單被套厚"]
+    [new RegExp(`棉被單人[ \\t]*\\$\\d+[ \\t]*[、／/，][ \\t]*雙人${BRIDGE_ATOM}*[ \\t]*$`, "u"), "棉被雙人"],
+    [new RegExp(`毛毯單人[ \\t]*\\$\\d+[ \\t]*[、／/，][ \\t]*雙人${BRIDGE_ATOM}*[ \\t]*$`, "u"), "毛毯雙人"],
+    [new RegExp(`床單被套薄[ \\t]*\\$\\d+[ \\t]*[、／/，][ \\t]*厚${BRIDGE_ATOM}*[ \\t]*$`, "u"), "床單被套厚"]
   ];
 
   const resolveItemBeforePrice = (prefix: string): string | null => {
     for (const [rx, canonicalKey] of sharedPrefixRules) {
       if (rx.test(prefix)) return canonicalKey;
     }
-    const parts = prefix.split(/[，。；、／/|｜！？\n]|\$\d+/u);
+    const parts = prefix.split(/[，。；、／/|｜！？\r\n]|\$\d+/u);
     const tail = (parts[parts.length - 1] ?? "").slice(-32);
     let bestItem: string | null = null;
     let bestEnd = -1;
@@ -466,14 +489,15 @@ describe("2026-12-20 Wave 16（互動工具 #10 ＋ 15 篇全國常青指南 ＋
 
       const savedClipboard = mockNav.clipboard;
       delete mockNav.clipboard;
+      copyMsgEl.textContent = "";
       copyClick();
-      if (!readTxt(copyMsgEl) || readTxt(copyMsgEl).includes("已複製")) {
-        throw new Error("missing navigator.clipboard kept stale 已複製 or empty status");
-      }
       assertCopyMsgClean(readTxt(copyMsgEl), "copyMsg:missing");
+      if (readTxt(copyMsgEl) !== "此環境不支援自動複製，請手動選取上方判讀結果傳送。") {
+        throw new Error("missing navigator.clipboard did not set exact unsupported fallback message");
+      }
       mockNav.clipboard = savedClipboard;
 
-      // R2-B04: Async delayed & interleaved Promise completion tests
+      // R2-B04 & R3-N03 & R4-B02: Separate stale-resolve and stale-reject scenarios across state changes (each with reqId === copySeq so expectedGen !== renderGen is independently exercised!)
       clipboardMode = "deferred";
       deferredQueue.length = 0;
       itemEl.value = "cotton_white_light";
@@ -481,34 +505,49 @@ describe("2026-12-20 Wave 16（互動工具 #10 ＋ 15 篇全國常青指南 ＋
       priorEl.value = "untouched";
       changeItem();
       const qLen = (): number => deferredQueue.length;
-      copyClick(); // req #1 pending
+
+      // Scenario 1: Single pending copy (#1) -> dropdown changes -> #1 resolves late
+      copyClick(); // req #1 pending (reqId === copySeq)
       if (qLen() !== 1) throw new Error("deferred copy #1 not queued");
       stateEl.value = "air_dried_once";
-      changeState(); // user switches state before req #1 finishes
-      if (readTxt(copyMsgEl) !== "") throw new Error("copyMsg should be empty after state switch");
-      deferredQueue[0]!.resolve(); // stale req #1 completes late
+      changeState();
+      if (readTxt(copyMsgEl) !== "") throw new Error("copyMsg should be empty after state switch #1");
+      deferredQueue[0]!.resolve();
       if (readTxt(copyMsgEl) !== "") {
         throw new Error("R2-B04 race: stale Promise resolution overwrote copyMsg after dropdown change");
       }
-      // Interleaved two clicks in same render generation: req #2 fails AFTER req #3 already succeeded
-      copyClick(); // req #2 pending
+
+      // Scenario 2: Single pending copy (#2) -> dropdown changes -> #2 rejects late (R3-N03 / R4-B02)
+      copyClick(); // req #2 pending (reqId === copySeq)
+      if (qLen() !== 2) throw new Error("deferred copy #2 not queued");
+      stateEl.value = "deep_dark_patch";
+      changeState();
+      if (readTxt(copyMsgEl) !== "") throw new Error("copyMsg should be empty after state switch #2");
+      deferredQueue[1]!.reject();
+      if (readTxt(copyMsgEl) !== "") {
+        throw new Error("R3-N03 race: stale Promise rejection overwrote copyMsg after dropdown change");
+      }
+
+      // Scenario 3: Interleaved two clicks in same render generation: req #3 fails AFTER req #4 already succeeded
       copyClick(); // req #3 pending
-      if (qLen() !== 3) throw new Error("interleaved deferred copies not queued");
-      deferredQueue[2]!.resolve(); // newer req #3 succeeds first
-      if (!readTxt(copyMsgEl).includes("已複製")) throw new Error("latest copy #3 did not set 已複製");
-      deferredQueue[1]!.reject(); // older req #2 rejects late
+      copyClick(); // req #4 pending
+      if (qLen() !== 4) throw new Error("interleaved deferred copies not queued");
+      deferredQueue[3]!.resolve(); // newer req #4 succeeds first
+      if (!readTxt(copyMsgEl).includes("已複製")) throw new Error("latest copy #4 did not set 已複製");
+      deferredQueue[2]!.reject(); // older req #3 rejects late
       if (!readTxt(copyMsgEl).includes("已複製")) {
         throw new Error("R2-B04 race: older superseded Promise rejection overwrote newer copyMsg");
       }
-      // Also verify older superseded Promise resolution does not overwrite newer rejection
-      copyClick(); // req #4 pending
+
+      // Scenario 4: Older superseded Promise resolution does not overwrite newer rejection
       copyClick(); // req #5 pending
-      if (qLen() !== 5) throw new Error("interleaved deferred copies #4/#5 not queued");
-      deferredQueue[4]!.reject(); // newer req #5 fails first
+      copyClick(); // req #6 pending
+      if (qLen() !== 6) throw new Error("interleaved deferred copies #5/#6 not queued");
+      deferredQueue[5]!.reject(); // newer req #6 fails first
       if (readTxt(copyMsgEl).includes("已複製") || !readTxt(copyMsgEl)) {
-        throw new Error("latest copy #5 rejection did not set fallback status");
+        throw new Error("latest copy #6 rejection did not set fallback status");
       }
-      deferredQueue[3]!.resolve(); // older req #4 resolves late
+      deferredQueue[4]!.resolve(); // older req #5 resolves late
       if (readTxt(copyMsgEl).includes("已複製")) {
         throw new Error("R2-B04 race: older superseded Promise resolution overwrote newer rejection status");
       }
@@ -636,8 +675,8 @@ describe("2026-12-20 Wave 16（互動工具 #10 ＋ 15 篇全國常青指南 ＋
               throw new Error(`Contradictory rinse + no-water instructions for ${ctx}`);
             }
 
-            // B02 & R2-N01: Dry states (air_dried_once, deep_dark_patch, heat_dried_ironed) must NEVER emit wet-only instructions
-            if (!isWet && /趁濕|未乾透前|濕潤未乾|瀝除多餘水分|大量流動冷水/u.test(directiveSurface)) {
+            // B02, R2-N01 & R3-N01: Dry states must NEVER emit wet-only instructions across ALL dynamic fields
+            if (!isWet && /趁濕|未乾透前|濕潤未乾|瀝除多餘水分|大量流動冷水/u.test(allDynamicText)) {
               throw new Error(`Dry/heat state ${sKey} leaked wet-only wording for ${ctx}`);
             }
           }
@@ -646,47 +685,226 @@ describe("2026-12-20 Wave 16（互動工具 #10 ＋ 15 篇全國常青指南 ＋
       return comboCount;
     };
 
-    expect(verifyAll72Combos(inlineScript)).toBe(72);
+    // R5-B02: Explicitly normalize independent LF and CRLF inputs regardless of host git core.autocrlf
+    const inlineScriptLf = toLf(inlineScript);
+    const dataRawLf = toLf(dataRaw);
+    const inlineScriptCrLf = toCrLf(inlineScriptLf);
+    const dataRawCrLf = toCrLf(dataRawLf);
+    expect(inlineScriptLf.includes("\r\n")).toBe(false);
+    expect(dataRawLf.includes("\r\n")).toBe(false);
+    expect(inlineScriptCrLf.includes("\r\n")).toBe(true);
+    expect(!dataRawLf.includes("\n") || dataRawCrLf.includes("\r\n")).toBe(true);
+    expect(verifyAll72Combos(inlineScriptLf, dataRawLf)).toBe(72);
+    expect(verifyAll72Combos(inlineScriptCrLf, dataRawCrLf)).toBe(72);
 
-    // 30 Negative mutations covering all 5 branches, B01/B02/B04/N03, R2-B02/R2-B03/R2-B04/R2-N01, DOM fields, and clipboard integrity
-    expect(() => verifyAll72Combos(inlineScript.replace("高熱定色停損｜熱烘熨燙已鎖死色素：僅能評估局部淡化", "趁濕純冷水獨立重洗"))).toThrow();
-    expect(() => verifyAll72Combos(inlineScript.replace("禁止漂白與熱泡｜立即停手送檢（防撞色二次暈染與傷皮）", "趁濕純冷水獨立重洗"))).toThrow();
-    expect(() => verifyAll72Combos(inlineScript.replace("重度吃色淡化警示｜勿自行下重藥：深層色印僅能評估淡化", "禁止漂白與熱泡｜立即停手送檢"))).toThrow();
-    expect(() => verifyAll72Combos(inlineScript.replace("乾態淺層移染評估｜已晾乾勿熱泡：避免二次定色建議送檢", "趁濕純冷水獨立重洗｜嚴禁烘乾與日曬（未退清前勿受熱）"))).toThrow();
-    expect(() => verifyAll72Combos(inlineScript.replace("趁濕純冷水獨立重洗｜嚴禁烘乾與日曬（未退清前勿受熱）", "高熱定色停損"))).toThrow();
-    expect(() => verifyAll72Combos(inlineScript.replace("高熱定色停損提醒：", "高熱定色停損提醒：立即停手送檢 "))).toThrow();
-    expect(() => verifyAll72Combos(inlineScript.replace("高熱定色停損提醒：", "高熱定色停損提醒：勿自行下重藥 "))).toThrow();
-    expect(() => verifyAll72Combos(inlineScript.replace("高熱定色停損提醒：", "高熱定色停損提醒：已晾乾勿熱泡 "))).toThrow();
-    expect(() => verifyAll72Combos(inlineScript.replace("高熱定色停損提醒：", "高熱定色停損提醒：以 30℃ 以下純冷水搭配標準量中性洗劑單獨重新漂洗 "))).toThrow();
-    expect(() => verifyAll72Combos(inlineScript.replace("立即停手送檢紅線：", "立即停手送檢紅線：熱烘熨燙已鎖死色素 "))).toThrow();
-    expect(() => verifyAll72Combos(inlineScript.replace("重度吃色淡化界線：", "重度吃色淡化界線：趁濕純冷水獨立重洗 "))).toThrow();
-    expect(() => verifyAll72Combos(inlineScript.replace("乾態淺層移染評估手順：", "乾態淺層移染評估手順：趁未乾透前 "))).toThrow();
-    expect(() => verifyAll72Combos(inlineScript.replace("趁濕冷水急救手順：", "趁濕冷水急救手順：立即停手送檢 "))).toThrow();
+    expect(() => mustReplace("abc", "nonexistent", "x", "self-check")).toThrow(/MutationSetupError\(self-check\)/u);
+
+    // R5-B01: Evaluate mutated strings OUTSIDE expect(() => ...) and assert specific domain error regexes (never catching MutationSetupError)
+    const expectToolMutationFails = (
+      mutatedScript: string,
+      expectedErrRe: RegExp,
+      mutatedData: string = dataRawLf
+    ): void => {
+      expect(() => verifyAll72Combos(mutatedScript, mutatedData)).toThrow(expectedErrRe);
+    };
+
+    const DOM_ASSERT_ERR_RE =
+      /Branch \d+ (?:label\/action mismatch|action body truncated|missing (?:required operational phrase|expected pWarn|pWarn|materialNote|transportTip)|leaked Branch \d+ marker)|Non-washable item|Contradictory rinse \+ no-water|Dry\/heat state .* leaked wet-only wording|hit BANNED|price mismatch|unmapped price|not bound to any canonical|copyMsg not cleared|did not set fallback|did not set exact unsupported|Clipboard judgment line|Exact clipboard summary mismatch/u;
+
+    // Negative mutations covering all 5 branches, B01/B02/B04/N03, R2-B02..B04/R2-N01, R3-N01..N03, R4-B01..B02, R5-B01..B02
+    expectToolMutationFails(
+      mustReplace(inlineScriptLf, "高熱定色停損｜熱烘熨燙已鎖死色素：僅能評估局部淡化", "高熱定色停損｜錯誤標籤", "branch1-pill"),
+      /Branch 1 label\/action mismatch/u
+    );
+    expectToolMutationFails(
+      mustReplace(inlineScriptLf, "禁止漂白與熱泡｜立即停手送檢（防撞色二次暈染與傷皮）", "禁止漂白與熱泡｜立即停手送檢（錯誤標籤）", "branch2-pill"),
+      /Branch 2 label\/action mismatch/u
+    );
+    expectToolMutationFails(
+      mustReplace(inlineScriptLf, "重度吃色淡化警示｜勿自行下重藥：深層色印僅能評估淡化", "重度吃色淡化警示｜錯誤標籤", "branch3-pill"),
+      /Branch 3 label\/action mismatch/u
+    );
+    expectToolMutationFails(
+      mustReplace(inlineScriptLf, "乾態淺層移染評估｜已晾乾勿熱泡：避免二次定色建議送檢", "乾態淺層移染評估｜錯誤標籤", "branch4-pill"),
+      /Branch 4 label\/action mismatch/u
+    );
+    expectToolMutationFails(
+      mustReplace(inlineScriptLf, "趁濕純冷水獨立重洗｜嚴禁烘乾與日曬（未退清前勿受熱）", "趁濕純冷水獨立重洗｜錯誤標籤", "branch5-pill"),
+      /Branch 5 label\/action mismatch/u
+    );
+    expectToolMutationFails(
+      mustReplace(inlineScriptLf, "高熱定色停損提醒：", "高熱定色停損提醒：立即停手送檢 ", "leak-b2-in-b1"),
+      /Branch 1 leaked Branch 2 marker/u
+    );
+    expectToolMutationFails(
+      mustReplace(inlineScriptLf, "高熱定色停損提醒：", "高熱定色停損提醒：勿自行下重藥 ", "leak-b3-in-b1"),
+      /Branch 1 leaked Branch 3 marker/u
+    );
+    expectToolMutationFails(
+      mustReplace(inlineScriptLf, "高熱定色停損提醒：", "高熱定色停損提醒：已晾乾勿熱泡 ", "leak-b4-in-b1"),
+      /Branch 1 leaked Branch 4 marker/u
+    );
+    expectToolMutationFails(
+      mustReplace(inlineScriptLf, "高熱定色停損提醒：", "高熱定色停損提醒：以 30℃ 以下純冷水搭配標準量中性洗劑單獨重新漂洗 ", "leak-b5-in-b1"),
+      /Branch 1 leaked Branch 5 marker/u
+    );
+    expectToolMutationFails(
+      mustReplace(inlineScriptLf, "立即停手送檢紅線：", "立即停手送檢紅線：熱烘熨燙已鎖死色素 ", "leak-b1-in-b2"),
+      /Branch 2 leaked Branch 1 marker/u
+    );
+    expectToolMutationFails(
+      mustReplace(inlineScriptLf, "重度吃色淡化界線：", "重度吃色淡化界線：趁濕純冷水獨立重洗 ", "leak-b5-in-b3"),
+      /Branch 3 leaked Branch 5 marker/u
+    );
+    expectToolMutationFails(
+      mustReplace(inlineScriptLf, "乾態淺層移染評估手順：", "乾態淺層移染評估手順：趁未乾透前 ", "leak-wet-in-b4"),
+      /Dry\/heat state air_dried_once leaked wet-only wording/u
+    );
+    expectToolMutationFails(
+      mustReplace(inlineScriptLf, "趁濕冷水急救手順：", "趁濕冷水急救手順：立即停手送檢 ", "leak-b2-in-b5"),
+      /Branch 5 leaked Branch 2 marker/u
+    );
     // B04-1..4
-    expect(() => verifyAll72Combos(inlineScript.replace("if (actEl) actEl.textContent = actMsg;", 'if (actEl) actEl.textContent = actMsg.split("：")[0] + "：";'))).toThrow();
-    expect(() => verifyAll72Combos(inlineScript.replace('"絕對禁止動作：" + item.ban', '"趁濕純冷水獨立重洗 絕對禁止動作：" + item.ban'))).toThrow();
-    expect(() => verifyAll72Combos(inlineScript.replace('"門市公開價目與收送備註："', '"免費到府 門市公開價目與收送備註："'))).toThrow();
-    expect(() => verifyAll72Combos(inlineScript, dataRaw.replace("襯衫 $70", "襯衫 $80"))).toThrow();
+    expectToolMutationFails(
+      mustReplace(inlineScriptLf, "if (actEl) actEl.textContent = actMsg;", 'if (actEl) actEl.textContent = actMsg.split("：")[0] + "：";', "b04-truncate"),
+      /action body truncated/u
+    );
+    expectToolMutationFails(
+      mustReplace(inlineScriptLf, '"絕對禁止動作：" + item.ban', '"趁濕純冷水獨立重洗 絕對禁止動作：" + item.ban', "b04-ban-leak"),
+      /leaked Branch 5 marker/u
+    );
+    expectToolMutationFails(
+      mustReplace(inlineScriptLf, '"門市公開價目與收送備註："', '"免費到府 門市公開價目與收送備註："', "b04-price-banned"),
+      /hit BANNED '免費到府'/u
+    );
+    expectToolMutationFails(
+      inlineScriptLf,
+      /item '襯衫' price mismatch|unmapped price \$80/u,
+      mustReplace(dataRawLf, "襯衫 $70", "襯衫 $80", "b04-shirt-price")
+    );
     // B01
-    expect(() => verifyAll72Combos(inlineScript, dataRaw.replace("真皮鞋包與撞色乾洗件切勿再沖水稀釋", "請立刻以大量流動冷水沖淡殘液，真皮鞋包切勿再沖水"))).toThrow();
+    expectToolMutationFails(
+      inlineScriptLf,
+      /Non-washable item|Contradictory rinse \+ no-water/u,
+      mustReplace(dataRawLf, "真皮鞋包與撞色乾洗件切勿再沖水稀釋", "請立刻以大量流動冷水沖淡殘液，真皮鞋包切勿再沖水", "b01-rinse-contradiction")
+    );
     // R2-B02 (3 copyMsg mutations)
-    expect(() => verifyAll72Combos(inlineScript.replace("已複製染色急救評估單", "已複製高熱定色停損染色急救評估單"))).toThrow();
-    expect(() => verifyAll72Combos(inlineScript.replace("自動複製失敗，請手動選取上方判讀結果傳送。", "自動複製失敗免費到府，請手動選取上方判讀結果傳送。"))).toThrow();
-    expect(() => verifyAll72Combos(inlineScript.replace("此環境不支援自動複製，請手動選取上方判讀結果傳送。", "此環境不支援背包 $600，請手動選取上方判讀結果傳送。"))).toThrow();
+    expectToolMutationFails(
+      mustReplace(inlineScriptLf, "已複製染色急救評估單", "已複製高熱定色停損染色急救評估單", "r2-b02-ok-marker"),
+      /leaked Branch 1 marker/u
+    );
+    expectToolMutationFails(
+      mustReplace(inlineScriptLf, "自動複製失敗，請手動選取上方判讀結果傳送。", "自動複製失敗免費到府，請手動選取上方判讀結果傳送。", "r2-b02-err-banned"),
+      /hit BANNED '免費到府'/u
+    );
+    expectToolMutationFails(
+      mustReplace(inlineScriptLf, "此環境不支援自動複製，請手動選取上方判讀結果傳送。", "此環境不支援背包 $600，請手動選取上方判讀結果傳送。", "r2-b02-missing-price"),
+      /item '背包' price mismatch|not bound to any canonical/u
+    );
     // R2-B03 (2 Branch 2 body omissions)
-    expect(() => verifyAll72Combos(inlineScript.replace('actMsg = "立即停手送檢紅線：" + pWarn + " " + matNote + " " + transportTip;', 'actMsg = "立即停手送檢紅線：" + matNote + " 拍染色位置與洗標傳 LINE @454foyks 核對。";'))).toThrow();
-    expect(() => verifyAll72Combos(inlineScript.replace("請置於陰涼通風處保持原狀勿再沾水，單獨裝入透氣袋送檢，並", ""))).toThrow();
-    // R2-B04 (2 async race guard omissions across both onOk and onErr)
-    expect(() => verifyAll72Combos(inlineScript.replaceAll("expectedGen !== renderGen", "false"))).toThrow();
-    expect(() => verifyAll72Combos(inlineScript.replaceAll("reqId !== copySeq", "false"))).toThrow();
-    // R2-N01 (dry state leaking wet wording)
-    expect(() => verifyAll72Combos(inlineScript.replace("(!isWet && item.materialNoteDry) ? item.materialNoteDry : item.materialNote", "item.materialNote"))).toThrow();
-    // N03-1 & N03-2
-    expect(() => verifyAll72Combos(inlineScript.replace('if (copyMsg) copyMsg.textContent = "";', ""))).toThrow();
-    expect(() => verifyAll72Combos(inlineScript.replace('if (copyMsg) copyMsg.textContent = "自動複製失敗，請手動選取上方判讀結果傳送。";', ""))).toThrow();
+    expectToolMutationFails(
+      mustReplace(
+        inlineScriptLf,
+        'actMsg = "立即停手送檢紅線：" + pWarn + " " + matNote + " " + transportTip;',
+        'actMsg = "立即停手送檢紅線：" + matNote + " 拍染色位置與洗標傳 LINE @454foyks 核對。";',
+        "r2-b03-omit-pwarn"
+      ),
+      /Branch 2 missing pWarn/u
+    );
+    expectToolMutationFails(
+      mustReplace(inlineScriptLf, "請置於陰涼通風處保持原狀勿再沾水，單獨裝入透氣袋送檢，並", "", "r2-b03-omit-transport"),
+      /Branch 2 missing transportTip/u
+    );
+    // R2-B04, R3-N03, R4-B01, R4-B02, R5-B01 & R5-B02 (both-side and single-side onOk / onErr generation guards, independently tested on LF AND CRLF!)
+    const onOkGenGuardRe = /(\.then\(function \(\) \{\r?\n[ \t]*if \(reqId !== copySeq) \|\| expectedGen !== renderGen(\) return;)/u;
+    const onErrGenGuardRe = /(\}, function \(\) \{\r?\n[ \t]*if \(reqId !== copySeq) \|\| expectedGen !== renderGen(\) return;)/u;
+    expectToolMutationFails(
+      mustReplaceAll(inlineScriptLf, "expectedGen !== renderGen", "false", "gen-guard-all-lf"),
+      /R2-B04 race: stale Promise resolution overwrote copyMsg after dropdown change/u
+    );
+    expectToolMutationFails(
+      mustReplaceAll(inlineScriptCrLf, "expectedGen !== renderGen", "false", "gen-guard-all-crlf"),
+      /R2-B04 race: stale Promise resolution overwrote copyMsg after dropdown change/u,
+      dataRawCrLf
+    );
+    expectToolMutationFails(
+      mustReplaceAll(inlineScriptLf, "reqId !== copySeq", "false", "seq-guard-all-lf"),
+      /R2-B04 race: older superseded Promise rejection overwrote newer copyMsg/u
+    );
+    expectToolMutationFails(
+      mustReplaceAll(inlineScriptCrLf, "reqId !== copySeq", "false", "seq-guard-all-crlf"),
+      /R2-B04 race: older superseded Promise rejection overwrote newer copyMsg/u,
+      dataRawCrLf
+    );
+    expectToolMutationFails(
+      mustReplace(inlineScriptLf, onOkGenGuardRe, "$1$2", "onOk-gen-guard-lf"),
+      /R2-B04 race: stale Promise resolution overwrote copyMsg after dropdown change/u
+    );
+    expectToolMutationFails(
+      mustReplace(inlineScriptCrLf, onOkGenGuardRe, "$1$2", "onOk-gen-guard-crlf"),
+      /R2-B04 race: stale Promise resolution overwrote copyMsg after dropdown change/u,
+      dataRawCrLf
+    );
+    expectToolMutationFails(
+      mustReplace(inlineScriptLf, onErrGenGuardRe, "$1$2", "onErr-gen-guard-lf"),
+      /R3-N03 race: stale Promise rejection overwrote copyMsg after dropdown change/u
+    );
+    expectToolMutationFails(
+      mustReplace(inlineScriptCrLf, onErrGenGuardRe, "$1$2", "onErr-gen-guard-crlf"),
+      /R3-N03 race: stale Promise rejection overwrote copyMsg after dropdown change/u,
+      dataRawCrLf
+    );
+    // R2-N01 & R3-N01 (dry state leaking wet wording in action or copyMsg)
+    expectToolMutationFails(
+      mustReplace(
+        inlineScriptLf,
+        "(!isWet && item.materialNoteDry) ? item.materialNoteDry : item.materialNote",
+        "item.materialNote",
+        "r2-n01-dry-note"
+      ),
+      /Branch 2 missing materialNote for cotton_white_light\/air_dried_once\//u
+    );
+    expectToolMutationFails(
+      inlineScriptLf,
+      /Dry\/heat state .* leaked wet-only wording/u,
+      mustReplace(
+        dataRawLf,
+        "純棉纖維收乾後游離色素已附著於紗線微孔，切忌再混加偏方藥劑或高熱烘燙定死。",
+        "純棉纖維收乾後請趁濕處理，切忌高熱烘燙定死。",
+        "r2-n01-data-dry-wetword"
+      )
+    );
+    expectToolMutationFails(
+      mustReplace(inlineScriptLf, "已複製染色急救評估單", "已複製染色急救評估單，請趁濕處理", "r3-n01-copymsg-wet"),
+      /Dry\/heat state .* leaked wet-only wording/u
+    );
+    // N03-1, N03-2 & R3-N02
+    expectToolMutationFails(
+      mustReplace(inlineScriptLf, 'if (copyMsg) copyMsg.textContent = "";', "", "n03-clear-on-render"),
+      /stale copyMsg was not cleared on state change|copyMsg should be empty after state switch|copyMsg not cleared on render/u
+    );
+    expectToolMutationFails(
+      mustReplace(inlineScriptLf, 'if (copyMsg) copyMsg.textContent = "自動複製失敗，請手動選取上方判讀結果傳送。";', "", "n03-err-fallback"),
+      /clipboard rejection kept stale 已複製 or empty status|latest copy #6 rejection did not set fallback status/u
+    );
+    expectToolMutationFails(
+      mustReplace(inlineScriptLf, 'if (copyMsg) copyMsg.textContent = "此環境不支援自動複製，請手動選取上方判讀結果傳送。";', "", "r3-n02-missing-clipboard"),
+      /missing navigator\.clipboard did not set exact unsupported fallback message/u
+    );
     // Clipboard judgment integrity
-    expect(() => verifyAll72Combos(inlineScript.replace('"判定：" + pillMsg', '"判定：趁濕純冷水獨立重洗"'))).toThrow();
-    expect(() => verifyAll72Combos(inlineScript.replace('"準備拍染色部位與洗標傳 LINE @454foyks 核對報價"', '"準備拍染色部位與洗標傳 LINE @454foyks 核對報價",\n              "判定：錯誤"'))).toThrow();
+    expectToolMutationFails(
+      mustReplace(inlineScriptLf, '"判定：" + pillMsg', '"判定：趁濕純冷水獨立重洗"', "clipboard-judgment-mismatch"),
+      DOM_ASSERT_ERR_RE
+    );
+    expectToolMutationFails(
+      mustReplace(
+        inlineScriptLf,
+        '"準備拍染色部位與洗標傳 LINE @454foyks 核對報價"',
+        '"準備拍染色部位與洗標傳 LINE @454foyks 核對報價",\n              "判定：錯誤"',
+        "clipboard-dup-judgment"
+      ),
+      DOM_ASSERT_ERR_RE
+    );
   });
 
   it("15 篇 Wave 16 指南全具 HowTo + FAQPage + Speakable、meta 80–112 字含報價條件、無禁詞、1400+ CJK 與嚴格品項價目綁定", () => {
@@ -851,7 +1069,7 @@ describe("2026-12-20 Wave 16（互動工具 #10 ＋ 15 篇全國常青指南 ＋
 
       const blocksBySource = new Map<string, string[]>();
       for (const blk of blocks) {
-        const sm = blk.match(/\n  - Source：(https:\/\/sixiangjialaundry\.com\/\S*)\s*$/u);
+        const sm = blk.match(/\r?\n  - Source：(https:\/\/sixiangjialaundry\.com\/\S*)\s*$/u);
         if (!sm) throw new Error(`Malformed Q&A block in llms-full.txt: ${blk.slice(0, 80)}`);
         const src = sm[1]!;
         const arr = blocksBySource.get(src) ?? [];
@@ -874,83 +1092,139 @@ describe("2026-12-20 Wave 16（互動工具 #10 ＋ 15 篇全國常青指南 ＋
       return totalQaChecked;
     };
 
-    expect(validateTouchedCorpus(pagesByRel, ansJson.answers, llmsFull)).toBe(48);
+    // R5-B02: Explicitly normalize independent LF and CRLF corpus copies regardless of host git core.autocrlf
+    const llmsFullLf = toLf(llmsFull);
+    const pagesByRelLf: Record<string, string> = Object.fromEntries(
+      Object.entries(pagesByRel).map(([k, v]) => [k, toLf(v)])
+    );
+    const llmsFullCrLf = toCrLf(llmsFullLf);
+    const pagesByRelCrLf: Record<string, string> = Object.fromEntries(
+      Object.entries(pagesByRelLf).map(([k, v]) => [k, toCrLf(v)])
+    );
+    expect(llmsFullLf.includes("\r\n")).toBe(false);
+    expect(llmsFullCrLf.includes("\r\n")).toBe(true);
+    expect(Object.values(pagesByRelLf).some((v) => v.includes("\r\n"))).toBe(false);
+    expect(Object.values(pagesByRelCrLf).every((v) => v.includes("\r\n"))).toBe(true);
 
-    const mutateAns = (id: string, fn: (a: AnsRecord) => AnsRecord) =>
-      ansJson.answers.map((a) => (a.id === id ? fn(a) : a));
+    expect(validateTouchedCorpus(pagesByRelLf, ansJson.answers, llmsFullLf)).toBe(48);
+    expect(validateTouchedCorpus(pagesByRelCrLf, ansJson.answers, llmsFullCrLf)).toBe(48);
+
+    // R5-B01: Evaluate all mutated corpus inputs OUTSIDE expect(() => ...) and assert specific domain error regexes
+    const expectCorpusMutationFails = (
+      mutPages: Record<string, string>,
+      mutAnswers: AnsRecord[],
+      mutLlmsFull: string,
+      expectedErrRe: RegExp
+    ): void => {
+      expect(() => validateTouchedCorpus(mutPages, mutAnswers, mutLlmsFull)).toThrow(expectedErrRe);
+    };
+
+    const mutateAns = (id: string, fn: (a: AnsRecord) => AnsRecord): AnsRecord[] => {
+      let hit = false;
+      const out = ansJson.answers.map((a) => {
+        if (a.id !== id) return a;
+        hit = true;
+        return fn(a);
+      });
+      if (!hit) throw new Error(`MutationSetupError(mutateAns:${id}): id not found`);
+      return out;
+    };
     const toolAnsId = `${TOOL10}-page-summary`;
     const toolRel = `guides/${TOOL10}.html`;
-    const toolHtml = pagesByRel[toolRel] ?? "";
+    const toolHtmlLf = pagesByRelLf[toolRel] ?? "";
 
-    // 25 Corpus, Social Meta & Strict Price Binding Negative Mutations (covering B03, R2-B01, R2-N02, N01)
-    expect(() =>
-      validateTouchedCorpus(
-        pagesByRel,
-        mutateAns("school-backpack-washing-machine-risk-page-summary", (a) => ({ ...a, answer: `${a.answer} 永久` })),
-        llmsFull
-      )
-    ).toThrow();
-    expect(() =>
-      validateTouchedCorpus(
-        {
-          ...pagesByRel,
-          "guides/bag-mold-cleaning-cost-and-limit.html": (pagesByRel["guides/bag-mold-cleaning-cost-and-limit.html"] ?? "").replace("背包 $500", "背包 $600")
-        },
-        ansJson.answers,
-        llmsFull
-      )
-    ).toThrow();
-    expect(() =>
-      validateTouchedCorpus(
-        {
-          ...pagesByRel,
-          "guides/bag-mold-cleaning-cost-and-limit.html": (pagesByRel["guides/bag-mold-cleaning-cost-and-limit.html"] ?? "").replace("皮包 $1000", "皮包 $600")
-        },
-        ansJson.answers,
-        llmsFull
-      )
-    ).toThrow();
-    expect(() =>
-      validateTouchedCorpus(
-        {
-          ...pagesByRel,
-          "guides/wool-blanket-water-wash-vs-dry-clean.html": (pagesByRel["guides/wool-blanket-water-wash-vs-dry-clean.html"] ?? "").replace("毛毯單人 $200", "毛毯單人 $400")
-        },
-        ansJson.answers,
-        llmsFull
-      )
-    ).toThrow();
-    expect(() =>
-      validateTouchedCorpus(
-        {
-          ...pagesByRel,
-          "guides/school-backpack-washing-machine-risk.html": (pagesByRel["guides/school-backpack-washing-machine-risk.html"] ?? "").replace("背包參考價 $500", "背包參考價 $600")
-        },
-        ansJson.answers,
-        llmsFull
-      )
-    ).toThrow();
-    expect(() =>
-      validateTouchedCorpus(
-        {
-          ...pagesByRel,
-          "guides/windbreaker-rain-jacket-seam-tape-peeling-wash.html": (pagesByRel["guides/windbreaker-rain-jacket-seam-tape-peeling-wash.html"] ?? "").replace("G-T兩件式外套水洗參考價 $450", "G-T兩件式外套水洗參考價 $600")
-        },
-        ansJson.answers,
-        llmsFull
-      )
-    ).toThrow();
-    expect(() =>
-      validateTouchedCorpus(
-        {
-          ...pagesByRel,
-          "guides/duvet-washing-machine-vs-laundry-shop.html": (pagesByRel["guides/duvet-washing-machine-vs-laundry-shop.html"] ?? "").replace("棉被單人 $350、雙人 $500", "棉被單人 $350、雙人 $600")
-        },
-        ansJson.answers,
-        llmsFull
-      )
-    ).toThrow();
-    // B03 + R2-B01 exact adversarial cases
+    // Corpus, Social Meta & Strict Price Binding Negative Mutations (covering B03, R2-B01, R2-N02, N01, R3-N04, R5-B01..B02)
+    expectCorpusMutationFails(
+      pagesByRelLf,
+      mutateAns("school-backpack-washing-machine-risk-page-summary", (a) => ({ ...a, answer: `${a.answer} 永久` })),
+      llmsFullLf,
+      /hit BANNED '永久'/u
+    );
+    expectCorpusMutationFails(
+      {
+        ...pagesByRelLf,
+        "guides/bag-mold-cleaning-cost-and-limit.html": mustReplaceAll(
+          pagesByRelLf["guides/bag-mold-cleaning-cost-and-limit.html"] ?? "",
+          "背包 $500",
+          "背包 $600",
+          "bag-mold-backpack-600"
+        )
+      },
+      ansJson.answers,
+      llmsFullLf,
+      /item '背包' price mismatch/u
+    );
+    expectCorpusMutationFails(
+      {
+        ...pagesByRelLf,
+        "guides/bag-mold-cleaning-cost-and-limit.html": mustReplaceAll(
+          pagesByRelLf["guides/bag-mold-cleaning-cost-and-limit.html"] ?? "",
+          "皮包 $1000",
+          "皮包 $600",
+          "bag-mold-leatherbag-600"
+        )
+      },
+      ansJson.answers,
+      llmsFullLf,
+      /item '皮包' price mismatch/u
+    );
+    expectCorpusMutationFails(
+      {
+        ...pagesByRelLf,
+        "guides/wool-blanket-water-wash-vs-dry-clean.html": mustReplaceAll(
+          pagesByRelLf["guides/wool-blanket-water-wash-vs-dry-clean.html"] ?? "",
+          "毛毯單人 $200",
+          "毛毯單人 $400",
+          "wool-blanket-400"
+        )
+      },
+      ansJson.answers,
+      llmsFullLf,
+      /item '毛毯單人' price mismatch/u
+    );
+    expectCorpusMutationFails(
+      {
+        ...pagesByRelLf,
+        "guides/school-backpack-washing-machine-risk.html": mustReplaceAll(
+          pagesByRelLf["guides/school-backpack-washing-machine-risk.html"] ?? "",
+          "背包參考價 $500",
+          "背包參考價 $600",
+          "school-backpack-600"
+        )
+      },
+      ansJson.answers,
+      llmsFullLf,
+      /item '背包' price mismatch/u
+    );
+    expectCorpusMutationFails(
+      {
+        ...pagesByRelLf,
+        "guides/windbreaker-rain-jacket-seam-tape-peeling-wash.html": mustReplaceAll(
+          pagesByRelLf["guides/windbreaker-rain-jacket-seam-tape-peeling-wash.html"] ?? "",
+          "G-T兩件式外套水洗參考價 $450",
+          "G-T兩件式外套水洗參考價 $600",
+          "windbreaker-gt-600"
+        )
+      },
+      ansJson.answers,
+      llmsFullLf,
+      /item 'G-T兩件式外套' price mismatch/u
+    );
+    expectCorpusMutationFails(
+      {
+        ...pagesByRelLf,
+        "guides/duvet-washing-machine-vs-laundry-shop.html": mustReplaceAll(
+          pagesByRelLf["guides/duvet-washing-machine-vs-laundry-shop.html"] ?? "",
+          "棉被單人 $350、雙人 $500",
+          "棉被單人 $350、雙人 $600",
+          "duvet-double-600"
+        )
+      },
+      ansJson.answers,
+      llmsFullLf,
+      /item '棉被雙人' price mismatch/u
+    );
+    // B03 + R2-B01 + R3-N04 exact adversarial cases (including both LF \n and CRLF \r\n newline-split prices)
     for (const fakeSnippet of [
       "頭紗 $500",
       "抱枕芯 $600",
@@ -961,76 +1235,135 @@ describe("2026-12-20 Wave 16（互動工具 #10 ＋ 15 篇全國常青指南 ＋
       "背包，太空衣 $500",
       "背包（暫停收件），太空衣 $500",
       "棉被單人 $350、雙人羽絨被 $500",
+      "棉被單人 $350、雙人\n$500",
+      "棉被單人 $350、雙人\r\n$500",
       "薄被 $250"
     ]) {
-      expect(() =>
-        validateTouchedCorpus(
-          pagesByRel,
-          mutateAns(toolAnsId, (a) => ({ ...a, answer: `${a.answer} ${fakeSnippet}` })),
-          llmsFull
-        )
-      ).toThrow();
+      expectCorpusMutationFails(
+        pagesByRelLf,
+        mutateAns(toolAnsId, (a) => ({ ...a, answer: `${a.answer} ${fakeSnippet}` })),
+        llmsFullLf,
+        /hit unlisted\/bogus item price|price mismatch|not bound to any canonical prices\.json item/u
+      );
     }
     // R2-N02: Inject banned word / desync into og:title, og:description, twitter:title, twitter:description on Tool #10
-    expect(() =>
-      validateTouchedCorpus(
-        { ...pagesByRel, [toolRel]: toolHtml.replace('property="og:title" content="', 'property="og:title" content="免費到府 ') },
-        ansJson.answers,
-        llmsFull
-      )
-    ).toThrow();
-    expect(() =>
-      validateTouchedCorpus(
-        { ...pagesByRel, [toolRel]: toolHtml.replace('property="og:description" content="', 'property="og:description" content="免費到府 ') },
-        ansJson.answers,
-        llmsFull
-      )
-    ).toThrow();
-    expect(() =>
-      validateTouchedCorpus(
-        { ...pagesByRel, [toolRel]: toolHtml.replace('name="twitter:title" content="', 'name="twitter:title" content="免費到府 ') },
-        ansJson.answers,
-        llmsFull
-      )
-    ).toThrow();
-    expect(() =>
-      validateTouchedCorpus(
-        { ...pagesByRel, [toolRel]: toolHtml.replace('name="twitter:description" content="', 'name="twitter:description" content="免費到府 ') },
-        ansJson.answers,
-        llmsFull
-      )
-    ).toThrow();
-    // Multi-line llms-full banned word injection & count checks & N01
-    expect(() =>
-      validateTouchedCorpus(
-        pagesByRel,
-        ansJson.answers,
-        llmsFull.replace(
-          `  - Source：${SITE}/guides/${TOOL10}.html`,
-          `  補充：永久有效\n  - Source：${SITE}/guides/${TOOL10}.html`
+    expectCorpusMutationFails(
+      {
+        ...pagesByRelLf,
+        [toolRel]: mustReplace(toolHtmlLf, 'property="og:title" content="', 'property="og:title" content="免費到府 ', "og-title-desync")
+      },
+      ansJson.answers,
+      llmsFullLf,
+      /4-way title sync broken/u
+    );
+    expectCorpusMutationFails(
+      {
+        ...pagesByRelLf,
+        [toolRel]: mustReplace(
+          toolHtmlLf,
+          'property="og:description" content="',
+          'property="og:description" content="免費到府 ',
+          "og-desc-desync"
         )
-      )
-    ).toThrow();
-    expect(() =>
-      validateTouchedCorpus(
-        pagesByRel,
-        ansJson.answers.filter((a) => a.id !== toolAnsId),
-        llmsFull
-      )
-    ).toThrow();
-    expect(() =>
-      validateTouchedCorpus(
-        pagesByRel,
-        ansJson.answers,
-        llmsFull.replace(`  - Source：${SITE}/guides/${TOOL10}.html`, `  - Source：${SITE}/guides/tweed-boucle-chanel-style-jacket-snag-dry-clean.html`)
-      )
-    ).toThrow();
-    expect(() =>
-      validateTouchedCorpus(
-        pagesByRel,
-        ansJson.answers,
-        llmsFull.replace(`  - [衣物混洗染色與互染急救及送洗評估器](${SITE}/guides/${TOOL10}.html)\n`, "")
-      )
-    ).toThrow();
+      },
+      ansJson.answers,
+      llmsFullLf,
+      /4-way meta description sync\/length\/quote rule broken/u
+    );
+    expectCorpusMutationFails(
+      {
+        ...pagesByRelLf,
+        [toolRel]: mustReplace(
+          toolHtmlLf,
+          'name="twitter:title" content="',
+          'name="twitter:title" content="免費到府 ',
+          "tw-title-desync"
+        )
+      },
+      ansJson.answers,
+      llmsFullLf,
+      /4-way title sync broken/u
+    );
+    expectCorpusMutationFails(
+      {
+        ...pagesByRelLf,
+        [toolRel]: mustReplace(
+          toolHtmlLf,
+          'name="twitter:description" content="',
+          'name="twitter:description" content="免費到府 ',
+          "tw-desc-desync"
+        )
+      },
+      ansJson.answers,
+      llmsFullLf,
+      /4-way meta description sync\/length\/quote rule broken/u
+    );
+    // Multi-line llms-full banned word injection, count checks & N01 (both LF and CRLF via mustReplace OUTSIDE expect!)
+    expectCorpusMutationFails(
+      pagesByRelLf,
+      ansJson.answers,
+      mustReplace(
+        llmsFullLf,
+        `  - Source：${SITE}/guides/${TOOL10}.html`,
+        `  補充：永久有效\n  - Source：${SITE}/guides/${TOOL10}.html`,
+        "llms-banned-lf"
+      ),
+      /hit BANNED '永久'/u
+    );
+    expectCorpusMutationFails(
+      pagesByRelCrLf,
+      ansJson.answers,
+      mustReplace(
+        llmsFullCrLf,
+        `  - Source：${SITE}/guides/${TOOL10}.html`,
+        `  補充：永久有效\r\n  - Source：${SITE}/guides/${TOOL10}.html`,
+        "llms-banned-crlf"
+      ),
+      /hit BANNED '永久'/u
+    );
+    expectCorpusMutationFails(
+      pagesByRelLf,
+      ansJson.answers.filter((a) => a.id !== toolAnsId),
+      llmsFullLf,
+      /answers\.json count mismatch/u
+    );
+    expectCorpusMutationFails(
+      pagesByRelLf,
+      ansJson.answers,
+      mustReplace(
+        llmsFullLf,
+        `  - Source：${SITE}/guides/${TOOL10}.html`,
+        `  - Source：${SITE}/guides/tweed-boucle-chanel-style-jacket-snag-dry-clean.html`,
+        "llms-source-swap-lf"
+      ),
+      /llms-full\.txt Q&A count mismatch/u
+    );
+    expectCorpusMutationFails(
+      pagesByRelCrLf,
+      ansJson.answers,
+      mustReplace(
+        llmsFullCrLf,
+        `  - Source：${SITE}/guides/${TOOL10}.html`,
+        `  - Source：${SITE}/guides/tweed-boucle-chanel-style-jacket-snag-dry-clean.html`,
+        "llms-source-swap-crlf"
+      ),
+      /llms-full\.txt Q&A count mismatch/u
+    );
+    const tool10LineRe = new RegExp(
+      `[ \\t]*- \\[衣物混洗染色與互染急救及送洗評估器\\]\\(${SITE.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}/guides/${TOOL10}\\.html\\)\\r?\\n`,
+      "u"
+    );
+    expectCorpusMutationFails(
+      pagesByRelLf,
+      ansJson.answers,
+      mustReplace(llmsFullLf, tool10LineRe, "", "tool10Line-lf"),
+      /llms-full\.txt missing Tool #10 in interactive tools list/u
+    );
+    expectCorpusMutationFails(
+      pagesByRelCrLf,
+      ansJson.answers,
+      mustReplace(llmsFullCrLf, tool10LineRe, "", "tool10Line-crlf"),
+      /llms-full\.txt missing Tool #10 in interactive tools list/u
+    );
   });
 });

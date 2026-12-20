@@ -1097,6 +1097,17 @@ describe("2026-12-20 洗事上門 Wave 1 SEO / AEO / GEO / GA4 整合與突變�
     h.click(malformedWithCta);
     expect(h.events.slice(beforeMalWithCta).map((e) => e.name)).toEqual(["xishi_cta_click"]);
 
+    // Encoded oaMessage %40873axiro quick-order handoff link also fires all 3 LINE CTA events
+    const oaMsgLine = h.makeEl(
+      { href: "https://line.me/R/oaMessage/%40873axiro/?%E6%88%91%E8%A6%81%E6%B4%97%E9%9E%8B", "data-xishi-cta": "calc_quick_order" },
+      "前往 LINE 傳送「我要洗鞋」"
+    );
+    const beforeOaMsg = h.events.length;
+    h.click(oaMsgLine);
+    expect(h.events.slice(beforeOaMsg).map((e) => e.name)).toEqual(["xishi_cta_click", "line_click", "click_line_cta"]);
+    expect(h.events.slice(beforeOaMsg)[1]?.payload.cta_name).toBe("calc_quick_order");
+    expect(h.events.slice(beforeOaMsg)[1]?.payload.brand).toBe("xishi");
+
     // Scroll depth fires 25/50/75/90
     h.scrollTo(200); // (200+800)/4000 = 25%
     h.scrollTo(2800); // (2800+800)/4000 = 90%
@@ -1112,9 +1123,10 @@ describe("2026-12-20 洗事上門 Wave 1 SEO / AEO / GEO / GA4 整合與突變�
     expect(h.events.at(-1)?.payload.brand).toBe("xishi");
   });
 
-  it("互動試算器維持 MAINLAND_ALL_19 === false、其他雙數不亂估價、正確燈號與 __xishiTrack 事件", async () => {
+  it("互動試算器維持 MAINLAND_ALL_19 === true、其他雙數不亂估價、正確燈號與 __xishiTrack 事件", async () => {
     const rawCalc = readRel("seo-overrides/xishi/shoe-pickup-price-and-package-calculator.html");
-    expect(rawCalc).toContain("const MAINLAND_ALL_19 = false;");
+    expect(rawCalc).toContain("const MAINLAND_ALL_19 = true;");
+    expect(rawCalc).toContain("oaMessage/%40873axiro/?%E6%88%91%E8%A6%81%E6%B4%97%E9%9E%8B");
 
     const h = makeCalcHarness();
     // Static HTML controls actually carried native disabled + aria-disabled="true" before JS init()
@@ -1156,11 +1168,30 @@ describe("2026-12-20 洗事上門 Wave 1 SEO / AEO / GEO / GA4 整合與突變�
     expect(h.byId.get("xc-price-main")!.textContent).toContain("到店點驗後報價");
     expect(h.tracked.at(-1)).toMatchObject({ name: "xishi_calc_use", params: { action: "select_pairs", pairs: "2" } });
 
-    // Switch county to Taichung (mainlandOther14) -> warn
+    // Switch county to Taichung & Kaohsiung (mainland 19 counties live in P16.1) -> ok (green)
     h.byId.get("xc-county")!.value = "台中市";
     h.byId.get("xc-county")!.dispatch("change");
+    expect(h.byId.get("xc-status-pill")!.className).toContain("ok");
+    expect(h.byId.get("xc-status-pill")!.textContent).toContain("綠燈・可預約順豐到府洗鞋");
+
+    h.byId.get("xc-county")!.value = "高雄市";
+    h.byId.get("xc-county")!.dispatch("change");
+    expect(h.byId.get("xc-status-pill")!.className).toContain("ok");
+    expect(h.byId.get("xc-status-pill")!.textContent).toContain("綠燈・可預約順豐到府洗鞋");
+
+    // Suede / yellowing conditions turn pill amber (warn)
+    h.condInputs[2]!.checked = true; // suede
+    h.condInputs[2]!.dispatch("change");
     expect(h.byId.get("xc-status-pill")!.className).toContain("warn");
-    expect(h.byId.get("xc-status-pill")!.textContent).toContain("地區確認中／暫勿派件");
+    expect(h.byId.get("xc-status-pill")!.className).not.toContain("ok");
+    h.condInputs[2]!.checked = false;
+    h.condInputs[3]!.checked = true; // yellowing
+    h.condInputs[3]!.dispatch("change");
+    expect(h.byId.get("xc-status-pill")!.className).toContain("warn");
+    expect(h.byId.get("xc-status-pill")!.className).not.toContain("ok");
+    h.condInputs[3]!.checked = false;
+    h.condInputs[3]!.dispatch("change");
+    expect(h.byId.get("xc-status-pill")!.className).toContain("ok");
 
     // Switch county to Penghu (island) -> stop
     h.byId.get("xc-county")!.value = "澎湖";
@@ -1201,15 +1232,15 @@ describe("2026-12-20 洗事上門 Wave 1 SEO / AEO / GEO / GA4 整合與突變�
       expect(txt, label).toContain("NT$1,190");
       expect(txt, label).toContain("https://shoe.sixiangjialaundry.com/");
       expect(txt, label).toContain("shoe-pickup-price-and-package-calculator.html");
-      expect(txt, label).toContain("## 洗事上門（獨立部門・北北桃竹順豐到府洗鞋方案：1／3／5 雙固定套組與其他雙數報價）");
-      expect(txt, label).toContain("1／3／5 雙固定套組含順豐來回運費");
-      expect(txt, label).toContain("報價確認運費與金額");
+      expect(txt, label).toContain("## 洗事上門（獨立部門・台灣本島 19 縣市順豐到府洗鞋方案：1／3／5 雙固定套組與 2／4／6～20 雙點驗報價）");
+      expect(txt, label).toContain("含台灣本島順豐來回運費");
+      expect(txt, label).toContain("四道點驗後於 LINE 提供正式報價");
     }
 
     expect(readBuf("seo-overrides/llms.txt").equals(readBuf("seo-overrides/.well-known/llms.txt"))).toBe(true);
     const llmsText = readRel("seo-overrides/llms.txt");
-    expect(llmsText).toContain("1/3/5-pair bundles only; round-trip SF Express shipping included");
-    expect(llmsText).toContain("報價確認運費與金額");
+    expect(llmsText).toContain("round-trip Taiwan main island SF Express shipping included");
+    expect(llmsText).toContain("四道點驗後於 LINE 提供正式報價");
     const llmsLite = readRel("seo-overrides/llms-lite.txt");
     expect(llmsLite).toContain("933+ Q&A");
     expect(llmsLite).toContain("/okf/index.md");
@@ -1236,8 +1267,8 @@ describe("2026-12-20 洗事上門 Wave 1 SEO / AEO / GEO / GA4 整合與突變�
     expect(aiCat.okf_bundle.concept_files).toContain(`${SITE}/okf/xishi-pricing-and-free-box-rules.md`);
     expect(aiCat.independent_divisions[0]?.cluster_pages).toHaveLength(12);
     expect(aiCat.independent_divisions[0]?.interactive_tool).toContain("shoe-pickup-price-and-package-calculator.html");
-    expect(aiCat.independent_divisions[0]?.description).toContain("1／3／5 雙固定套組含順豐來回運費");
-    expect(aiCat.independent_divisions[0]?.other_pairs_policy).toContain("確認運費與金額");
+    expect(aiCat.independent_divisions[0]?.description).toContain("含台灣本島順豐來回運費");
+    expect(aiCat.independent_divisions[0]?.other_pairs_policy).toContain("台灣本島來回運費由門市負擔");
 
     expect(readBuf("seo-overrides/ai-discovery.json").equals(readBuf("seo-overrides/.well-known/ai.json"))).toBe(true);
     const aiDisc = JSON.parse(readRel("seo-overrides/ai-discovery.json")) as {
@@ -1258,8 +1289,8 @@ describe("2026-12-20 洗事上門 Wave 1 SEO / AEO / GEO / GA4 整合與突變�
       expect(aiDisc.entrypoints[k], k).toBeTruthy();
     }
     expect(aiDisc.independent_divisions[0]?.line_official).toBe("@873axiro");
-    expect(aiDisc.independent_divisions[0]?.description).toContain("1／3／5 雙固定套組含順豐來回運費");
-    expect(aiDisc.independent_divisions[0]?.other_pairs_policy).toContain("確認運費與金額");
+    expect(aiDisc.independent_divisions[0]?.description).toContain("含台灣本島順豐來回運費");
+    expect(aiDisc.independent_divisions[0]?.other_pairs_policy).toContain("台灣本島來回運費由門市負擔");
     expect(aiDisc.independent_divisions[0]?.okf_references).toEqual([
       `${SITE}/okf/northern-taiwan-xishi-mail-in-shoes.md`,
       `${SITE}/okf/xishi-pricing-and-free-box-rules.md`,
@@ -1295,12 +1326,12 @@ describe("2026-12-20 洗事上門 Wave 1 SEO / AEO / GEO / GA4 整合與突變�
       independent_divisions: Array<{ description: string; other_pairs_policy: string; cluster_pages: string[] }>;
     };
     expect(svc.independent_divisions[0]?.cluster_pages).toHaveLength(12);
-    expect(svc.independent_divisions[0]?.description).toContain("1／3／5 雙固定套組含順豐來回運費");
-    expect(svc.independent_divisions[0]?.other_pairs_policy).toContain("確認運費與金額");
+    expect(svc.independent_divisions[0]?.description).toContain("含台灣本島順豐來回運費");
+    expect(svc.independent_divisions[0]?.other_pairs_policy).toContain("台灣本島來回運費由門市負擔");
 
     const bpObj = JSON.parse(bp) as { independent_divisions: Array<{ description: string; other_pairs_policy: string }> };
-    expect(bpObj.independent_divisions[0]?.description).toContain("1／3／5 雙固定套組含順豐來回運費");
-    expect(bpObj.independent_divisions[0]?.other_pairs_policy).toContain("確認運費與金額");
+    expect(bpObj.independent_divisions[0]?.description).toContain("含台灣本島順豐來回運費");
+    expect(bpObj.independent_divisions[0]?.other_pairs_policy).toContain("台灣本島來回運費由門市負擔");
 
     const gt = JSON.parse(readRel("seo-overrides/geo-targets.json")) as { discovery_groups: Array<{ heading: string; items: unknown[] }> };
     expect(gt.discovery_groups.at(-1)?.items).toHaveLength(9);
@@ -1310,12 +1341,12 @@ describe("2026-12-20 洗事上門 Wave 1 SEO / AEO / GEO / GA4 整合與突變�
     expect(elderHtml).toContain("<th>價格與運費口徑</th>");
     expect(elderHtml).not.toContain("<th>整組含運價</th>");
     expect(elderHtml).toContain("到店點驗拍照後於 LINE 報價確認運費與金額");
-    expect(elderHtml).toContain("情境二：雙薪家庭 3 雙與 5 雙湊單含運攻略（4 雙與 6 雙以上採其他雙數報價）");
+    expect(elderHtml).toContain("情境二：雙薪家庭 3 雙與 5 雙湊單含運攻略（4 雙與 6～20 雙採其他雙數報價）");
     expect(elderHtml).not.toContain("3–5 雙");
 
     const calcHtml = readRel("seo-overrides/xishi/shoe-pickup-price-and-package-calculator.html");
-    expect(calcHtml).toContain("三種情況會亮琥珀燈");
-    expect(calcHtml).toContain("③ 尚未勾選任何鞋況或材質項目。");
+    expect(calcHtml).toContain("兩種互動試算情況會亮琥珀燈");
+    expect(calcHtml).toContain("② 尚未勾選任何鞋況或材質項目。");
     expect(calcHtml).toContain("另外，瀏覽器未啟用 JavaScript 時，畫面會維持預設琥珀燈與停用互動按鈕");
 
     const analyticsSrc = readRel("seo-overrides/assets/xishi/xishi-analytics.js");
@@ -1385,8 +1416,8 @@ describe("2026-12-20 洗事上門 Wave 1 SEO / AEO / GEO / GA4 整合與突變�
     expect(sitemapLocs.length).toBeGreaterThanOrEqual(644);
     expect(sitemapLocs).toHaveLength(648);
     expect(sitemap).not.toContain(`<loc>${SITE}/xishi/index.html</loc>`);
-    expect(sitemap).toContain(`<loc>${SITE}/xishi/</loc><lastmod>2026-12-20</lastmod>`);
-    expect(aiSitemap).toContain(`<loc>${SITE}/xishi/</loc><lastmod>2026-12-20</lastmod>`);
+    expect(sitemap).toContain(`<loc>${SITE}/xishi/</loc><lastmod>2026-12-21</lastmod>`);
+    expect(aiSitemap).toContain(`<loc>${SITE}/xishi/</loc><lastmod>2026-12-21</lastmod>`);
 
     for (const file of ALL_13_FILES) {
       expect(existsSync(join(tempRoot, "docs/xishi", file)), file).toBe(true);
@@ -1438,13 +1469,13 @@ describe("2026-12-20 洗事上門 Wave 1 SEO / AEO / GEO / GA4 整合與突變�
       )
     ).toBe(true);
 
-    const mutAll19 = calc.replace("const MAINLAND_ALL_19 = false;", "const MAINLAND_ALL_19 = true;");
+    const mutAll19 = calc.replace("const MAINLAND_ALL_19 = true;", "const MAINLAND_ALL_19 = false;");
     const hm = makeCalcHarness(mutAll19);
     hm.condInputs[0]!.checked = true; // select valid condition so pill isolates area.level mutation
     hm.byId.get("xc-county")!.value = "台中市";
     hm.byId.get("xc-county")!.dispatch("change");
-    expect(hm.byId.get("xc-status-pill")!.className).toContain("ok"); // confirms mutation actually flips Taichung from warn -> ok
-    expect(hm.byId.get("xc-status-pill")!.className).not.toContain("warn");
+    expect(hm.byId.get("xc-status-pill")!.className).toContain("warn"); // confirms mutation actually flips Taichung from ok -> warn
+    expect(hm.byId.get("xc-status-pill")!.className).not.toContain("ok");
 
     // Mutation 4: Extended strict banned word in new HTML ("洗乾淨") and in new answers.json record ("保證")
     const mutWashClean = clean.replace("北北桃竹", "洗乾淨北北桃竹");
@@ -1505,7 +1536,7 @@ describe("2026-12-20 洗事上門 Wave 1 SEO / AEO / GEO / GA4 整合與突變�
     };
     expect(auditAnswerRecord(mutQaGoLine).some((e) => e.includes("/go/line.html"))).toBe(true);
 
-    const mutHtmlGoLine = clean.replace("https://line.me/R/ti/p/@873axiro", "https://sixiangjialaundry.com/go/line.html");
+    const mutHtmlGoLine = clean.replace("https://line.me/R/oaMessage/%40873axiro/?%E6%88%91%E8%A6%81%E6%B4%97%E9%9E%8B", "https://sixiangjialaundry.com/go/line.html");
     expect(auditXishiHtml("service-area-and-island-policy.html", mutHtmlGoLine).some((e) => e.includes("/go/line.html"))).toBe(true);
 
     // Mutation 9: Remove native disabled while keeping aria-disabled="true" -> both static audit & VM parsed state must catch it

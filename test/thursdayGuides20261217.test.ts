@@ -32,7 +32,6 @@ const BANNED = [
   "除臭",
   "殺菌",
   "滅菌",
-  "除霉",
   "保證",
   "100%",
   "最好",
@@ -66,6 +65,8 @@ const BANNED = [
   "完全去除"
 ] as const;
 
+const STANDALONE_CHUMO_RE = /(?<!排)除霉/u;
+
 function readOv(rel: string): string {
   return readFileSync(join(repoRootFromHere(), "seo-overrides", rel), "utf8");
 }
@@ -86,7 +87,10 @@ describe("2026-12-17 週四鞋包衣物指南 10 頁", () => {
     }
   });
 
-  it("每頁可獨立閱讀，價格、收送與禁詞符合規範", () => {
+  it("每頁可獨立閱讀，價格、收送、羽絨先看洗標與禁詞（排除霉白名單）皆符合規範", () => {
+    expect(STANDALONE_CHUMO_RE.test("先排除霉斑的可能性")).toBe(false);
+    expect(STANDALONE_CHUMO_RE.test("專業除霉處理")).toBe(true);
+
     const prices = JSON.parse(readFileSync(join(repoRootFromHere(), "data", "prices.json"), "utf8")) as Record<
       string,
       Record<string, number> | string
@@ -101,7 +105,7 @@ describe("2026-12-17 週四鞋包衣物指南 10 頁", () => {
     const knowledge = readOv("knowledge/index.html");
     const discovery = JSON.parse(readOv("ai-discovery.json")) as {
       recommended_read_order: string[];
-      support_pages: Array<{ slug: string; url: string }>;
+      support_pages: Array<{ slug: string; url: string; description: string }>;
     };
     const answers = JSON.parse(readOv("answers.json")) as {
       answers: Array<{ source_url: string; question: string; answer: string }>;
@@ -133,7 +137,8 @@ describe("2026-12-17 週四鞋包衣物指南 10 頁", () => {
       expect(knowledge, slug).toContain(`href="${url}"`);
       expect(llms, slug).toContain(url);
       expect(discovery.recommended_read_order, slug).toContain(url);
-      expect(discovery.support_pages.some((page) => page.slug === slug && page.url === url), slug).toBe(true);
+      const sp = discovery.support_pages.find((page) => page.slug === slug && page.url === url);
+      expect(sp, slug).toBeTruthy();
 
       const dollars = main.match(/\$\d+/g) ?? [];
       if (dollars.length > 0) {
@@ -145,12 +150,25 @@ describe("2026-12-17 週四鞋包衣物指南 10 頁", () => {
         expect(title, `${slug} title ${word}`).not.toContain(word);
         expect(description, `${slug} description ${word}`).not.toContain(word);
       }
+      expect(main, `${slug} main 除霉`).not.toMatch(STANDALONE_CHUMO_RE);
+      expect(title, `${slug} title 除霉`).not.toMatch(STANDALONE_CHUMO_RE);
+      expect(description, `${slug} description 除霉`).not.toMatch(STANDALONE_CHUMO_RE);
+      if (/(?:羽絨外套|羽絨衣)/u.test(description)) {
+        expect(description, `${slug} meta description care label`).toContain("先看洗標");
+        expect(sp?.description, `${slug} support_pages description care label`).toContain("先看洗標");
+      }
 
       const entry = answers.answers.find((item) => item.source_url === url);
       expect(entry, slug).toBeTruthy();
       for (const word of BANNED) {
         expect(entry?.question, `${slug} q ${word}`).not.toContain(word);
         expect(entry?.answer, `${slug} a ${word}`).not.toContain(word);
+      }
+      expect(entry?.question ?? "", `${slug} q 除霉`).not.toMatch(STANDALONE_CHUMO_RE);
+      expect(entry?.answer ?? "", `${slug} a 除霉`).not.toMatch(STANDALONE_CHUMO_RE);
+      const qaCombined = `${entry?.question ?? ""}\n${entry?.answer ?? ""}`;
+      if (/(?:羽絨外套|羽絨衣)/u.test(qaCombined)) {
+        expect(qaCombined, `${slug} answers.json care label`).toContain("先看洗標");
       }
     }
   });

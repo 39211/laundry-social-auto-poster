@@ -175,5 +175,5 @@ metadata:
 
 - OKF 概念知識包索引：https://sixiangjialaundry.com/okf/index.md
 - 完整價目 Markdown：https://sixiangjialaundry.com/pricing.md
-- 836+ 題真實洗護問答庫：https://sixiangjialaundry.com/answers.json
+- 871+ 題真實洗護問答庫：https://sixiangjialaundry.com/answers.json
 - LLM 導覽入口：https://sixiangjialaundry.com/llms.txt

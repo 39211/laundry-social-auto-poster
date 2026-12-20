@@ -33,4 +33,4 @@ timestamp: 2026-12-20T05:30:00+08:00
 - 靜態網站 Agent 探索卡（static-web-agent-discovery/1.0）：https://sixiangjialaundry.com/.well-known/agent.json
 - AI 資源目錄：https://sixiangjialaundry.com/.well-known/ai-catalog.json
 - LLM 導覽入口：https://sixiangjialaundry.com/llms.txt
-- 836+ 題結構化問答庫：https://sixiangjialaundry.com/answers.json
+- 871+ 題結構化問答庫：https://sixiangjialaundry.com/answers.json

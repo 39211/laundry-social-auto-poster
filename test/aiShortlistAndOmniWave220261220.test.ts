@@ -17,6 +17,21 @@ const SHORTLIST_SLUGS = [
   "taichung-luxury-bag-mold-and-shoe-pickup-guide"
 ] as const;
 
+const PR360_SLUGS = [
+  "wash-label-do-not-wash-not-hand-wash",
+  "nylon-shell-jacket-how-to-wash",
+  "canvas-bag-yellow-stain",
+  "chocolate-ice-cream-stain-on-clothes",
+  "luggage-mold-still-usable",
+  "down-jacket-white-not-mold-or-sunscreen",
+  "down-jacket-tear-vs-feather-leak",
+  "leather-skirt-pants-home-washer",
+  "suit-home-wash-not-shop",
+  "shoe-cleaning-turnaround-not-dryer"
+] as const;
+
+const ALL_WAVE2_SLUGS = [...SHORTLIST_SLUGS, ...PR360_SLUGS] as const;
+
 const OKF_AND_AGENT_FILES = [
   "SKILL.md",
   ".well-known/agent.json",
@@ -63,12 +78,21 @@ const VIDEO_INBOUND_TARGETS = [
 const BANNED = [
   "保證", "不保證", "全新", "變全新", "恢復原色", "除臭", "殺菌", "滅菌", "除蟎",
   "防水", "賠", "退單", "不下水", "如新", "像新的", "像新的一樣", "陰乾", "本店實拍",
-  "白鞋", "小白鞋", "除霉", "上色覆蓋", "回白", "100%", "本頁", "這頁", "只補",
+  "白鞋", "小白鞋", "上色覆蓋", "回白", "100%", "本頁", "這頁", "只補",
   "最好", "第一", "唯一", "最大", "最小", "最新", "最終", "洗乾淨", "煥然一新",
   "免費到府", "負責", "補償", "退費", "除味", "洗掉", "除掉", "完全去除", "全白",
   "永久", "台中全市", "4m-rA6hxf6", "social-fa-", "social_fa",
   "潤髮乳", "護髮乳", "潤絲精", "潤髮", "潤絲", "39211.github.io"
 ] as const;
+
+const STANDALONE_CHUMO_RE = /(?<!排)除霉/u;
+
+const WHITELISTED_XISHI_YUAN_TUPLES: ReadonlyArray<readonly [string, number]> = [
+  ["1 雙 599 元", 599],
+  ["3 雙 890 元", 890],
+  ["5 雙 1,190 元", 1190],
+  ["5 雙 1190 元", 1190]
+];
 
 function readOv(rel: string): string {
   return readFileSync(join(repoRootFromHere(), "seo-overrides", rel), "utf8");
@@ -80,6 +104,10 @@ function toLf(s: string): string {
 
 function toCrLf(s: string): string {
   return toLf(s).replace(/\n/gu, "\r\n");
+}
+
+function stripTagsNorm(s: string): string {
+  return s.replace(/<[^>]+>/gu, " ").replace(/\s+/gu, " ").trim();
 }
 
 function mustReplace(src: string, pat: string | RegExp, repl: string, label: string): string {
@@ -95,18 +123,41 @@ function parseGraph(html: string): Array<Record<string, unknown>> {
   return ((JSON.parse(raw) as { "@graph"?: Array<Record<string, unknown>> })["@graph"] ?? []);
 }
 
+function extractVisibleFaqs(html: string): Array<{ q: string; a: string }> {
+  const items: Array<{ q: string; a: string }> = [];
+  for (const m of html.matchAll(/<article[^>]*\bdata-aeo-faq\b[^>]*>([\s\S]*?)<\/article>/gu)) {
+    const blk = m[1] ?? "";
+    const q = stripTagsNorm(blk.match(/<h3>([\s\S]*?)<\/h3>/u)?.[1] ?? "");
+    const a = stripTagsNorm(blk.match(/<p>([\s\S]*?)<\/p>/u)?.[1] ?? "");
+    items.push({ q, a });
+  }
+  return items;
+}
+
+function extractVisibleHeroSteps(html: string): Array<{ name: string; text: string }> {
+  const heroVis = html.match(/<div class="hero-visual">([\s\S]*?)<\/div>\s*<\/div>\s*<\/section>/u)?.[1] ?? "";
+  const steps: Array<{ name: string; text: string }> = [];
+  for (const m of heroVis.matchAll(/<article class="card">([\s\S]*?)<\/article>/gu)) {
+    const blk = m[1] ?? "";
+    const name = stripTagsNorm(blk.match(/<h3>([\s\S]*?)<\/h3>/u)?.[1] ?? "");
+    const text = stripTagsNorm(blk.match(/<p>([\s\S]*?)<\/p>/u)?.[1] ?? "");
+    steps.push({ name, text });
+  }
+  return steps;
+}
+
 function loadStrictShortlistValidator() {
   const pricesJson = JSON.parse(readFileSync(join(repoRootFromHere(), "data", "prices.json"), "utf8")) as Record<
     string,
     Record<string, number> | string
   >;
   const itemPriceMap = new Map<string, number>();
-  const allowedPrices = new Set<string>();
+  const allowedAmounts = new Set<number>();
   for (const [cat, val] of Object.entries(pricesJson)) {
     if (cat === "note" || typeof val !== "object" || !val) continue;
     for (const [k, p] of Object.entries(val)) {
       itemPriceMap.set(k, p);
-      allowedPrices.add(`$${p}`);
+      allowedAmounts.add(p);
     }
   }
   const effectivePriceMap = new Map<string, number>(itemPriceMap);
@@ -116,13 +167,13 @@ function loadStrictShortlistValidator() {
   const escRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
   const unlistedItemPriceRe =
-    /(頭紗|襯裙|澎裙|披肩|抱枕芯|靠墊芯|靠枕芯|竹蓆|藤蓆|麻將蓆|草蓆|相機包(?:防撞)?隔板|防撞隔板|安全帽內襯|防寒衣|月亮枕芯|薄被|厚被|床組被套)[^$，。；、／/|｜\r\n！？]{0,16}\$\d+/u;
+    /(勃肯鞋?|雪靴|UGG|絨毛娃娃|娃娃|布偶|窗簾|地毯|行李箱|登機箱|頭紗|襯裙|澎裙|披肩|抱枕芯|靠墊芯|靠枕芯|竹蓆|藤蓆|麻將蓆|草蓆|相機包(?:防撞)?隔板|防撞隔板|安全帽(?:內襯)?|防寒衣|月亮枕芯|薄被|厚被|床組被套)[^$，。；、／/|｜\r\n！？]{0,16}(?:\$\d+|NT\$\s*\d+|\d[\d,]*\s*元)/u;
 
   const BRIDGE_ATOM = String.raw`(?:[ \t]*(?:水洗|清潔|乾洗|單件|基準|送洗|參考價|為|款|[（(][ \t]*(?:(?:水洗|清潔|乾洗|單件|基準|送洗|參考價)[ \t]*)*|[:：]))`;
   const ALLOWED_BRIDGE_RE = new RegExp(`^${BRIDGE_ATOM}*[ \\t]*$`, "u");
 
   const resolveItemBeforePrice = (prefix: string): string | null => {
-    const parts = prefix.split(/[，。；、／/|｜！？\r\n]|\$\d+/u);
+    const parts = prefix.split(/[，。；、／/|｜！？\r\n]|(?:NT)?\$\s*\d[\d,]*/u);
     const tail = (parts[parts.length - 1] ?? "").slice(-32);
     let bestItem: string | null = null;
     let bestEnd = -1;
@@ -150,19 +201,26 @@ function loadStrictShortlistValidator() {
         throw new Error(`ShortlistBannedError(${label}): hit '${bad}'`);
       }
     }
+    if (STANDALONE_CHUMO_RE.test(text)) {
+      throw new Error(`ShortlistBannedError(${label}): hit standalone '除霉'`);
+    }
     if (/(?:羽絨外套|羽絨衣)/u.test(text) && !text.includes("先看洗標")) {
       throw new Error(`ShortlistCareLabelError(${label}): mentioned down jacket without 先看洗標`);
     }
-    if (unlistedItemPriceRe.test(text)) {
-      throw new Error(`ShortlistUnlistedPriceError(${label}): hit unlisted item price`);
+    const unlistedHit = text.match(unlistedItemPriceRe);
+    if (unlistedHit) {
+      throw new Error(`ShortlistUnlistedPriceError(${label}): hit unlisted item price '${unlistedHit[0]}'`);
     }
-    for (const m of text.matchAll(/\$(\d+)/gu)) {
+    for (const m of text.matchAll(/(?:NT)?\$\s*(\d[\d,]*)/gu)) {
       const tok = m[0]!;
-      const amt = Number(m[1]);
-      if (!allowedPrices.has(tok)) {
+      const amt = Number(m[1]!.replaceAll(",", ""));
+      const startIdx = m.index ?? 0;
+      if (tok.startsWith("NT$") && text.slice(Math.max(0, startIdx - 2), startIdx + tok.length + 4).includes("NT$30 起")) {
+        continue;
+      }
+      if (!allowedAmounts.has(amt)) {
         throw new Error(`ShortlistUnmappedAmountError(${label}): ${tok}`);
       }
-      const startIdx = m.index ?? 0;
       const prefix = text.slice(Math.max(0, startIdx - 52), startIdx);
       const itm = resolveItemBeforePrice(prefix);
       if (!itm) {
@@ -171,6 +229,20 @@ function loadStrictShortlistValidator() {
       const expected = effectivePriceMap.get(itm);
       if (expected !== amt) {
         throw new Error(`ShortlistPriceMismatchError(${label}): item '${itm}' expected $${expected} got $${amt}`);
+      }
+    }
+    for (const m of text.matchAll(/(\d[\d,]*)\s*元/gu)) {
+      const tok = m[0]!;
+      const amt = Number(m[1]!.replaceAll(",", ""));
+      const startIdx = m.index ?? 0;
+      const spanCtx = text.slice(Math.max(0, startIdx - 16), startIdx + tok.length + 4);
+      if (WHITELISTED_XISHI_YUAN_TUPLES.some(([tuple, wAmt]) => wAmt === amt && spanCtx.includes(tuple))) {
+        continue;
+      }
+      const prefix = text.slice(Math.max(0, startIdx - 52), startIdx);
+      const itm = resolveItemBeforePrice(prefix);
+      if (!allowedAmounts.has(amt) || !itm || effectivePriceMap.get(itm) !== amt) {
+        throw new Error(`ShortlistYuanPriceError(${label}): invalid or unbound '${tok}'`);
       }
     }
   };
@@ -205,6 +277,8 @@ describe("2026-12-20 AI 推薦名單決策頁、OKF/SKILL 探索入口串接與�
     const okfIndex = readOv("okf/index.md");
     expect(okfIndex).not.toContain("A2A Agent Card");
     expect(okfIndex).toContain("靜態網站 Agent 探索卡（static-web-agent-discovery/1.0）");
+    expect(okfIndex).toContain("871+ 題結構化問答庫");
+    expect(readOv("SKILL.md")).toContain("871+ 題真實洗護問答庫");
 
     const agentCard = JSON.parse(readOv(".well-known/agent.json")) as Record<string, unknown>;
     expect(agentCard["schema_version"]).toBe("static-web-agent-discovery/1.0");
@@ -266,28 +340,50 @@ describe("2026-12-20 AI 推薦名單決策頁、OKF/SKILL 探索入口串接與�
     expect(catalog.okf_bundle?.concept_files).toHaveLength(12);
   });
 
-  it("3 篇高單價 AI 推薦名單決策頁與 21 支實務影片入鏈、604 頁 sitemap、871 筆 Q&A（LF/CRLF 雙態）及負向突變自證全過", () => {
+  it("13 篇 Wave 2 指南（3 篇 AI 短名單頁＋10 篇 PR #360）、JSON-LD/DOM 1 對 1 同步、871 筆 Q&A（LF/CRLF）與負向突變自證全過", () => {
     const report = checkSitemapLinks();
     expect(EXPECTED_LOC_COUNT).toBe(604);
     expect(report.locCount).toBe(604);
     expect(sitemapLinkReportFailed(report)).toBe(false);
 
     const { assertCleanPriceAndRedlines } = loadStrictShortlistValidator();
+
+    // Verify 排除霉 positive allow vs standalone 除霉 negative block
+    expect(() => assertCleanPriceAndRedlines("先排除霉斑與水痕的可能性", "allow-paichumo")).not.toThrow();
+    expect(() => assertCleanPriceAndRedlines("提供專業除霉處理", "deny-chumo")).toThrow(/ShortlistBannedError.*除霉/u);
+
     const pagesBySlug: Record<string, string> = {};
-    for (const slug of SHORTLIST_SLUGS) {
+    for (const slug of ALL_WAVE2_SLUGS) {
       pagesBySlug[slug] = readOv(`guides/${slug}.html`);
     }
     const ansJson = JSON.parse(readOv("answers.json")) as { answers: AnsRecord[] };
     const llmsFull = readOv("llms-full.txt");
     const home = readOv("index.html");
+    const aiDisc = JSON.parse(readOv("ai-discovery.json")) as {
+      support_pages: Array<{ slug: string; title: string; description: string; url: string }>;
+    };
+    const wkAi = JSON.parse(readOv(".well-known/ai.json")) as {
+      support_pages: Array<{ slug: string; title: string; description: string; url: string }>;
+    };
+
+    for (const slug of ALL_WAVE2_SLUGS) {
+      const sp1 = aiDisc.support_pages.find((p) => p.slug === slug);
+      const sp2 = wkAi.support_pages.find((p) => p.slug === slug);
+      expect(sp1, `ai-discovery missing ${slug}`).toBeTruthy();
+      expect(sp2, `.well-known/ai.json missing ${slug}`).toEqual(sp1);
+      assertCleanPriceAndRedlines(`${sp1!.title}\n${sp1!.description}`, `support_pages:${slug}`);
+    }
 
     // Verify all 21 video pages receive contextual inbound links across homepage + 3 shortlist guides
-    const combinedInboundSurface = [home, ...Object.values(pagesBySlug)].join("\n");
+    const combinedInboundSurface = [
+      home,
+      ...SHORTLIST_SLUGS.map((s) => pagesBySlug[s]!)
+    ].join("\n");
     for (const vidRel of VIDEO_INBOUND_TARGETS) {
       expect(combinedInboundSurface, `Missing inbound link to ${vidRel}`).toContain(`/${vidRel}`);
     }
 
-    const validateShortlistCorpus = (
+    const validateWave2Corpus = (
       pages: Record<string, string>,
       answers: AnsRecord[],
       llmsText: string
@@ -305,7 +401,10 @@ describe("2026-12-20 AI 推薦名單決策頁、OKF/SKILL 探索入口串接與�
         throw new Error(`ShortlistBlockCountError: expected 871 got ${blocks.length}`);
       }
 
-      for (const slug of SHORTLIST_SLUGS) {
+      const shortlistSet = new Set<string>(SHORTLIST_SLUGS);
+
+      for (const slug of ALL_WAVE2_SLUGS) {
+        const isShortlist = shortlistSet.has(slug);
         const html = pages[slug]!;
         const url = `${SITE}/guides/${slug}.html`;
         const title = html.match(/<title>([^<]+)<\/title>/u)?.[1] ?? "";
@@ -314,51 +413,88 @@ describe("2026-12-20 AI 推薦名單決策頁、OKF/SKILL 探索入口串接與�
         const twTitle = html.match(/<meta name="twitter:title" content="([^"]+)"/u)?.[1] ?? "";
         const ogDesc = html.match(/<meta property="og:description" content="([^"]+)"/u)?.[1] ?? "";
         const twDesc = html.match(/<meta name="twitter:description" content="([^"]+)"/u)?.[1] ?? "";
-        if (!title || title !== ogTitle || title !== twTitle || title.length > 60) {
+        if (!title || title !== ogTitle || title !== twTitle || (isShortlist && title.length > 60)) {
           throw new Error(`ShortlistMetaTitleError(${slug})`);
         }
-        if (!desc || desc !== ogDesc || desc !== twDesc || desc.length > 112) {
+        if (!desc || desc !== ogDesc || desc !== twDesc || (isShortlist && desc.length > 112)) {
           throw new Error(`ShortlistMetaDescError(${slug})`);
         }
+        // Check standalone meta description (which always includes 先看洗標 on down-jacket pages) + full page
+        assertCleanPriceAndRedlines(desc, `meta-desc:${slug}`);
 
         const graph = parseGraph(html);
         const wp = graph.find((n) => n["@type"] === "WebPage") as Record<string, unknown> | undefined;
-        const faq = graph.find((n) => n["@type"] === "FAQPage") as { mainEntity?: unknown[] } | undefined;
-        const howto = graph.find((n) => n["@type"] === "HowTo") as { step?: unknown[] } | undefined;
+        const faq = graph.find((n) => n["@type"] === "FAQPage") as {
+          mainEntity?: Array<{ name?: string; acceptedAnswer?: { text?: string } }>;
+        } | undefined;
+        const howto = graph.find((n) => n["@type"] === "HowTo") as {
+          name?: string;
+          step?: Array<{ name?: string; text?: string }>;
+        } | undefined;
         if (!wp || wp["name"] !== title || wp["description"] !== desc) {
           throw new Error(`ShortlistWebPageSchemaError(${slug})`);
         }
         if ((wp["speakable"] as Record<string, unknown> | undefined)?.["@type"] !== "SpeakableSpecification") {
           throw new Error(`ShortlistSpeakableError(${slug})`);
         }
-        if (!faq?.mainEntity || faq.mainEntity.length !== 3) {
-          throw new Error(`ShortlistFaqSchemaError(${slug})`);
+
+        // Strict 1-to-1 FAQPage JSON-LD <-> visible [data-aeo-faq] DOM equality
+        const visFaqs = extractVisibleFaqs(html);
+        const ldFaqs = (faq?.mainEntity ?? []).map((q) => ({
+          q: stripTagsNorm(q.name ?? ""),
+          a: stripTagsNorm(q.acceptedAnswer?.text ?? "")
+        }));
+        const minFaqs = isShortlist ? 3 : 3;
+        if (ldFaqs.length < minFaqs || visFaqs.length !== ldFaqs.length) {
+          throw new Error(`ShortlistFaqSchemaError(${slug}): ld=${ldFaqs.length} vis=${visFaqs.length}`);
         }
-        if (!howto?.step || howto.step.length !== 4) {
-          throw new Error(`ShortlistHowToSchemaError(${slug})`);
+        for (let i = 0; i < ldFaqs.length; i++) {
+          if (ldFaqs[i]!.q !== visFaqs[i]!.q || ldFaqs[i]!.a !== visFaqs[i]!.a) {
+            throw new Error(
+              `ShortlistFaqParityError(${slug}#${i}): ld='${ldFaqs[i]!.q} | ${ldFaqs[i]!.a}' vs vis='${visFaqs[i]!.q} | ${visFaqs[i]!.a}'`
+            );
+          }
         }
-        const faqSchemaText = (faq.mainEntity as Array<{ name?: string; acceptedAnswer?: { text?: string } }>)
-          .map((q) => `${q.name ?? ""}\n${q.acceptedAnswer?.text ?? ""}`)
-          .join("\n");
-        const howtoSchemaText = [
-          String((howto as Record<string, unknown>)["name"] ?? ""),
-          ...(howto.step as Array<{ name?: string; text?: string }>).map((s) => `${s.name ?? ""}\n${s.text ?? ""}`)
-        ].join("\n");
+
+        // Strict 1-to-1 HowTo JSON-LD <-> visible .hero-visual article.card DOM equality
+        if (isShortlist || howto) {
+          if (!howto?.step || howto.step.length !== 4) {
+            throw new Error(`ShortlistHowToSchemaError(${slug})`);
+          }
+          const visSteps = extractVisibleHeroSteps(html);
+          if (visSteps.length !== howto.step.length) {
+            throw new Error(`ShortlistHowToParityError(${slug}): count ld=${howto.step.length} vis=${visSteps.length}`);
+          }
+          for (let i = 0; i < howto.step.length; i++) {
+            const ldName = stripTagsNorm(howto.step[i]!.name ?? "");
+            const ldText = stripTagsNorm(howto.step[i]!.text ?? "");
+            if (ldName !== visSteps[i]!.name || ldText !== visSteps[i]!.text) {
+              throw new Error(`ShortlistHowToParityError(${slug}#${i}): ld='${ldName}' vs vis='${visSteps[i]!.name}'`);
+            }
+          }
+        }
+
+        const faqSchemaText = ldFaqs.map((q) => `${q.q}\n${q.a}`).join("\n");
+        const howtoSchemaText = howto
+          ? [String(howto.name ?? ""), ...(howto.step ?? []).map((s) => `${s.name ?? ""}\n${s.text ?? ""}`)].join("\n")
+          : "";
 
         const mainBody = html.match(/<main>([\s\S]*?)<\/main>/u)?.[1] ?? "";
         const trCount = (mainBody.match(/<tr><td>/gu) ?? []).length;
         if (trCount < 4) {
           throw new Error(`ShortlistTableError(${slug}): expected >= 4 rows got ${trCount}`);
         }
-        // Strip boilerplate contact line before running strict redline/price check on authored body + JSON-LD
-        const authoredMain = mainBody.replace(/<aside class="card">[\s\S]*?<\/aside>/u, "");
+        const authoredMain = mainBody
+          .replace(/<aside class="card">[\s\S]*?<\/aside>/u, "")
+          .replace(/<p>門市在台中市西屯區青海路二段365號[\s\S]*?<\/p>/u, "");
         const plainMain = authoredMain.replace(/<[^>]+>/gu, " ");
         assertCleanPriceAndRedlines(`${title}\n${desc}\n${faqSchemaText}\n${howtoSchemaText}\n${plainMain}`, `html:${slug}`);
         checked++;
 
+        const expectedAnsCount = isShortlist ? 3 : 1;
         const matchedAns = answers.filter((a) => a.source_url === url);
-        if (matchedAns.length !== 3) {
-          throw new Error(`ShortlistAnswersCountError(${slug}): expected 3 got ${matchedAns.length}`);
+        if (matchedAns.length !== expectedAnsCount) {
+          throw new Error(`ShortlistAnswersCountError(${slug}): expected ${expectedAnsCount} got ${matchedAns.length}`);
         }
         for (const rec of matchedAns) {
           assertCleanPriceAndRedlines(`${rec.question}\n${rec.answer}`, `ans:${rec.id}`);
@@ -366,8 +502,8 @@ describe("2026-12-20 AI 推薦名單決策頁、OKF/SKILL 探索入口串接與�
         }
 
         const matchedBlocks = blocks.filter((b) => new RegExp(`\\r?\\n  - Source：${url.replaceAll(".", "\\.")}\\s*$`, "u").test(b));
-        if (matchedBlocks.length !== 3) {
-          throw new Error(`ShortlistLlmsBlocksError(${slug}): expected 3 got ${matchedBlocks.length}`);
+        if (matchedBlocks.length !== expectedAnsCount) {
+          throw new Error(`ShortlistLlmsBlocksError(${slug}): expected ${expectedAnsCount} got ${matchedBlocks.length}`);
         }
         for (let i = 0; i < matchedBlocks.length; i++) {
           assertCleanPriceAndRedlines(matchedBlocks[i]!, `llms:${slug}#${i}`);
@@ -382,55 +518,87 @@ describe("2026-12-20 AI 推薦名單決策頁、OKF/SKILL 探索入口串接與�
     const llmsLf = toLf(llmsFull);
     const llmsCrLf = toCrLf(llmsLf);
 
-    expect(validateShortlistCorpus(pagesLf, ansJson.answers, llmsLf)).toBe(21);
-    expect(validateShortlistCorpus(pagesCrLf, ansJson.answers, llmsCrLf)).toBe(21);
+    // 13 HTML pages + 19 answers + 19 llms-full blocks = 51 validated records per line-ending mode
+    expect(validateWave2Corpus(pagesLf, ansJson.answers, llmsLf)).toBe(51);
+    expect(validateWave2Corpus(pagesCrLf, ansJson.answers, llmsCrLf)).toBe(51);
 
     // Eager negative mutation self-proofs (evaluated outside expect callback)
     const mutBadLeatherPrice = {
       ...pagesLf,
-      "taichung-suede-leather-wool-coat-cleaning-guide": mustReplace(
-        pagesLf["taichung-suede-leather-wool-coat-cleaning-guide"]!,
-        "皮背心清潔參考價 $800",
-        "皮背心清潔參考價 $600",
-        "mut-leather-vest-600"
-      )
+      "taichung-suede-leather-wool-coat-cleaning-guide": pagesLf[
+        "taichung-suede-leather-wool-coat-cleaning-guide"
+      ]!.replaceAll("皮背心清潔參考價 $800", "皮背心清潔參考價 $600")
     };
-    expect(() => validateShortlistCorpus(mutBadLeatherPrice, ansJson.answers, llmsLf)).toThrow(
+    expect(() => validateWave2Corpus(mutBadLeatherPrice, ansJson.answers, llmsLf)).toThrow(
       /ShortlistPriceMismatchError.*皮背心.*expected \$800 got \$600/u
     );
 
-    const mutUnlistedItem = {
+    const mutUnlistedBirkenstock = {
+      ...pagesLf,
+      "shoe-cleaning-turnaround-not-dryer": mustReplace(
+        pagesLf["shoe-cleaning-turnaround-not-dryer"]!,
+        "勃肯鞋依鞋面材質與軟木鞋床看過實品再報價",
+        "勃肯 $350 或 $400",
+        "mut-unlisted-birkenstock"
+      )
+    };
+    expect(() => validateWave2Corpus(mutUnlistedBirkenstock, ansJson.answers, llmsLf)).toThrow(
+      /ShortlistFaqParityError|ShortlistUnlistedPriceError/u
+    );
+
+    const mutUnlistedBirkenstockBoth = {
+      ...pagesLf,
+      "shoe-cleaning-turnaround-not-dryer": pagesLf["shoe-cleaning-turnaround-not-dryer"]!.replaceAll(
+        "勃肯鞋依鞋面材質與軟木鞋床看過實品再報價",
+        "勃肯 $350 或 $400"
+      )
+    };
+    expect(() => validateWave2Corpus(mutUnlistedBirkenstockBoth, ansJson.answers, llmsLf)).toThrow(
+      /ShortlistUnlistedPriceError.*勃肯 \$350/u
+    );
+
+    // JSON-LD vs visible HTML FAQ drift test ("1 雙 599 元" -> "1 雙 890 元" only in JSON-LD)
+    const mutJsonLdOnlyDrift = {
       ...pagesLf,
       "taichung-luxury-bag-mold-and-shoe-pickup-guide": mustReplace(
         pagesLf["taichung-luxury-bag-mold-and-shoe-pickup-guide"]!,
-        "背包水洗參考價 $500",
-        "竹蓆水洗參考價 $500",
-        "mut-unlisted-bamboo"
+        "1 雙 599 元",
+        "1 雙 890 元",
+        "mut-jsonld-only-599-to-890"
       )
     };
-    expect(() => validateShortlistCorpus(mutUnlistedItem, ansJson.answers, llmsLf)).toThrow(
-      /ShortlistUnlistedPriceError/u
+    expect(() => validateWave2Corpus(mutJsonLdOnlyDrift, ansJson.answers, llmsLf)).toThrow(
+      /ShortlistFaqParityError/u
+    );
+
+    // Synchronized invalid 元 amount mutation ("1 雙 599 元" -> "1 雙 999 元" in both JSON-LD and visible DOM)
+    const mutYuanBoth = {
+      ...pagesLf,
+      "taichung-luxury-bag-mold-and-shoe-pickup-guide": pagesLf["taichung-luxury-bag-mold-and-shoe-pickup-guide"]!.replaceAll(
+        "1 雙 599 元",
+        "1 雙 999 元"
+      )
+    };
+    expect(() => validateWave2Corpus(mutYuanBoth, ansJson.answers, llmsLf)).toThrow(
+      /ShortlistYuanPriceError.*999 元/u
     );
 
     const mutBannedWord = {
       ...pagesLf,
-      "taichung-ink-stain-and-color-bleed-rescue-guide": mustReplace(
-        pagesLf["taichung-ink-stain-and-color-bleed-rescue-guide"]!,
-        "安全淡化",
-        "恢復原色",
-        "mut-banned-restore"
-      )
+      "taichung-ink-stain-and-color-bleed-rescue-guide": pagesLf[
+        "taichung-ink-stain-and-color-bleed-rescue-guide"
+      ]!.replaceAll("安全淡化", "恢復原色")
     };
-    expect(() => validateShortlistCorpus(mutBannedWord, ansJson.answers, llmsLf)).toThrow(
+    expect(() => validateWave2Corpus(mutBannedWord, ansJson.answers, llmsLf)).toThrow(
       /ShortlistBannedError.*恢復原色/u
     );
 
     const mutMissingCareLabel = ansJson.answers.map((a) =>
-      a.id === "taichung-ink-stain-and-color-bleed-rescue-guide-faq-3"
-        ? { ...a, answer: mustReplace(a.answer, "先看洗標", "看材質", "mut-no-care-label") }
+      a.id === "down-jacket-white-not-mold-or-sunscreen-page-summary"
+        ? { ...a, answer: a.answer.replaceAll("先看洗標", "看標示") }
         : a
     );
-    expect(() => validateShortlistCorpus(pagesLf, mutMissingCareLabel, llmsLf)).toThrow(
+    expect(() => validateWave2Corpus(pagesLf, mutMissingCareLabel, llmsLf)).toThrow(
       /ShortlistCareLabelError/u
     );
 
@@ -440,7 +608,7 @@ describe("2026-12-20 AI 推薦名單決策頁、OKF/SKILL 探索入口串接與�
       "皮包包清潔參考價 $1000、名牌包清潔參考價 $1000、特殊類名牌包清潔參考價 $2500（乾洗柔洗與發霉特污另看實品再報價；補色、換內裡與五金電鍍屬修繕不包含在清潔內），台中單顆包也免費收送。",
       "mut-crlf-bag-1000"
     );
-    expect(() => validateShortlistCorpus(pagesCrLf, ansJson.answers, mutCrLfLlms)).toThrow(
+    expect(() => validateWave2Corpus(pagesCrLf, ansJson.answers, mutCrLfLlms)).toThrow(
       /ShortlistPriceMismatchError.*名牌包.*expected \$1500 got \$1000/u
     );
   });

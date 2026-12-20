@@ -5,7 +5,7 @@ import { join, resolve } from "node:path";
 import vm from "node:vm";
 import { describe, expect, it, onTestFinished } from "vitest";
 import { checkSitemapLinks, EXPECTED_LOC_COUNT, sitemapLinkReportFailed } from "../scripts/check-sitemap-links";
-import { generatePublicSite } from "../src/generatePublicSite";
+import { generatePublicSite, XISHI_LLMS_JSONL_RECORDS } from "../src/generatePublicSite";
 
 const ROOT = resolve(import.meta.dirname, "..");
 const SITE = "https://sixiangjialaundry.com";
@@ -128,7 +128,7 @@ function auditXishiHtml(file: string, html: string): string[] {
     }
   }
 
-  // Calculator copy button must NOT carry data-xishi-cta, and static no-JS HTML must fail closed (warn + disabled)
+  // Calculator copy button must NOT carry data-xishi-cta, and static no-JS HTML must fail closed (warn + native disabled + aria-disabled="true")
   if (file === "shoe-pickup-price-and-package-calculator.html") {
     const copyBtn = html.match(/<button\b[^>]*id="xc-copy-btn"[^>]*>/iu)?.[0] ?? "";
     const selectBtn = html.match(/<button\b[^>]*id="xc-select-btn"[^>]*>/iu)?.[0] ?? "";
@@ -136,15 +136,15 @@ function auditXishiHtml(file: string, html: string): string[] {
     const statusPillTag = html.match(/<div\b[^>]*id="xc-status-pill"[^>]*>/iu)?.[0] ?? "";
     if (!copyBtn) errors.push(`${file}: missing #xc-copy-btn`);
     if (/\bdata-xishi-cta=/iu.test(copyBtn)) errors.push(`${file}: #xc-copy-btn must not have data-xishi-cta`);
-    if (!/\bdisabled\b/iu.test(copyBtn) || !/\baria-disabled="true"/iu.test(copyBtn)) {
-      errors.push(`${file}: #xc-copy-btn must be disabled and aria-disabled="true" in static no-JS HTML`);
-    }
-    if (!/\bdisabled\b/iu.test(selectBtn) || !/\baria-disabled="true"/iu.test(selectBtn)) {
-      errors.push(`${file}: #xc-select-btn must be disabled and aria-disabled="true" in static no-JS HTML`);
-    }
-    if (!/\bdisabled\b/iu.test(fieldsetTag) || !/\baria-disabled="true"/iu.test(fieldsetTag)) {
-      errors.push(`${file}: #xc-fieldset must be disabled and aria-disabled="true" in static no-JS HTML`);
-    }
+    const checkStaticDisabled = (label: string, tag: string) => {
+      const { hasNativeDisabled, ariaDisabledVal } = parseStaticControlAttrs(tag);
+      if (!hasNativeDisabled || ariaDisabledVal !== "true") {
+        errors.push(`${file}: ${label} must be disabled and aria-disabled="true" in static no-JS HTML`);
+      }
+    };
+    checkStaticDisabled("#xc-copy-btn", copyBtn);
+    checkStaticDisabled("#xc-select-btn", selectBtn);
+    checkStaticDisabled("#xc-fieldset", fieldsetTag);
     if (!statusPillTag.includes("status-pill warn") || statusPillTag.includes("status-pill ok")) {
       errors.push(`${file}: static #xc-status-pill must default to warn (not ok) without JS`);
     }
@@ -281,6 +281,23 @@ function makeAnalyticsHarness() {
   };
 }
 
+const NATIVE_DISABLED_ATTR_RE = /(?:^|\s)disabled(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))?(?=[\s/>])/iu;
+const ARIA_DISABLED_ATTR_RE = /(?:^|\s)aria-disabled\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s/>]+))/iu;
+const PAIR_BTN_CLASS_ATTR_RE = /(?:^|\s)class\s*=\s*(?:"[^"]*\bpair-btn\b[^"]*"|'[^']*\bpair-btn\b[^']*')/iu;
+
+function extractTagAttrs(tag: string): string {
+  return tag.replace(/^<[a-z0-9-]+/iu, "").replace(/\s*\/?>$/u, "");
+}
+
+function parseStaticControlAttrs(tag: string): { hasNativeDisabled: boolean; ariaDisabledVal: string | null } {
+  if (!tag) return { hasNativeDisabled: false, ariaDisabledVal: null };
+  const attrs = extractTagAttrs(tag);
+  const hasNativeDisabled = NATIVE_DISABLED_ATTR_RE.test(attrs);
+  const ariaMatch = attrs.match(ARIA_DISABLED_ATTR_RE);
+  const ariaDisabledVal = ariaMatch ? (ariaMatch[1] ?? ariaMatch[2] ?? ariaMatch[3] ?? null) : null;
+  return { hasNativeDisabled, ariaDisabledVal };
+}
+
 function makeCalcHarness(htmlOverride?: string, clipboardImpl?: (t: string) => Promise<void>) {
   const html = htmlOverride ?? readRel("seo-overrides/xishi/shoe-pickup-price-and-package-calculator.html");
   const dataMatch = html.match(/<script type="application\/json" id="xishi-calc-data">([\s\S]*?)<\/script>/u);
@@ -333,13 +350,24 @@ function makeCalcHarness(htmlOverride?: string, clipboardImpl?: (t: string) => P
   }
 
   const byId = new Map<string, MockEl>();
+  const initialControlStates = new Map<string, { hasNativeDisabled: boolean; ariaDisabledVal: string | null }>();
   for (const id of [
     "xc-fieldset", "xc-county", "xc-status-pill", "xc-price-main", "xc-price-sub", "xc-area-box",
     "xc-area-msg", "xc-handoff-msg", "xc-cond-box", "xc-cond-msg", "xc-draft",
     "xc-copy-btn", "xc-select-btn", "xc-copy-msg"
   ]) {
-    const isDisabledInit = id === "xc-fieldset" || id === "xc-copy-btn" || id === "xc-select-btn";
-    byId.set(id, new MockEl(isDisabledInit ? { id, disabled: "disabled", "aria-disabled": "true" } : { id }));
+    if (id === "xc-fieldset" || id === "xc-copy-btn" || id === "xc-select-btn") {
+      const tagName = id === "xc-fieldset" ? "fieldset" : "button";
+      const tagMatch = html.match(new RegExp(`<${tagName}\\b[^>]*id="${id}"[^>]*>`, "iu"));
+      const state = parseStaticControlAttrs(tagMatch?.[0] ?? "");
+      initialControlStates.set(id, state);
+      const attrs: Record<string, string> = { id };
+      if (state.hasNativeDisabled) attrs.disabled = "disabled";
+      if (state.ariaDisabledVal !== null) attrs["aria-disabled"] = state.ariaDisabledVal;
+      byId.set(id, new MockEl(attrs));
+    } else {
+      byId.set(id, new MockEl({ id }));
+    }
   }
   const dataEl = new MockEl({ id: "xishi-calc-data" });
   dataEl.textContent = dataMatch[1];
@@ -352,11 +380,13 @@ function makeCalcHarness(htmlOverride?: string, clipboardImpl?: (t: string) => P
   byId.get("xc-county")!.value = defaultCounty;
 
   const pairBtns: MockEl[] = [];
-  for (const m of html.matchAll(/<button\b[^>]*class="pair-btn"[^>]*>/giu)) {
+  for (const m of html.matchAll(/<button\b[^>]*>/giu)) {
     const tag = m[0];
-    const pVal = tag.match(/\bdata-pairs="([^"]+)"/iu)?.[1];
+    const attrs = extractTagAttrs(tag);
+    if (!PAIR_BTN_CLASS_ATTR_RE.test(attrs)) continue;
+    const pVal = attrs.match(/(?:^|\s)data-pairs="([^"]+)"/iu)?.[1];
     if (!pVal) throw new Error(`Missing data-pairs on .pair-btn: ${tag}`);
-    const pressed = tag.match(/\baria-pressed="([^"]+)"/iu)?.[1] ?? "false";
+    const pressed = attrs.match(/(?:^|\s)aria-pressed="([^"]+)"/iu)?.[1] ?? "false";
     pairBtns.push(new MockEl({ "data-pairs": pVal, "aria-pressed": pressed }));
   }
   expect(pairBtns.map((b) => b.getAttribute("data-pairs"))).toEqual(["1", "2", "3", "4", "5", "6+"]);
@@ -415,7 +445,7 @@ function makeCalcHarness(htmlOverride?: string, clipboardImpl?: (t: string) => P
 
   vm.runInNewContext(js, { document: documentObj, window: windowObj, navigator: navigatorObj });
 
-  return { byId, pairBtns, handoffInputs, condInputs, tracked, copiedTexts };
+  return { byId, initialControlStates, pairBtns, handoffInputs, condInputs, tracked, copiedTexts };
 }
 
 describe("2026-12-20 洗事上門 Wave 1 SEO / AEO / GEO / GA4 整合與突變驗證", () => {
@@ -551,6 +581,10 @@ describe("2026-12-20 洗事上門 Wave 1 SEO / AEO / GEO / GA4 整合與突變�
     expect(rawCalc).toContain("const MAINLAND_ALL_19 = false;");
 
     const h = makeCalcHarness();
+    // Static HTML controls actually carried native disabled + aria-disabled="true" before JS init()
+    for (const id of ["xc-fieldset", "xc-copy-btn", "xc-select-btn"]) {
+      expect(h.initialControlStates.get(id), id).toEqual({ hasNativeDisabled: true, ariaDisabledVal: "true" });
+    }
     // JS init() removes disabled and aria-disabled attributes from static no-JS guard
     expect(h.byId.get("xc-fieldset")!.disabled).toBe(false);
     expect(h.byId.get("xc-fieldset")!.getAttribute("aria-disabled")).toBeNull();
@@ -828,16 +862,20 @@ describe("2026-12-20 洗事上門 Wave 1 SEO / AEO / GEO / GA4 整合與突變�
     const llmsJsonlLines = readFileSync(join(tempRoot, "docs/llms.jsonl"), "utf8")
       .split(/\r?\n/u)
       .filter((l) => l.trim().length > 0);
-    const parsedJsonl = llmsJsonlLines.map((l) => JSON.parse(l) as Record<string, unknown>);
-    const xishiJsonl = parsedJsonl.filter((r) => r.division === "xishi");
-    expect(xishiJsonl.length).toBeGreaterThanOrEqual(22);
-    for (const rec of xishiJsonl) {
-      const s = JSON.stringify(rec);
+    const xishiLines = llmsJsonlLines.filter((l) => {
+      const r = JSON.parse(l) as Record<string, unknown>;
+      return r.division === "xishi";
+    });
+    expect(XISHI_LLMS_JSONL_RECORDS).toHaveLength(22);
+    expect(xishiLines).toHaveLength(22);
+    expect(xishiLines).toEqual(XISHI_LLMS_JSONL_RECORDS.map((r) => JSON.stringify(r)));
+    for (const line of xishiLines) {
+      const rec = JSON.parse(line) as Record<string, unknown>;
       for (const w of BANNED_48) {
-        expect(s, `llms.jsonl:${String(rec.id)} banned word: ${w}`).not.toContain(w);
+        expect(line, `llms.jsonl:${String(rec.id)} banned word: ${w}`).not.toContain(w);
       }
       for (const tok of [...ISOLATION_TOKENS, "青海路"]) {
-        expect(s, `llms.jsonl:${String(rec.id)} isolation leak: ${tok}`).not.toContain(tok);
+        expect(line, `llms.jsonl:${String(rec.id)} isolation leak: ${tok}`).not.toContain(tok);
       }
     }
   }, 60_000);
@@ -933,5 +971,26 @@ describe("2026-12-20 洗事上門 Wave 1 SEO / AEO / GEO / GA4 整合與突變�
 
     const mutHtmlGoLine = clean.replace("https://line.me/R/ti/p/@873axiro", "https://sixiangjialaundry.com/go/line.html");
     expect(auditXishiHtml("service-area-and-island-policy.html", mutHtmlGoLine).some((e) => e.includes("/go/line.html"))).toBe(true);
+
+    // Mutation 9: Remove native disabled while keeping aria-disabled="true" -> both static audit & VM parsed state must catch it
+    const mutDropDisabled = calc
+      .replace('<fieldset id="xc-fieldset" disabled aria-disabled="true"', '<fieldset id="xc-fieldset" aria-disabled="true"')
+      .replace('<button type="button" id="xc-copy-btn" class="btn-ghost" disabled aria-disabled="true">', '<button type="button" id="xc-copy-btn" class="btn-ghost" aria-disabled="true">');
+    expect(mutDropDisabled).not.toBe(calc);
+    const dropDisabledErrs = auditXishiHtml("shoe-pickup-price-and-package-calculator.html", mutDropDisabled);
+    expect(dropDisabledErrs.some((e) => e.includes("#xc-fieldset"))).toBe(true);
+    expect(dropDisabledErrs.some((e) => e.includes("#xc-copy-btn"))).toBe(true);
+    const hDrop = makeCalcHarness(mutDropDisabled);
+    expect(hDrop.initialControlStates.get("xc-fieldset")).toEqual({ hasNativeDisabled: false, ariaDisabledVal: "true" });
+    expect(hDrop.initialControlStates.get("xc-copy-btn")).toEqual({ hasNativeDisabled: false, ariaDisabledVal: "true" });
+    expect(hDrop.initialControlStates.get("xc-select-btn")).toEqual({ hasNativeDisabled: true, ariaDisabledVal: "true" });
+
+    // Mutation 10: Rename class="pair-btn" on the 3-pair button to data-class="pair-btn" -> makeCalcHarness must fail
+    const mutDataClass = calc.replace(
+      '<button type="button" class="pair-btn" data-pairs="3"',
+      '<button type="button" data-class="pair-btn" data-pairs="3"'
+    );
+    expect(mutDataClass).not.toBe(calc);
+    expect(() => makeCalcHarness(mutDataClass)).toThrow();
   });
 });

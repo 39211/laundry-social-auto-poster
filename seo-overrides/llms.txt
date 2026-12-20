@@ -671,7 +671,7 @@ Daily social-caption posts are kept as structured data, not as indexable pages: 
   - 3 雙含運方案：NT$890（約 NT$297／雙）
   - 5 雙含運方案：NT$1,190（NT$238／雙）
 - 其他雙數（2 雙、4 雙、6 雙以上）：到店逐雙四關點驗拍照後於 LINE 報價確認運費與金額，點選「同意這版報價」並完成 LINE Pay 後才清洗，洗好再次於 LINE 確認寄回後發出順豐運單號。
-- Free box option: 當面交件可勾選「請順豐帶紙箱」，紙箱費用由洗事上門負擔；管理室代寄請自備封妥之乾淨宅配紙箱。
+- Free box option: 當面交給順豐司機時可勾選「請順豐帶紙箱」，紙箱費用由洗事上門負擔；社區管理室／警衛室／公司收發室代寄因司機無法現場與本人核對裝箱，須自備並預先封妥乾淨宅配紙箱交給管理室（不可僅裝袋，亦不適用司機現場免費帶紙箱）。
 - Excluded areas: 澎湖、金門、馬祖、綠島、蘭嶼、小琉球等離島與其他未開放縣市暫不收送。
 - 方案試算與鞋況分流器: https://sixiangjialaundry.com/xishi/shoe-pickup-price-and-package-calculator.html — 輸入鞋款雙數、材質與所在區域，立即試算 1/3/5 雙含運價或「其他雙數」報價流程，並一鍵複製預約文字至 LINE @873axiro。
 - 到府洗鞋 vs 門市／超商比較: https://sixiangjialaundry.com/xishi/courier-shoe-cleaning-vs-local-shop.html — 客觀比較順豐到府洗鞋、巷口實體門市與超商寄洗的運費、紙箱與點驗流程，並說明潔衣家不收鞋類之替代作法。

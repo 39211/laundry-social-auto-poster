@@ -18336,7 +18336,7 @@
       "id": "xishi-bundle-pricing-and-free-box-20261208",
       "type": "guide_summary",
       "question": "洗事上門 1 雙、3 雙、5 雙洗鞋方案多少錢？順豐運費與紙箱怎麼算？",
-      "answer": "洗事上門針對北北桃竹提供三種含運方案：1 雙 NT$599、3 雙 NT$890（約 NT$297/雙）、5 雙 NT$1,190（NT$238/雙），已包含順豐來回運費。家裡沒有合適紙箱時，預約可勾選「請順豐帶紙箱」，來回紙箱費由洗事上門負擔。",
+      "answer": "洗事上門針對北北桃竹提供三種含運方案：1 雙 NT$599、3 雙 NT$890（約 NT$297/雙）、5 雙 NT$1,190（NT$238/雙），已包含順豐來回運費。本人當面交給順豐司機且沒有紙箱時，預約可勾選「請順豐帶紙箱」，紙箱費用由洗事上門負擔；若由社區管理室、警衛室或公司收發室代寄，因司機無法現場與本人核對裝箱，須自備並先封妥乾淨宅配紙箱交給管理室（不可僅裝袋，亦不適用司機現場免費帶紙箱）。",
       "source_url": "https://sixiangjialaundry.com/xishi/",
       "local_intent": "北北桃竹 到府洗鞋價格 順豐免運",
       "keywords": [
@@ -19333,7 +19333,7 @@
       "id": "xishi-cluster-taipei-new-taipei-shoe-pickup-summary",
       "type": "xishi_cluster_guide",
       "question": "台北與新北順豐到府洗鞋怎麼計費、沒有紙箱怎麼辦？",
-      "answer": "北北桃竹（含台北市、新北市）由洗事上門（LINE @873axiro）獨立承接順豐到府洗鞋：1 雙 NT$599、3 雙 NT$890、5 雙 NT$1,190，皆已包含順豐來回運費。家裡沒有盒子只要在預約時勾選「請順豐帶紙箱」，司機即免費帶箱收件；若為 2 雙或 4 雙則選「其他雙數」，到店逐雙點驗後傳報價卡，經本人同意並完成 LINE Pay 才開洗，洗好確認寄回才出順豐單號。",
+      "answer": "北北桃竹（含台北市、新北市）由洗事上門（LINE @873axiro）獨立承接順豐到府洗鞋：1 雙 NT$599、3 雙 NT$890、5 雙 NT$1,190，皆已包含順豐來回運費。本人當面交給順豐司機且沒有盒子時，預約可勾選「請順豐帶紙箱」由司機現場提供紙箱裝箱；管理室／警衛室／收發室代寄須自備並先封妥乾淨宅配紙箱（不可僅裝袋，亦不適用司機現場免費帶紙箱）。若為 2 雙或 4 雙則選「其他雙數」，到店逐雙點驗後傳報價卡，經本人同意並完成 LINE Pay 才開洗，洗好確認寄回才出順豐單號。",
       "source_url": "https://sixiangjialaundry.com/xishi/taipei-new-taipei-shoe-pickup.html",
       "local_intent": "台北・新北順豐到府洗鞋指南",
       "keywords": [
@@ -19355,7 +19355,7 @@
       "id": "xishi-cluster-taipei-new-taipei-shoe-pickup-faq",
       "type": "xishi_cluster_faq",
       "question": "雙北上班族不在家怎麼把鞋子交給順豐？",
-      "answer": "可在預約備註欄填寫由社區物業管理室、警衛室或公司收發櫃台代收代寄，寄回時亦會等您在 LINE 確認收件日才出貨。",
+      "answer": "可在預約備註欄填寫由社區物業管理室、警衛室或公司收發櫃台代寄，並請務必自備乾淨宅配紙箱預先封妥交給管理室（不可僅裝袋，亦不適用司機現場免費帶紙箱）；寄回時亦會等您在 LINE 確認收件日才出貨。",
       "source_url": "https://sixiangjialaundry.com/xishi/taipei-new-taipei-shoe-pickup.html",
       "local_intent": "台北・新北順豐到府洗鞋指南",
       "keywords": [
@@ -19376,7 +19376,7 @@
       "id": "xishi-cluster-taoyuan-shoe-pickup-summary",
       "type": "xishi_cluster_guide",
       "question": "桃園、中壢、青埔有順豐到府洗鞋與免費帶紙箱嗎？",
-      "answer": "桃園市全區本島可使用洗事上門（LINE @873axiro）順豐到府洗鞋，1 雙 NT$599、3 雙 NT$890、5 雙 NT$1,190 全含順豐來回運費，並可於下單時免費勾選請順豐帶紙箱上門取件，支援青埔、桃園與中壢住宅管理室及上班地點櫃台代收。",
+      "answer": "桃園市全區本島可使用洗事上門（LINE @873axiro）順豐到府洗鞋，1 雙 NT$599、3 雙 NT$890、5 雙 NT$1,190 全含順豐來回運費。本人當面交給順豐司機可勾選免費帶紙箱；青埔、桃園與中壢住宅管理室或上班地點收發櫃台代寄，須自備並先封妥乾淨宅配紙箱（不可僅裝袋，亦不適用司機現場免費帶紙箱）。",
       "source_url": "https://sixiangjialaundry.com/xishi/taoyuan-shoe-pickup.html",
       "local_intent": "桃園・中壢・青埔順豐到府洗鞋",
       "keywords": [
@@ -19441,7 +19441,7 @@
       "id": "xishi-cluster-hsinchu-zhubei-concierge-shoe-pickup-faq",
       "type": "xishi_cluster_faq",
       "question": "如果管理室需要我自備箱子封好才能寄放怎麼辦？",
-      "answer": "若社區管理室要求必須先封好才能代寄，建議用家中既有的乾淨宅配箱封好寄放；若是在家門口或自己能當場交付順豐司機，則直接勾「請順豐帶紙箱」最省事。",
+      "answer": "管理室、警衛室或公司收發室代寄因司機無法現場與本人核對裝箱，須自備並先封妥乾淨宅配紙箱交給櫃台（不可僅裝袋，亦不適用司機現場免費帶紙箱）；本人當面交付順豐司機時才可勾選「請順豐帶紙箱」。",
       "source_url": "https://sixiangjialaundry.com/xishi/hsinchu-zhubei-concierge-shoe-pickup.html",
       "local_intent": "新竹・竹北・竹科管理室代收洗鞋",
       "keywords": [
@@ -22218,7 +22218,7 @@
       "id": "xishi-wave1-free-box-vs-concierge-20261220",
       "type": "xishi_cluster_guide",
       "question": "家裡沒有紙箱要怎麼寄洗鞋？順豐免費帶箱和管理室代寄分別怎麼操作？",
-      "answer": "如果是自己當面交給順豐司機，預約洗事上門（LINE @873axiro）時直接勾選「請順豐帶紙箱」，司機到場會免費提供紙箱裝鞋，無需自掏腰包買箱。如果是放在社區管理室、警衛室或公司收發櫃台代寄，由於管理室通常要求包裹事先封妥，建議使用家中既有的乾淨宅配箱封好再交由櫃台代管，避免鞋款受擠壓或遺失配件。",
+      "answer": "如果是本人當面交給順豐司機，預約洗事上門（LINE @873axiro）時可勾選「請順豐帶紙箱」，由司機現場提供紙箱裝鞋，無需自掏腰包買箱。如果是放在社區管理室、警衛室或公司收發櫃台代寄，因司機無法現場與本人核對裝箱，須自備並先封妥乾淨宅配紙箱交給管理室，不可僅裝袋，亦不適用司機現場免費帶紙箱。",
       "source_url": "https://sixiangjialaundry.com/xishi/no-box-packaging-and-sf-pickup-guide.html",
       "local_intent": "沒紙箱寄洗鞋 順豐免費帶箱 管理室代收",
       "keywords": [
@@ -22353,7 +22353,7 @@
       "id": "xishi-wave1-family-bundle-barcode-20261220",
       "type": "xishi_cluster_faq",
       "question": "雙薪家庭一次湊 3 雙或 5 雙到府洗鞋怎麼算？左右腳會不會搞混？",
-      "answer": "全家人的鞋款可以一起打包湊單：3 雙方案 NT$890（平均約 NT$297／雙）、5 雙方案 NT$1,190（平均 NT$238／雙），皆已含順豐來回運費，交由大樓管理室代收免奔波。鞋款抵達洗護中心進行開箱點驗時，每雙鞋的左右腳都會綁上獨立編號條碼，從檢查、清洗、乾燥到封箱核對都採一對一追蹤，降低多雙混單的風險。",
+      "answer": "全家人的鞋款可以一起打包湊單：3 雙方案 NT$890（平均約 NT$297／雙）、5 雙方案 NT$1,190（平均 NT$238／雙），皆已含順豐來回運費；若交由大樓管理室代寄，須自備並先封妥乾淨宅配紙箱交給管理室（不可僅裝袋，亦不適用司機現場免費帶紙箱）。鞋款抵達洗護中心進行開箱點驗時，每雙鞋的左右腳都會綁上獨立編號條碼，從檢查、清洗、乾燥到封箱核對都採一對一追蹤，降低多雙混單的風險。",
       "source_url": "https://sixiangjialaundry.com/xishi/elder-and-busy-family-shoe-pickup.html",
       "local_intent": "雙薪家庭 3雙5雙湊單洗鞋 左右腳條碼防混單",
       "keywords": [

@@ -171,7 +171,7 @@
 - **專屬入口與預約帳號**：https://sixiangjialaundry.com/xishi/ ｜ 官方 LINE `@873axiro`（https://line.me/R/ti/p/@873axiro）
 - **訂單進度查詢**：https://shoe.sixiangjialaundry.com/
 - **方案試算與鞋況分流器**：https://sixiangjialaundry.com/xishi/shoe-pickup-price-and-package-calculator.html
-- **方案價目（1／3／5 雙固定套組含順豐來回運費與當面交件免費帶紙箱選項）**：
+- **方案價目（1／3／5 雙固定套組含順豐來回運費與本人面交免費帶紙箱選項；管理室代寄須自備封妥紙箱，不可僅裝袋）**：
   - 1 雙含運方案：NT$599
   - 3 雙含運方案：NT$890（平均約 NT$297／雙）
   - 5 雙含運方案：NT$1,190（平均 NT$238／雙）

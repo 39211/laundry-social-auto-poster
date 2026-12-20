@@ -223,7 +223,7 @@ function loadWave3PriceAndRedlineValidator() {
     if (/(?:羽絨外套|羽絨衣)/u.test(text) && !text.includes("先看洗標")) {
       throw new Error(`Wave3CareLabelError(${label}): mentioned down jacket without 先看洗標`);
     }
-    const photoOnlyQuoteRe = /看過實品或[^。；\r\n]{0,16}照片[^。；\r\n]{0,12}報價|傳送[^。；\r\n]{0,18}照片完成報價|(?:拍|照片)[^。；\r\n]{0,30}(?:測試色牢度|確認費用|確認好參考報價|確認參考價)/u;
+    const photoOnlyQuoteRe = /看過實品或[^。；\r\n]{0,16}照片[^。；\r\n]{0,12}報價|傳送[^。；\r\n]{0,18}照片完成報價|(?:拍|照片|傳照)[^。；\r\n]{0,42}(?:測試色牢度|確認費用|確認好參考報價|確認參考價|核對參考價|告知預估費用|評估可淡化程度與參考價)/u;
     if (photoOnlyQuoteRe.test(text)) {
       throw new Error(`Wave3PhotoQuoteError(${label}): photo cannot substitute physical inspection quote`);
     }
@@ -242,7 +242,13 @@ function loadWave3PriceAndRedlineValidator() {
     }
   };
 
-  return { assertClean };
+  const assertNoPhotoQuote = (text: string, label: string): void => {
+    const photoOnlyQuoteRe = /看過實品或[^。；\r\n]{0,16}照片[^。；\r\n]{0,12}報價|傳送[^。；\r\n]{0,18}照片完成報價|(?:拍|照片|傳照)[^。；\r\n]{0,42}(?:測試色牢度|確認費用|確認好參考報價|確認參考價|核對參考價|告知預估費用|評估可淡化程度與參考價)/u;
+    if (photoOnlyQuoteRe.test(text)) {
+      throw new Error(`Wave3PhotoQuoteError(${label}): photo cannot substitute physical inspection quote`);
+    }
+  };
+  return { assertClean, assertNoPhotoQuote };
 }
 
 describe("2026-12-20 Wave 3 / Wave 17（Agent 預填預約深連結 ＋ 互動工具 #11 ＋ 15 篇年前與短名單指南 ＋ Batch 10 八頁翻新）", () => {
@@ -339,13 +345,40 @@ describe("2026-12-20 Wave 3 / Wave 17（Agent 預填預約深連結 ＋ 互動�
       "okf/shoe-cleaning-and-white-shoe-care.md",
       "okf/suede-jacket-and-wool-coat-care.md"
     ];
+    const { assertNoPhotoQuote } = loadWave3PriceAndRedlineValidator();
     for (const rel of agentAndOkfTargets) {
       const raw = readOv(rel);
       for (const bad of BANNED) {
         expect(raw, `${rel} hit banned '${bad}'`).not.toContain(bad);
       }
       expect(raw, `${rel} standalone 除霉`).not.toMatch(STANDALONE_CHUMO_RE);
+      assertNoPhotoQuote(raw, rel);
     }
+
+    // Programmatically decode SKILL.md LINE oaMessage template & full example URL and enforce physical-item quote guard
+    const oaUrlMatches = [...skillMd.matchAll(/https:\/\/line\.me\/R\/oaMessage\/%40454foyks\/\?([^`\s)]+)/gu)];
+    expect(oaUrlMatches.length).toBeGreaterThanOrEqual(2);
+    const concreteOaEncoded = oaUrlMatches.find((m) => !m[1]!.includes("<"))?.[1] ?? "";
+    expect(concreteOaEncoded.length).toBeGreaterThan(40);
+    const decodedExampleMsg = decodeURIComponent(concreteOaEncoded);
+    expect(decodedExampleMsg).toContain("品項：羽絨被、長大衣");
+    expect(decodedExampleMsg).toContain("區域：南屯區");
+    expect(decodedExampleMsg).toContain("實際費用由門市看過實品再報價確認");
+    assertNoPhotoQuote(decodedExampleMsg, "SKILL.md:decoded-oaMessage-example");
+
+    const tplMatch = skillMd.match(/`你好，我想詢問洗護與預約收送：%0A[^`]+`/u)?.[0] ?? "";
+    expect(tplMatch.length).toBeGreaterThan(30);
+    const decodedTpl = decodeURIComponent(tplMatch.slice(1, -1));
+    expect(decodedTpl).toContain("實際費用由門市看過實品再報價確認");
+    assertNoPhotoQuote(decodedTpl, "SKILL.md:decoded-oaMessage-template");
+
+    const mutRevertedTpl = mustReplace(
+      decodedTpl,
+      "供初步評估收送時間，實際費用由門市看過實品再報價確認",
+      "，請協助確認費用及收送時間",
+      "mut-reverted-skill-oa-template"
+    );
+    expect(() => assertNoPhotoQuote(mutRevertedTpl, "mut-skill-tpl")).toThrow(/Wave3PhotoQuoteError/u);
   });
 
   it("互動工具 #11 覆蓋 6×4×3 = 72 種組合、動態更新預填預約連結，並具備 renderGen + copySeq 剪貼簿競態保護", () => {
@@ -541,12 +574,15 @@ describe("2026-12-20 Wave 3 / Wave 17（Agent 預填預約深連結 ＋ 互動�
       if (wave3Answers.length !== 22) {
         throw new Error(`Wave3AnswersSliceError: expected 22 Wave 3 Q&As got ${wave3Answers.length}`);
       }
+      const tail22ExactBlocks = new Set(blocks.slice(-22).map((b) => toLf(b).trim()));
+      if (tail22ExactBlocks.size !== 22) {
+        throw new Error(`Wave3LlmsDuplicateBlockError: expected 22 unique tail blocks got ${tail22ExactBlocks.size}`);
+      }
       for (const a of wave3Answers) {
         assertClean(`${a.question}\n${a.answer}`, `answers:${a.id}`);
         const expectedBlock = `- **Q**：${a.question}\n  - A：${a.answer}\n  - Source：${a.source_url}`;
-        const normLlms = toLf(llmsText);
-        if (!normLlms.includes(expectedBlock)) {
-          throw new Error(`Wave3LlmsParityError(${a.id}): missing 1:1 block in llms-full.txt`);
+        if (!tail22ExactBlocks.has(expectedBlock)) {
+          throw new Error(`Wave3LlmsParityError(${a.id}): missing exact 1:1 whole block in llms-full.txt`);
         }
       }
       for (let bi = blocks.length - 22; bi < blocks.length; bi++) {
@@ -697,6 +733,14 @@ describe("2026-12-20 Wave 3 / Wave 17（Agent 預填預約深連結 ＋ 互動�
     const mutLlmsPhotoQuote = mustReplace(toLf(llmsFullRaw), rugOrigAns, rugMutAns, "mut-llms-photo-quote");
     expect(() => validateWave3Corpus(lfPages, mutAnswersAndLlmsPhotoQuoteAns, mutLlmsPhotoQuote)).toThrow(/Wave3PhotoQuoteError/u);
     expect(() => validateWave3Corpus(lfPages, ansJson.answers, mutLlmsPhotoQuote)).toThrow(/Wave3LlmsParityError|Wave3PhotoQuoteError/u);
+
+    const mutLlmsSourceSuffix = mustReplace(
+      toLf(llmsFullRaw),
+      "  - Source：https://sixiangjialaundry.com/guides/living-room-shag-wool-rug-pet-urine-tea-spill-clean.html",
+      "  - Source：https://sixiangjialaundry.com/guides/living-room-shag-wool-rug-pet-urine-tea-spill-clean.html.invalid",
+      "mut-llms-source-suffix-invalid"
+    );
+    expect(() => validateWave3Corpus(lfPages, ansJson.answers, mutLlmsSourceSuffix)).toThrow(/Wave3LlmsParityError/u);
 
     // Batch 10 verification + 26 distinct unindexed canonical targets
     expect(new Set(BATCH10_UNINDEXED_TARGETS).size).toBe(26);

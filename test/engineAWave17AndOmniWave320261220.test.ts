@@ -223,6 +223,10 @@ function loadWave3PriceAndRedlineValidator() {
     if (/(?:羽絨外套|羽絨衣)/u.test(text) && !text.includes("先看洗標")) {
       throw new Error(`Wave3CareLabelError(${label}): mentioned down jacket without 先看洗標`);
     }
+    const photoOnlyQuoteRe = /看過實品或[^。；\r\n]{0,16}照片[^。；\r\n]{0,12}報價|傳送[^。；\r\n]{0,18}照片完成報價/u;
+    if (photoOnlyQuoteRe.test(text)) {
+      throw new Error(`Wave3PhotoQuoteError(${label}): photo cannot substitute physical inspection quote`);
+    }
     const unlistedHit = text.match(unlistedItemPriceRe);
     if (unlistedHit) {
       throw new Error(`Wave3UnlistedPriceError(${label}): '${unlistedHit[0]}'`);
@@ -299,6 +303,11 @@ describe("2026-12-20 Wave 3 / Wave 17（Agent 預填預約深連結 ＋ 互動�
       .filter((line) => /^\|\s*\d+\.\s+/u.test(line.trim()))
       .map((line) => line.trim().replace(/^\|/u, "").replace(/\|$/u, "").split("|").map((c) => c.trim())[2] ?? "");
 
+    const skillUrls = skillMd
+      .split(/\r?\n/u)
+      .filter((line) => /^\d+\.\s+.*https:\/\/sixiangjialaundry\.com\/guides\/[a-z0-9-]+\.html$/u.test(line.trim()))
+      .map((line) => line.match(/(https:\/\/sixiangjialaundry\.com\/guides\/[a-z0-9-]+\.html)/u)?.[1] ?? "");
+
     const agentUrls = (agentCard.interactive_triage_tools ?? []).map((t) => t.url);
     const catUrls = (catalog.interactive_tools ?? []).map((t) => t.url);
     expect(agentUrls).toHaveLength(11);
@@ -306,6 +315,34 @@ describe("2026-12-20 Wave 3 / Wave 17（Agent 預填預約深連結 ＋ 互動�
     expect(agentUrls).toContain(`${SITE}/guides/${TOOL11}.html`);
     expect(catUrls).toEqual(agentUrls);
     expect(okfUrls).toEqual(agentUrls);
+    expect(skillUrls).toEqual(agentUrls);
+
+    // Enforce zero banned brand words across SKILL.md, agent.json, ai-catalog.json, and all 13 okf/*.md files
+    const agentAndOkfTargets = [
+      "SKILL.md",
+      ".well-known/agent.json",
+      ".well-known/ai-catalog.json",
+      "okf/index.md",
+      "okf/ballpoint-pen-ink-and-dye-transfer-rescue.md",
+      "okf/curtain-and-commercial-pickup.md",
+      "okf/down-duvet-and-winter-bedding-wash.md",
+      "okf/down-jacket-and-goretex-care.md",
+      "okf/entity-profile-and-single-store-truth.md",
+      "okf/interactive-laundry-triage-tools.md",
+      "okf/luxury-bag-and-leather-care.md",
+      "okf/northern-taiwan-xishi-mail-in-shoes.md",
+      "okf/plush-doll-and-pillow-care.md",
+      "okf/pricing-and-pickup-rules.md",
+      "okf/shoe-cleaning-and-white-shoe-care.md",
+      "okf/suede-jacket-and-wool-coat-care.md"
+    ];
+    for (const rel of agentAndOkfTargets) {
+      const raw = readOv(rel);
+      for (const bad of BANNED) {
+        expect(raw, `${rel} hit banned '${bad}'`).not.toContain(bad);
+      }
+      expect(raw, `${rel} standalone 除霉`).not.toMatch(STANDALONE_CHUMO_RE);
+    }
   });
 
   it("互動工具 #11 覆蓋 6×4×3 = 72 種組合、動態更新預填預約連結，並具備 renderGen + copySeq 剪貼簿競態保護", () => {
@@ -586,14 +623,24 @@ describe("2026-12-20 Wave 3 / Wave 17（Agent 預填預約深連結 ＋ 互動�
       ...lfPages,
       "down-vest-collar-sweat-pocket-grease-wash-guide": mustReplace(
         lfPages["down-vest-collar-sweat-pocket-grease-wash-guide"]!,
-        "<meta name=\"description\" content=\"輕薄羽絨背心領口蹭到粉底防曬、口袋邊摸到發黑發亮怎麼洗？送洗前一律先看洗標",
-        "<meta name=\"description\" content=\"輕薄羽絨外套領口蹭到粉底防曬、口袋邊摸到發黑發亮怎麼洗？送洗前先拍照",
+        /先看洗標/gu,
+        "先看標示",
         "mut-down-jacket-no-care-label"
       )
     };
-    expect(() => validateWave3Corpus(mutMissingCareLabel, toLf(llmsFullRaw))).toThrow(
-      /Wave3MetaDescError|Wave3CareLabelError/u
-    );
+    expect(mutMissingCareLabel["down-vest-collar-sweat-pocket-grease-wash-guide"]).toContain("羽絨外套");
+    expect(() => validateWave3Corpus(mutMissingCareLabel, toLf(llmsFullRaw))).toThrow(/Wave3CareLabelError/u);
+
+    const mutPhotoOnlyQuote = {
+      ...lfPages,
+      "curtain-hooks-pleats-remove-before-wash-guide": mustReplace(
+        lfPages["curtain-hooks-pleats-remove-before-wash-guide"]!,
+        /照片僅供初步評估收送批次，實際收費一律由門市看過實品再報價確認才施作/gu,
+        "看過實品或丈量照片後報價確認才施作",
+        "mut-photo-substitutes-physical-quote"
+      )
+    };
+    expect(() => validateWave3Corpus(mutPhotoOnlyQuote, toLf(llmsFullRaw))).toThrow(/Wave3PhotoQuoteError/u);
 
     // Batch 10 verification + 26 distinct unindexed canonical targets
     expect(new Set(BATCH10_UNINDEXED_TARGETS).size).toBe(26);

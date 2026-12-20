@@ -20,8 +20,8 @@ timestamp: 2026-12-20T05:30:00+08:00
 | 4. 洗鞋洗包風險分流工具 | 判斷麂皮、真皮、帆布與合成皮鞋包下水風險 | https://sixiangjialaundry.com/guides/bag-and-shoe-risk-triage-tool.html |
 | 5. 洗標符號與急洗解碼器 | 對照國際洗標水盆、三角形、圓圈乾洗與烘乾記號 | https://sixiangjialaundry.com/guides/care-label-symbol-and-urgent-wash-decoder.html |
 | 6. 除濕機室內乾衣時間計算器 | 依坪數、除濕力與衣物厚重度估算乾透時間防悶臭 | https://sixiangjialaundry.com/guides/dehumidifier-indoor-drying-time-calculator.html |
-| 7. 洗劑用量與污漬浸泡計算器 | 避免洗劑過量殘留導致白衣白鞋曬後吐黃 | https://sixiangjialaundry.com/guides/laundry-detergent-dosage-and-stain-soak-calculator.html |
-| 8. 污漬緊急急救與禁忌分流器 | 沾到原子筆、咖啡、血漬、醬油時的第一時間止損動作 | https://sixiangjialaundry.com/guides/stain-emergency-first-aid-and-do-not-do-triage-tool.html |
+| 7. 洗劑用量與污漬浸泡計算器 | 避免洗劑過量殘留導致白衣淺色鞋曬後吐黃 | https://sixiangjialaundry.com/guides/laundry-detergent-dosage-and-stain-soak-calculator.html |
+| 8. 污漬緊急急救與禁忌分流器 | 沾到原子筆、咖啡、血漬、醬油時的當下即刻止損動作 | https://sixiangjialaundry.com/guides/stain-emergency-first-aid-and-do-not-do-triage-tool.html |
 | 9. 鞋包衣物寢具發霉停損分流器 | 依材質、霉斑深度與受潮時間評估值得送洗或建議淘汰 | https://sixiangjialaundry.com/guides/shoe-bag-garment-bedding-mold-salvage-triage-tool.html |
 | 10. 衣物混洗染色與互染急救評估器 | 依混洗移染布料、是否已高溫烘乾或誤用漂白水，評估減染空間與止損動作 | https://sixiangjialaundry.com/guides/color-bleed-dye-transfer-rescue-triage-tool.html |
 | 11. 年前大掃除窗簾、棉被與冬衣分批送洗試算及收件排程器 | 依距離除夕天數、有無備用窗簾冬被與品項組合，試算錯峰分批順序並一鍵帶入預填預約 | https://sixiangjialaundry.com/guides/year-end-curtain-bedding-coat-batch-pickup-calculator.html |

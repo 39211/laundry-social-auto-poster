@@ -824,11 +824,22 @@ describe("2026-12-20 Wave 4 / Wave 18（GEO PDF 技術白皮書 ＋ 互動工具
         }
         assertClean(mainText, `${slug}:main`);
 
-        // Verify every /booking/?... prefill link in the guide is valid & never hardcodes a single district on a multi-district/citywide CTA
+        // Verify every /booking/?... prefill link in the guide is valid, bidirectionally matches single-district anchors, and covers all 7 coastal/mountain per-district links
         const prefillFn = (coreCtx["BookingCore"] as {
           districts: string[];
           prefill: (p: URLSearchParams) => { items: string[]; district: string; warning: string };
         });
+        const mentionsDistrict = (txt: string, d: string): boolean => {
+          if (txt.includes(d)) return true;
+          const stem = d.replace(/區$/u, "");
+          if (stem.length >= 2) return txt.includes(stem);
+          if (d === "西區") return /西(?!屯)/u.test(txt);
+          if (d === "南區") return /南(?!屯)/u.test(txt);
+          if (d === "北區") return /北(?!屯)/u.test(txt);
+          if (d === "東區") return /東(?!勢|海)/u.test(txt);
+          return false;
+        };
+        const seenSingleDistrictPrefills = new Set<string>();
         for (const bm of mainRaw.matchAll(/<a\b[^>]*\bhref="(https:\/\/sixiangjialaundry\.com\/booking\/\?[^"]+)"[^>]*>([\s\S]*?)<\/a>/gu)) {
           const rawHref = (bm[1] ?? "").replaceAll("&amp;", "&");
           const anchorText = stripTagsNorm(bm[2] ?? "");
@@ -837,22 +848,29 @@ describe("2026-12-20 Wave 4 / Wave 18（GEO PDF 技術白皮書 ＋ 互動工具
           if (preRes.warning !== "" || preRes.items.length === 0) {
             throw new Error(`Wave4GuideBookingPrefillError(${slug}): ${rawHref} -> ${preRes.warning}`);
           }
+          const namedDistricts = prefillFn.districts.filter((od) => mentionsDistrict(anchorText, od));
           if (preRes.district !== "") {
-            const mentionsDistrict = (txt: string, d: string): boolean => {
-              if (txt.includes(d)) return true;
-              const stem = d.replace(/區$/u, "");
-              if (stem.length >= 2) return txt.includes(stem);
-              if (d === "西區") return /西(?!屯)/u.test(txt);
-              if (d === "南區") return /南(?!屯)/u.test(txt);
-              if (d === "北區") return /北(?!屯)/u.test(txt);
-              if (d === "東區") return /東(?!勢|海)/u.test(txt);
-              return false;
-            };
-            const namedOtherDistricts = prefillFn.districts.filter(
-              (od) => od !== preRes.district && mentionsDistrict(anchorText, od)
-            );
-            if (!mentionsDistrict(anchorText, preRes.district) || namedOtherDistricts.length > 0) {
+            if (namedDistricts.length !== 1 || namedDistricts[0] !== preRes.district) {
               throw new Error(`Wave4GuideMultiDistrictHardcodeError(${slug}): [${anchorText}] hardcoded district=${preRes.district}`);
+            }
+            seenSingleDistrictPrefills.add(preRes.district);
+          } else if (namedDistricts.length === 1) {
+            throw new Error(
+              `Wave4GuideSingleDistrictMissingParamError(${slug}): [${anchorText}] named ${namedDistricts[0]} without district param`
+            );
+          }
+        }
+        if (slug === "dajia-waipu-daan-coastal-laundry-pickup-guide") {
+          for (const reqDist of ["大甲區", "外埔區", "大安區"]) {
+            if (!seenSingleDistrictPrefills.has(reqDist)) {
+              throw new Error(`Wave4CoastalDistrictLinkMissingError: missing ${reqDist}`);
+            }
+          }
+        }
+        if (slug === "dongshi-shigang-xinshe-heping-mountain-laundry-pickup-guide") {
+          for (const reqDist of ["東勢區", "石岡區", "新社區", "和平區"]) {
+            if (!seenSingleDistrictPrefills.has(reqDist)) {
+              throw new Error(`Wave4MountainDistrictLinkMissingError: missing ${reqDist}`);
             }
           }
         }
@@ -898,6 +916,19 @@ describe("2026-12-20 Wave 4 / Wave 18（GEO PDF 技術白皮書 ＋ 互動工具
     };
     expect(() => validateWave4Corpus(mutMultiDistrictHardcode, ansJson.answers, toLf(llmsFullRaw))).toThrow(
       /Wave4GuideMultiDistrictHardcodeError/u
+    );
+
+    const mutMissingSingleDistrictParam = {
+      ...lfPages,
+      "dajia-waipu-daan-coastal-laundry-pickup-guide": mustReplace(
+        lfPages["dajia-waipu-daan-coastal-laundry-pickup-guide"]!,
+        "&amp;district=%E5%A4%96%E5%9F%94%E5%8D%80",
+        "",
+        "mut-wave4-missing-waipu-district-param"
+      )
+    };
+    expect(() => validateWave4Corpus(mutMissingSingleDistrictParam, ansJson.answers, toLf(llmsFullRaw))).toThrow(
+      /Wave4GuideSingleDistrictMissingParamError/u
     );
 
     const mutUnlistedPrice = {

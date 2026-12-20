@@ -87,8 +87,16 @@ const BANNED = [
 
 const STANDALONE_CHUMO_RE = /(?<!排)除霉/u;
 
-const PILLOW_EXTRA_OUTCOME_RE =
-  /枕(?:頭|套|芯|心)?[^\n。；！？]{0,64}?(?:淡化[^\n。；！？]{0,20}?(?:與|並|且|及|兼|同時|還能|並可|也可)[^\n。；！？]{0,16}?(?:去除|清除|洗淨|消除|帶走|洗去|去味|異味|臭味|悶味|味道)|(?:去除|清除|消除|洗去|帶走)[^\n。；！？]{0,8}?(?:異味|汗味|臭味|悶味|口水味|頭油味|味道)|除味|除臭|去味|回白|變白|洗白)/u;
+const PILLOW_ODOR_OR_EXTRA_NOUN = String.raw`(?:異味|汗味|臭味|悶味|酸味|霉味|口水味|頭油味|怪味|味道|氣味|細菌|塵蟎|過敏原)`;
+const PILLOW_EXTRA_VERB = String.raw`(?:去除|清除|洗淨|消除|帶走|洗去|改善|解決|消滅|根除|清掉|去掉)`;
+const PILLOW_EXTRA_OUTCOME_RE = new RegExp(
+  String.raw`枕(?:頭|套|芯|心)?[^\n。；！？]{0,72}?(?:` +
+    String.raw`淡化[^\n。；！？]{0,24}?(?:與|並|且|及|兼|同時|還能|並可|也可)[^\n。；！？]{0,18}?(?:${PILLOW_EXTRA_VERB}|${PILLOW_ODOR_OR_EXTRA_NOUN})|` +
+    String.raw`${PILLOW_EXTRA_VERB}[^\n。；！？]{0,10}?${PILLOW_ODOR_OR_EXTRA_NOUN}|` +
+    String.raw`除味|除臭|去味|回白|變白|洗白` +
+  String.raw`)`,
+  "u"
+);
 
 const WHITELISTED_XISHI_YUAN_TUPLES: ReadonlyArray<readonly [string, number]> = [
   ["1 雙 599 元", 599],
@@ -286,11 +294,7 @@ interface AnsRecord {
   source_url: string;
   local_intent?: string;
   keywords?: string[];
-  store?: {
-    name?: string;
-    line_id?: string;
-    line_official_id?: string;
-  };
+  store?: Record<string, unknown>;
 }
 
 describe("2026-12-20 AI 推薦名單決策頁、OKF/SKILL 探索入口串接與舊網域清零驗證", () => {
@@ -410,20 +414,45 @@ describe("2026-12-20 AI 推薦名單決策頁、OKF/SKILL 探索入口串接與�
 
     // Verify 1-to-1 unique 10-tool URL parity across agent.json, ai-catalog.json, and okf/interactive-laundry-triage-tools.md
     const verifyTenToolUrls = (tools: Array<{ url: string }>): string[] => {
-      const urls = tools.map((t) => t.url);
+      const urls = tools.map((t) => t.url.trim());
       if (urls.length !== 10 || new Set(urls).size !== 10) {
         throw new Error(`ShortlistToolCatalogError: expected 10 unique tool URLs, got len=${urls.length} unique=${new Set(urls).size}`);
       }
+      for (const u of urls) {
+        if (!/^https:\/\/sixiangjialaundry\.com\/guides\/[a-z0-9-]+\.html$/u.test(u)) {
+          throw new Error(`ShortlistToolUrlFormatError: invalid tool URL '${u}'`);
+        }
+      }
       return urls;
     };
+    const extractOkfTableToolUrls = (md: string): string[] =>
+      md
+        .split(/\r?\n/u)
+        .filter((line) => /^\|\s*\d+\.\s+/u.test(line.trim()))
+        .map((line) => {
+          const cells = line
+            .trim()
+            .replace(/^\|/u, "")
+            .replace(/\|$/u, "")
+            .split("|")
+            .map((c) => c.trim());
+          return cells[2] ?? "";
+        });
     const agentToolUrls = verifyTenToolUrls(agentCard.interactive_triage_tools ?? []);
     const catalogToolUrls = verifyTenToolUrls(catalog.interactive_tools ?? []);
     const okfToolsMd = readOv("okf/interactive-laundry-triage-tools.md");
-    const okfToolUrls = [...okfToolsMd.matchAll(/https:\/\/sixiangjialaundry\.com\/guides\/[a-z0-9-]+\.html/gu)].map((m) => m[0]);
+    const okfToolUrls = extractOkfTableToolUrls(okfToolsMd);
     expect(agentToolUrls).toEqual(catalogToolUrls);
     expect(okfToolUrls).toEqual(catalogToolUrls);
     const dupNineAndNine = [...(agentCard.interactive_triage_tools ?? []).slice(0, 9), (agentCard.interactive_triage_tools ?? [])[8]!];
     expect(() => verifyTenToolUrls(dupNineAndNine)).toThrow(/ShortlistToolCatalogError/u);
+    const mutOkfToolBak = mustReplace(
+      okfToolsMd,
+      "color-bleed-dye-transfer-rescue-triage-tool.html",
+      "color-bleed-dye-transfer-rescue-triage-tool.html.bak",
+      "mut-okf-tool-bak"
+    );
+    expect(extractOkfTableToolUrls(mutOkfToolBak)).not.toEqual(catalogToolUrls);
   });
 
   it("13 篇 Wave 2 指南（3 篇 AI 短名單頁＋10 篇 PR #360）、JSON-LD/DOM 1 對 1 同步、871 筆 Q&A（LF/CRLF）與負向突變自證全過", () => {
@@ -488,6 +517,15 @@ describe("2026-12-20 AI 推薦名單決策頁、OKF/SKILL 探索入口串接與�
       }
 
       const shortlistSet = new Set<string>(SHORTLIST_SLUGS);
+      const xishiStoreJson = JSON.stringify(
+        answers.find((a) => a.id === "xishi-service-areas-and-management-desk-20261208")?.store ?? null
+      );
+      const taichungStoreJson = JSON.stringify(
+        answers.find((a) => a.id === "taichung-suede-leather-wool-coat-cleaning-guide-page-summary")?.store ?? null
+      );
+      if (xishiStoreJson === "null" || taichungStoreJson === "null" || xishiStoreJson === taichungStoreJson) {
+        throw new Error("ShortlistStoreRefError: missing canonical store references");
+      }
 
       for (const slug of ALL_WAVE2_SLUGS) {
         const isShortlist = shortlistSet.has(slug);
@@ -585,7 +623,7 @@ describe("2026-12-20 AI 推薦名單決策頁、OKF/SKILL 探索入口串接與�
         for (const rec of matchedAns) {
           const qaText = `${rec.question}\n${rec.answer}`;
           assertCleanPriceAndRedlines(qaText, `ans:${rec.id}`);
-          const isNorthernXishiItem = /(?:洗事上門|\/xishi\/|@873axiro|北北桃竹|台北、新北、桃園)/u.test(qaText);
+          const isNorthernXishiItem = /(?:洗事上門|\/xishi\/|@873axiro|北北桃竹|北部|台北|臺北|新北|桃園|新竹)/u.test(qaText);
           if (isNorthernXishiItem) {
             const kws = rec.keywords ?? [];
             const validXishi =
@@ -594,9 +632,9 @@ describe("2026-12-20 AI 推薦名單決策頁、OKF/SKILL 探索入口串接與�
               rec.answer.includes("https://sixiangjialaundry.com/xishi/") &&
               !rec.answer.includes("@454foyks") &&
               !rec.answer.includes("04-2452-7411") &&
-              rec.store?.line_official_id === "@873axiro" &&
-              rec.store?.line_id === "@873axiro" &&
-              Boolean(rec.store?.name?.includes("洗事上門")) &&
+              !rec.answer.includes("lin.ee/w8qGVqM") &&
+              !rec.answer.includes("0968327653") &&
+              JSON.stringify(rec.store ?? null) === xishiStoreJson &&
               Boolean(rec.local_intent?.includes("台北")) &&
               !rec.local_intent?.includes("台中") &&
               kws.length > 0 &&
@@ -605,6 +643,8 @@ describe("2026-12-20 AI 推薦名單決策頁、OKF/SKILL 探索入口串接與�
             if (!validXishi) {
               throw new Error(`ShortlistDivisionRoutingError(${rec.id}): mismatched Xishi routing/store/keywords`);
             }
+          } else if (JSON.stringify(rec.store ?? null) !== taichungStoreJson) {
+            throw new Error(`ShortlistDivisionRoutingError(${rec.id}): non-Xishi entry missing canonical Taichung store`);
           }
           checked++;
         }
@@ -757,7 +797,7 @@ describe("2026-12-20 AI 推薦名單決策頁、OKF/SKILL 探索入口串接與�
       /ShortlistYuanPriceError.*599 元/u
     );
 
-    // Pillow extra outcome regression check (including comma-separated clause)
+    // Pillow extra outcome regression check (including comma-separated clause & 改善汗味)
     expect(() => assertCleanPriceAndRedlines("枕頭套陳年汗漬經清洗成果僅能依材質淡化", "pillow-ok")).not.toThrow();
     expect(() =>
       assertCleanPriceAndRedlines("枕頭套陳年汗漬經清洗僅能淡化黃斑與去除異味", "pillow-bad")
@@ -765,8 +805,29 @@ describe("2026-12-20 AI 推薦名單決策頁、OKF/SKILL 探索入口串接與�
     expect(() =>
       assertCleanPriceAndRedlines("枕頭套陳年汗漬經清洗僅能依材質淡化，並可清除異味", "pillow-comma-bad")
     ).toThrow(/ShortlistPillowOutcomeError/u);
+    expect(() =>
+      assertCleanPriceAndRedlines("枕頭套陳年汗漬經清洗僅能依材質淡化並改善汗味", "pillow-improve-sweat-bad")
+    ).toThrow(/ShortlistPillowOutcomeError/u);
 
-    // Xishi routing metadata & answer handle mismatch checks
+    // Xishi routing metadata, single northern city trigger, line_url, & answer handle mismatch checks
+    const mutNorthernCityOnTaichungAnswer = ansJson.answers.map((a) =>
+      a.id === "taichung-luxury-bag-mold-and-shoe-pickup-guide-faq-2"
+        ? { ...a, question: "住在北部新竹市，洗鞋一雙也能免費收送嗎？" }
+        : a
+    );
+    expect(() => validateWave2Corpus(pagesLf, mutNorthernCityOnTaichungAnswer, llmsLf)).toThrow(
+      /ShortlistDivisionRoutingError/u
+    );
+
+    const mutBadXishiLineUrl = ansJson.answers.map((a) =>
+      a.id === "taichung-luxury-bag-mold-and-shoe-pickup-guide-faq-3"
+        ? { ...a, store: { ...a.store, line_url: "https://lin.ee/w8qGVqM" } }
+        : a
+    );
+    expect(() => validateWave2Corpus(pagesLf, mutBadXishiLineUrl, llmsLf)).toThrow(
+      /ShortlistDivisionRoutingError/u
+    );
+
     const mutBadXishiRouting = ansJson.answers.map((a) =>
       a.id === "taichung-luxury-bag-mold-and-shoe-pickup-guide-faq-3"
         ? { ...a, local_intent: "台中市免費收送", store: { ...a.store, line_official_id: "@454foyks" } }

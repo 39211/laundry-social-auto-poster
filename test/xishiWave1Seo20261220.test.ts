@@ -622,31 +622,23 @@ const HTML5_VOID_TAGS = new Set([
   "wbr"
 ]);
 
-const FAQ_BLOCK_TAGS = new Set([
-  "p",
-  "div",
-  "li",
-  "ul",
-  "ol",
-  "br",
-  "tr",
-  "td",
-  "th",
-  "dt",
-  "dd",
-  "h1",
-  "h2",
-  "h3",
-  "h4",
-  "h5",
-  "h6",
-  "section",
-  "header",
-  "footer",
-  "blockquote",
-  "pre",
-  "hr"
+const FAQ_INLINE_TAGS = new Set([
+  "strong",
+  "b",
+  "em",
+  "i",
+  "span",
+  "a",
+  "code",
+  "small",
+  "mark",
+  "u",
+  "sup",
+  "sub",
+  "time"
 ]);
+
+const FAQ_STRUCTURE_TAGS = new Set(["h3", "p", "br", "ul", "ol", "li", "div"]);
 
 function stripHtmlCommentsForText(raw: string): string {
   let out = "";
@@ -675,24 +667,23 @@ function normalizeFaqText(raw: string): string {
   return trimHtmlAsciiWs(raw.replace(HTML_ASCII_WS_SPLIT_RE, " "));
 }
 
-// Token-stream FAQ extractor: ignores HTML comments, inert <template>, RAWTEXT/RCDATA bodies, and hidden subtrees;
-// inserts ASCII space on <br> and block-level boundaries (including inside <h3>), capturing first <h3> as question
-// and ALL remaining visible text nodes inside <article class="faq-item"> as answer.
+// Fail-closed canonical FAQ extractor: forbids any `hidden` attribute on ancestors, FAQ article, or descendants
+// (including void elements like <br hidden>), restricts inner tags to strict inline/structure allowlists,
+// rejects unclosed/nested <h3>/<p>/<article>, and injects ASCII space on <br>/structural boundaries.
 function extractDomFaqsFromHtml(html: string): Array<{ name: string; text: string }> {
   const tokens = scanHtmlTokens(html);
   const faqs: Array<{ name: string; text: string }> = [];
+  const openEls: Array<{ tagName: string; hasHidden: boolean }> = [];
   let inArticle = false;
-  let articleDepth = 0;
   let cursor = 0;
-  let skipBeforeNextToken = false;
   let inH3 = false;
+  let h3Count = 0;
   let h3Done = false;
+  let inP = false;
   let h3Parts: string[] = [];
   let ansParts: string[] = [];
-  let hiddenStack: Array<{ tagName: string; depth: number }> = [];
 
   const appendVisibleText = (chunk: string) => {
-    if (hiddenStack.length > 0) return;
     const text = decodeHtmlEntities(stripHtmlCommentsForText(chunk));
     if (!text) return;
     if (inH3) {
@@ -703,7 +694,6 @@ function extractDomFaqsFromHtml(html: string): Array<{ name: string; text: strin
   };
 
   const appendBlockSpace = () => {
-    if (hiddenStack.length > 0) return;
     if (inH3) {
       if (h3Parts.length > 0) h3Parts.push(" ");
     } else if (h3Done) {
@@ -713,71 +703,101 @@ function extractDomFaqsFromHtml(html: string): Array<{ name: string; text: strin
 
   for (const tok of tokens) {
     if (!inArticle) {
-      if (tok.kind === "start" && tok.tagName === "article" && hasHtmlClass(tok, "faq-item")) {
-        inArticle = true;
-        articleDepth = 1;
-        cursor = tok.end;
-        skipBeforeNextToken = false;
-        inH3 = false;
-        h3Done = false;
-        h3Parts = [];
-        ansParts = [];
-        hiddenStack = [];
+      if (tok.kind === "start") {
+        if (tok.tagName === "article" && hasHtmlClass(tok, "faq-item")) {
+          if (openEls.some((e) => e.hasHidden) || tok.attrs.has("hidden")) {
+            throw new Error("Hidden attribute is forbidden on or inside FAQ markup");
+          }
+          openEls.push({ tagName: "article", hasHidden: false });
+          inArticle = true;
+          cursor = tok.end;
+          inH3 = false;
+          h3Count = 0;
+          h3Done = false;
+          inP = false;
+          h3Parts = [];
+          ansParts = [];
+          continue;
+        }
+        if (!HTML5_VOID_TAGS.has(tok.tagName) && tok.tagName !== "plaintext" && !HTML_RAWTEXT_RCDATA_TAGS.has(tok.tagName)) {
+          openEls.push({ tagName: tok.tagName, hasHidden: tok.attrs.has("hidden") });
+        }
+      } else {
+        for (let k = openEls.length - 1; k >= 0; k--) {
+          if (openEls[k]!.tagName === tok.tagName) {
+            openEls.length = k;
+            break;
+          }
+        }
       }
       continue;
     }
 
-    if (!skipBeforeNextToken && tok.start > cursor) {
+    if (tok.start > cursor) {
       appendVisibleText(html.slice(cursor, tok.start));
     }
-    skipBeforeNextToken = false;
 
     if (tok.kind === "start") {
-      if (hiddenStack.length > 0) {
-        const top = hiddenStack[hiddenStack.length - 1]!;
-        if (!HTML5_VOID_TAGS.has(tok.tagName) && tok.tagName === top.tagName) {
-          top.depth++;
-        } else if (tok.attrs.has("hidden") && !HTML5_VOID_TAGS.has(tok.tagName)) {
-          hiddenStack.push({ tagName: tok.tagName, depth: 1 });
-        }
-      } else if (tok.attrs.has("hidden") && !HTML5_VOID_TAGS.has(tok.tagName)) {
-        hiddenStack.push({ tagName: tok.tagName, depth: 1 });
-      } else if (tok.tagName === "article") {
-        articleDepth++;
-      } else if (tok.tagName === "h3" && !h3Done) {
+      if (tok.attrs.has("hidden")) {
+        throw new Error("Hidden attribute is forbidden on or inside FAQ markup");
+      }
+      if (tok.tagName === "article") {
+        throw new Error("Nested <article> inside FAQ article");
+      }
+      if (!FAQ_INLINE_TAGS.has(tok.tagName) && !FAQ_STRUCTURE_TAGS.has(tok.tagName)) {
+        throw new Error(`Unsupported tag inside FAQ article: <${tok.tagName}>`);
+      }
+      if (tok.tagName === "h3") {
+        if (inH3 || h3Count >= 1) throw new Error("Duplicate or nested <h3> inside FAQ article");
         inH3 = true;
-      } else if (FAQ_BLOCK_TAGS.has(tok.tagName)) {
+        h3Count++;
+      } else if (tok.tagName === "p") {
+        if (inH3) throw new Error("Unclosed <h3> before <p> inside FAQ article");
+        if (inP) throw new Error("Unclosed <p> inside FAQ article");
+        inP = true;
+        appendBlockSpace();
+      } else if (FAQ_STRUCTURE_TAGS.has(tok.tagName)) {
         appendBlockSpace();
       }
-      if (tok.tagName === "template" || tok.tagName === "plaintext" || HTML_RAWTEXT_RCDATA_TAGS.has(tok.tagName)) {
-        skipBeforeNextToken = true;
-      }
     } else {
-      if (hiddenStack.length > 0) {
-        const top = hiddenStack[hiddenStack.length - 1]!;
-        if (tok.tagName === top.tagName) {
-          top.depth--;
-          if (top.depth === 0) hiddenStack.pop();
+      if (tok.tagName === "article") {
+        if (h3Count !== 1 || inH3 || inP) {
+          throw new Error("Invalid FAQ article structure (expected closed single <h3> and closed <p>)");
         }
-      } else if (tok.tagName === "h3" && inH3) {
+        faqs.push({
+          name: normalizeFaqText(h3Parts.join("")),
+          text: normalizeFaqText(ansParts.join(""))
+        });
+        for (let k = openEls.length - 1; k >= 0; k--) {
+          if (openEls[k]!.tagName === "article") {
+            openEls.length = k;
+            break;
+          }
+        }
+        inArticle = false;
+        continue;
+      }
+      if (!FAQ_INLINE_TAGS.has(tok.tagName) && !FAQ_STRUCTURE_TAGS.has(tok.tagName)) {
+        throw new Error(`Unsupported tag inside FAQ article: </${tok.tagName}>`);
+      }
+      if (tok.tagName === "h3") {
+        if (!inH3) throw new Error("Unexpected </h3> inside FAQ article");
         inH3 = false;
         h3Done = true;
-      } else if (tok.tagName === "article") {
-        articleDepth--;
-        if (articleDepth === 0) {
-          faqs.push({
-            name: normalizeFaqText(h3Parts.join("")),
-            text: normalizeFaqText(ansParts.join(""))
-          });
-          inArticle = false;
-          continue;
-        }
-      } else if (FAQ_BLOCK_TAGS.has(tok.tagName)) {
+      } else if (tok.tagName === "p") {
+        if (!inP) throw new Error("Unexpected </p> inside FAQ article");
+        inP = false;
+        appendBlockSpace();
+      } else if (FAQ_STRUCTURE_TAGS.has(tok.tagName)) {
         appendBlockSpace();
       }
     }
 
     cursor = tok.end;
+  }
+
+  if (inArticle) {
+    throw new Error("Unclosed FAQ article");
   }
   return faqs;
 }
@@ -1771,10 +1791,10 @@ describe("2026-12-20 洗事上門 Wave 1 SEO / AEO / GEO / GA4 整合與突變�
     const hXEcmascript = makeCalcHarness(mutXEcmascript);
     expect(hXEcmascript.byId.get("xc-fieldset")!.disabled).toBe(false);
 
-    // Mutation 28 (positive boundary): Pre + calculator + post inline scripts must execute strictly in document order
+    // Mutation 28 (positive boundary): Pre + calculator + post inline scripts prove strict document order via #xc-fieldset.disabled flip
     const mutOrderedScripts = calc.replace(
       /(<script>\s*\(function \(\) \{\s*const MAINLAND_ALL_19[\s\S]*?<\/script>)/u,
-      '<script>window.__xishiOrder = (window.__xishiOrder || []); window.__xishiOrder.push("pre:" + Boolean(document.getElementById("xishi-calc-data")));</script>$1<script>window.__xishiOrder.push("post:" + String(document.getElementById("xc-fieldset").disabled));</script>'
+      '<script>window.__xishiOrder = (window.__xishiOrder || []); window.__xishiOrder.push("pre:" + String(document.getElementById("xc-fieldset").disabled));</script>$1<script>window.__xishiOrder.push("post:" + String(document.getElementById("xc-fieldset").disabled));</script>'
     );
     expect(mutOrderedScripts).not.toBe(calc);
     const hOrdered = makeCalcHarness(mutOrderedScripts);
@@ -1783,19 +1803,26 @@ describe("2026-12-20 洗事上門 Wave 1 SEO / AEO / GEO / GA4 整合與突變�
     expect(hOrdered.byId.get("xc-status-pill")!.className).toContain("ok");
     expect(hOrdered.sandboxWindow.__xishiOrder).toEqual(["pre:true", "post:false"]);
 
-    // Mutation 29: Commenting out FAQ #1 <article> in xishi/index.html drops extracted count from 8 to 7
+    // Locate FAQ #1 exact token boundaries (never cross-article regex)
     const indexHtmlSrc = readRel("seo-overrides/xishi/index.html");
-    const indexFaq1Match = indexHtmlSrc.match(/<article class="faq-item" data-aeo-faq="1">[\s\S]*?<\/article>/u);
-    expect(indexFaq1Match?.[0]).toBeTruthy();
-    const mutCommentedFaq1 = indexHtmlSrc.replace(indexFaq1Match![0]!, `<!-- ${indexFaq1Match![0]!} -->`);
+    const idxTokens = scanHtmlTokens(indexHtmlSrc);
+    const faq1StartIdx = idxTokens.findIndex(
+      (t) => t.kind === "start" && t.tagName === "article" && hasHtmlClass(t, "faq-item")
+    );
+    expect(faq1StartIdx).toBeGreaterThan(-1);
+    const faq1EndTok = idxTokens.slice(faq1StartIdx + 1).find((t) => t.kind === "end" && t.tagName === "article");
+    expect(faq1EndTok).toBeDefined();
+    const faq1StartTok = idxTokens[faq1StartIdx]!;
+    const faq1Slice = indexHtmlSrc.slice(faq1StartTok.start, faq1EndTok!.end);
+
+    // Mutation 29: Commenting out FAQ #1 <article> in xishi/index.html drops extracted count from 8 to 7
+    const mutCommentedFaq1 =
+      indexHtmlSrc.slice(0, faq1StartTok.start) + `<!-- ${faq1Slice} -->` + indexHtmlSrc.slice(faq1EndTok!.end);
     expect(extractDomFaqsFromHtml(mutCommentedFaq1)).toHaveLength(7);
 
-    // Mutation 30: Appending extra <p> inside FAQ #1 <article> must be captured and break JSON-LD parity
-    const mutExtraFaqP = indexHtmlSrc.replace(
-      /(<article class="faq-item" data-aeo-faq="1">[\s\S]*?<\/p>)(\s*<\/article>)/u,
-      "$1<p>離島也可安排收送。</p>$2"
-    );
-    expect(mutExtraFaqP).not.toBe(indexHtmlSrc);
+    // Mutation 30: Appending extra closed <p> inside FAQ #1 <article> must be captured and break JSON-LD parity
+    const mutExtraFaqP =
+      indexHtmlSrc.slice(0, faq1EndTok!.start) + "<p>離島也可安排收送。</p>" + indexHtmlSrc.slice(faq1EndTok!.start);
     const extraFaqs = extractDomFaqsFromHtml(mutExtraFaqP);
     expect(extraFaqs).toHaveLength(8);
     expect(extraFaqs[0]!.text).toContain("離島也可安排收送。");
@@ -1806,16 +1833,40 @@ describe("2026-12-20 洗事上門 Wave 1 SEO / AEO / GEO / GA4 整合與突變�
     );
     expect(extraFaqs[0]!.text).not.toBe(ldFaq1Text);
 
-    // Mutation 31: Appending <p hidden> inside FAQ #1 <article> must stay excluded and preserve JSON-LD parity
-    const mutHiddenFaqP = indexHtmlSrc.replace(
-      /(<article class="faq-item" data-aeo-faq="1">[\s\S]*?<\/p>)(\s*<\/article>)/u,
-      "$1<p hidden>離島也可安排收送。</p>$2"
-    );
-    expect(mutHiddenFaqP).not.toBe(indexHtmlSrc);
-    const hiddenFaqs = extractDomFaqsFromHtml(mutHiddenFaqP);
-    expect(hiddenFaqs).toHaveLength(8);
-    expect(hiddenFaqs[0]!.text).not.toContain("離島也可安排收送。");
-    expect(hiddenFaqs[0]!.text).toBe(ldFaq1Text);
+    // Mutation 31: Fail-closed checks on real FAQ #1 (hidden on article, ancestor, descendant, void <br hidden>, unclosed <p>, disallowed tag)
+    const mutHiddenArticle =
+      indexHtmlSrc.slice(0, faq1StartTok.start) +
+      faq1StartTok.raw.replace(/>$/u, " hidden>") +
+      indexHtmlSrc.slice(faq1StartTok.end);
+    expect(() => extractDomFaqsFromHtml(mutHiddenArticle)).toThrow(/Hidden attribute is forbidden/u);
+
+    const mutHiddenAncestor =
+      indexHtmlSrc.slice(0, faq1StartTok.start) +
+      `<section hidden>${faq1Slice}</section>` +
+      indexHtmlSrc.slice(faq1EndTok!.end);
+    expect(() => extractDomFaqsFromHtml(mutHiddenAncestor)).toThrow(/Hidden attribute is forbidden/u);
+
+    const mutHiddenDescendantWithComment =
+      indexHtmlSrc.slice(0, faq1EndTok!.start) +
+      "<!-- end --><p hidden>離島也可安排收送。</p>" +
+      indexHtmlSrc.slice(faq1EndTok!.start);
+    expect(() => extractDomFaqsFromHtml(mutHiddenDescendantWithComment)).toThrow(/Hidden attribute is forbidden/u);
+
+    expect(() =>
+      extractDomFaqsFromHtml('<article class="faq-item"><h3>Service<br hidden>Area</h3><p>台灣本島</p></article>')
+    ).toThrow(/Hidden attribute is forbidden/u);
+
+    const mutHiddenUnclosedP =
+      indexHtmlSrc.slice(0, faq1EndTok!.start) + "<p hidden>秘密<p>公開</p>" + indexHtmlSrc.slice(faq1EndTok!.start);
+    expect(() => extractDomFaqsFromHtml(mutHiddenUnclosedP)).toThrow(/Hidden attribute is forbidden/u);
+
+    const mutUnclosedP =
+      indexHtmlSrc.slice(0, faq1EndTok!.start) + "<p>甲<p>乙</p>" + indexHtmlSrc.slice(faq1EndTok!.start);
+    expect(() => extractDomFaqsFromHtml(mutUnclosedP)).toThrow(/Unclosed <p>/u);
+
+    const mutDisallowedTag =
+      indexHtmlSrc.slice(0, faq1EndTok!.start) + "<aside>乙</aside>" + indexHtmlSrc.slice(faq1EndTok!.start);
+    expect(() => extractDomFaqsFromHtml(mutDisallowedTag)).toThrow(/Unsupported tag inside FAQ article: <aside>/u);
 
     // Mutation 32: <br> inside FAQ <h3> must separate words with ASCII space
     expect(

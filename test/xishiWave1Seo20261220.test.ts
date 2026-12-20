@@ -1191,7 +1191,7 @@ describe("2026-12-20 洗事上門 Wave 1 SEO / AEO / GEO / GA4 整合與突變�
     expect(hf.byId.get("xc-copy-msg")!.textContent).toContain("自動複製失敗");
   });
 
-  it("全套 AI 探索檔同步更新：pricing.md 無漏 $、llms 雙檔同位元組、628 sitemap、909 answers、ai-catalog 含 OKF/SKILL/agent", () => {
+  it("全套 AI 探索檔同步更新：pricing.md 無漏 $、llms 雙檔同位元組、644 sitemap、933 answers、ai-catalog 含 OKF/SKILL/agent", () => {
     const pricing = readRel("seo-overrides/pricing.md");
     const llmsFull = readRel("seo-overrides/llms-full.txt");
     for (const [label, txt] of [["pricing.md", pricing], ["llms-full.txt", llmsFull]] as const) {
@@ -1211,17 +1211,17 @@ describe("2026-12-20 洗事上門 Wave 1 SEO / AEO / GEO / GA4 整合與突變�
     expect(llmsText).toContain("1/3/5-pair bundles only; round-trip SF Express shipping included");
     expect(llmsText).toContain("報價確認運費與金額");
     const llmsLite = readRel("seo-overrides/llms-lite.txt");
-    expect(llmsLite).toContain("909 Q&A");
+    expect(llmsLite).toContain("933+ Q&A");
     expect(llmsLite).toContain("/okf/index.md");
     expect(llmsLite).toContain("/SKILL.md");
     expect(llmsLite).toContain("/.well-known/agent.json");
 
-    expect(llmsFull).toContain("Total indexed sitemap URLs: 628 | Total answers: 909");
+    expect(llmsFull).toContain("Total indexed sitemap URLs: 644 | Total answers: 933");
     expect(llmsFull).toContain("### Section: xishi (13)");
-    expect(llmsFull).toContain("## Verified Structured Q&A Answers (909)");
+    expect(llmsFull).toContain("## Verified Structured Q&A Answers (933)");
     const qaSection = llmsFull.split("## Independent Division:")[0] ?? "";
     const qaSources = [...qaSection.matchAll(/^  - Source：(https:\/\/sixiangjialaundry\.com\/\S*)$/gmu)];
-    expect(qaSources).toHaveLength(909);
+    expect(qaSources).toHaveLength(933);
 
     const aiCat = JSON.parse(readRel("seo-overrides/.well-known/ai-catalog.json")) as {
       discovery_resources: Record<string, string>;
@@ -1327,7 +1327,7 @@ describe("2026-12-20 洗事上門 Wave 1 SEO / AEO / GEO / GA4 整合與突變�
     }
 
     const ans = JSON.parse(readRel("seo-overrides/answers.json")) as { answers: Array<Record<string, unknown>> };
-    expect(ans.answers).toHaveLength(909);
+    expect(ans.answers).toHaveLength(933);
     const wave1 = ans.answers.filter((a) => String(a.id ?? "").startsWith("xishi-wave1-"));
     expect(wave1).toHaveLength(16);
     for (const rec of wave1) {
@@ -1347,12 +1347,12 @@ describe("2026-12-20 洗事上門 Wave 1 SEO / AEO / GEO / GA4 整合與突變�
     }
 
     const report = checkSitemapLinks(ROOT);
-    expect(EXPECTED_LOC_COUNT).toBe(628);
-    expect(report.locCount).toBe(628);
+    expect(EXPECTED_LOC_COUNT).toBe(644);
+    expect(report.locCount).toBe(644);
     expect(sitemapLinkReportFailed(report)).toBe(false);
   });
 
-  it("隔離建置 generatePublicSite 產出全部 13 篇 /xishi/*.html、xishi-analytics.js、sitemap(628) 與 ai-sitemap 含全部 13 頁且修正尾斜線 lastmod", async () => {
+  it("隔離建置 generatePublicSite 產出全部 13 篇 /xishi/*.html、xishi-analytics.js、sitemap(644) 與 ai-sitemap 含全部 13 頁且修正尾斜線 lastmod", async () => {
     const tempRoot = mkdtempSync(join(tmpdir(), "xishi-wave1-build-"));
     mkdirSync(join(tempRoot, "data"), { recursive: true });
     writeFileSync(join(tempRoot, "data", "business-profile.json"), readRel("data/business-profile.json"), "utf8");
@@ -1377,13 +1377,13 @@ describe("2026-12-20 洗事上門 Wave 1 SEO / AEO / GEO / GA4 整合與突變�
     const overrideSitemapLocs = [...readRel("seo-overrides/sitemap.xml").matchAll(/<loc>([^<]+)<\/loc>/gu)].map(
       (m) => m[1] ?? ""
     );
-    expect(overrideSitemapLocs).toHaveLength(628);
+    expect(overrideSitemapLocs).toHaveLength(644);
     // generatePublicSite unions seo-overrides/sitemap.xml with non-noindex override HTML files;
     // pre-existing 4 baseline pages exist in seo-overrides/ HTML but not yet in seo-overrides/sitemap.xml:
     // washing-machine-tub-clean-black-flakes, curtain-carpet-cleaning, down-jacket-cleaning, plush-doll-cleaning.
     expect(overrideSitemapLocs.filter((u) => !sitemapLocSet.has(u))).toEqual([]);
-    expect(sitemapLocs.length).toBeGreaterThanOrEqual(628);
-    expect(sitemapLocs).toHaveLength(632);
+    expect(sitemapLocs.length).toBeGreaterThanOrEqual(644);
+    expect(sitemapLocs).toHaveLength(648);
     expect(sitemap).not.toContain(`<loc>${SITE}/xishi/index.html</loc>`);
     expect(sitemap).toContain(`<loc>${SITE}/xishi/</loc><lastmod>2026-12-20</lastmod>`);
     expect(aiSitemap).toContain(`<loc>${SITE}/xishi/</loc><lastmod>2026-12-20</lastmod>`);

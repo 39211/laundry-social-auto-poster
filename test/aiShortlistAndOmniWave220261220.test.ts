@@ -336,9 +336,9 @@ describe("2026-12-20 AI 推薦名單決策頁、OKF/SKILL 探索入口串接與�
     const okfIndex = readOv("okf/index.md");
     expect(okfIndex).not.toContain("A2A Agent Card");
     expect(okfIndex).toContain("靜態網站 Agent 探索卡（static-web-agent-discovery/1.0）");
-    expect(okfIndex).toContain("909+ 題結構化問答庫");
-    expect(okfIndex).toContain("11 大免費線上洗護判斷工具");
-    expect(readOv("SKILL.md")).toContain("909+ 題真實洗護問答庫");
+    expect(okfIndex).toContain("933+ 題結構化問答庫");
+    expect(okfIndex).toContain("12 大免費線上洗護判斷工具");
+    expect(readOv("SKILL.md")).toContain("933+ 題真實洗護問答庫");
     expect(readOv("okf/interactive-laundry-triage-tools.md")).toContain(
       "https://sixiangjialaundry.com/guides/color-bleed-dye-transfer-rescue-triage-tool.html"
     );
@@ -434,8 +434,8 @@ describe("2026-12-20 AI 推薦名單決策頁、OKF/SKILL 探索入口串接與�
     // Verify 1-to-1 unique 10-tool URL parity across agent.json, ai-catalog.json, and okf/interactive-laundry-triage-tools.md
     const verifyTenToolUrls = (tools: Array<{ url: string }>): string[] => {
       const urls = tools.map((t) => t.url.trim());
-      if (urls.length !== 11 || new Set(urls).size !== 11) {
-        throw new Error(`ShortlistToolCatalogError: expected 11 unique tool URLs, got len=${urls.length} unique=${new Set(urls).size}`);
+      if (urls.length !== 12 || new Set(urls).size !== 12) {
+        throw new Error(`ShortlistToolCatalogError: expected 12 unique tool URLs, got len=${urls.length} unique=${new Set(urls).size}`);
       }
       for (const u of urls) {
         if (!/^https:\/\/sixiangjialaundry\.com\/guides\/[a-z0-9-]+\.html$/u.test(u)) {
@@ -463,7 +463,7 @@ describe("2026-12-20 AI 推薦名單決策頁、OKF/SKILL 探索入口串接與�
     const okfToolUrls = extractOkfTableToolUrls(okfToolsMd);
     expect(agentToolUrls).toEqual(catalogToolUrls);
     expect(okfToolUrls).toEqual(catalogToolUrls);
-    const dupNineAndNine = [...(agentCard.interactive_triage_tools ?? []).slice(0, 10), (agentCard.interactive_triage_tools ?? [])[9]!];
+    const dupNineAndNine = [...(agentCard.interactive_triage_tools ?? []).slice(0, 11), (agentCard.interactive_triage_tools ?? [])[9]!];
     expect(() => verifyTenToolUrls(dupNineAndNine)).toThrow(/ShortlistToolCatalogError/u);
     const mutOkfToolBak = mustReplace(
       okfToolsMd,
@@ -476,8 +476,8 @@ describe("2026-12-20 AI 推薦名單決策頁、OKF/SKILL 探索入口串接與�
 
   it("13 篇 Wave 2 指南（3 篇 AI 短名單頁＋10 篇 PR #360）、JSON-LD/DOM 1 對 1 同步、871 筆 Q&A（LF/CRLF）與負向突變自證全過", () => {
     const report = checkSitemapLinks();
-    expect(EXPECTED_LOC_COUNT).toBe(628);
-    expect(report.locCount).toBe(628);
+    expect(EXPECTED_LOC_COUNT).toBe(644);
+    expect(report.locCount).toBe(644);
     expect(sitemapLinkReportFailed(report)).toBe(false);
 
     const { assertCleanPriceAndRedlines } = loadStrictShortlistValidator();
@@ -523,7 +523,7 @@ describe("2026-12-20 AI 推薦名單決策頁、OKF/SKILL 探索入口串接與�
       llmsText: string
     ): number => {
       let checked = 0;
-      const qaHeader = "## Verified Structured Q&A Answers (909)";
+      const qaHeader = "## Verified Structured Q&A Answers (933)";
       const qaStart = llmsText.indexOf(qaHeader);
       const qaEnd = llmsText.indexOf("\n## Independent Division:", qaStart);
       if (qaStart < 0 || qaEnd < 0) {
@@ -531,8 +531,8 @@ describe("2026-12-20 AI 推薦名單決策頁、OKF/SKILL 探索入口串接與�
       }
       const qaBody = llmsText.slice(qaStart, qaEnd);
       const blocks = qaBody.split(/^(?=- \*\*Q\*\*：)/mu).filter((b) => b.startsWith("- **Q**："));
-      if (blocks.length !== 909) {
-        throw new Error(`ShortlistBlockCountError: expected 909 got ${blocks.length}`);
+      if (blocks.length !== 933) {
+        throw new Error(`ShortlistBlockCountError: expected 933 got ${blocks.length}`);
       }
 
       const shortlistSet = new Set<string>(SHORTLIST_SLUGS);

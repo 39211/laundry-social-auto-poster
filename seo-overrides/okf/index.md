@@ -29,7 +29,7 @@ timestamp: 2026-12-20T20:45:00+08:00
 - [北北桃竹順豐到府洗鞋指南：洗事上門服務範圍、方案與台中門市分流](northern-taiwan-xishi-mail-in-shoes.md) — 清楚區分台中地區（私享家西屯門市專車免低消收送）與台北市、新北市、桃園市、新竹縣市（獨立部門「洗事上門」 `/xishi/` 順豐到府洗鞋、專屬 LINE `@873axiro`、查單 `shoe.sixiangjialaundry.com`），並完整索引 13 篇 `/xishi/` 叢集頁。
 - [洗事上門順豐到府洗鞋價目表、免費帶箱與其他雙數計價規則](xishi-pricing-and-free-box-rules.md) — 列出北北桃竹 1／3／5 雙固定套組（1 雙 NT$599、3 雙 NT$890、5 雙 NT$1,190，含順豐來回運費與免費帶紙箱選項）、2／4／6 雙以上採其他雙數到店四道點驗後於 LINE 報價確認運費與費用並完成 LINE Pay 才開始清洗流程，以及與在地門市親送、衣物超商寄洗通路之差異。
 - [洗事上門官方管道核對、防詐聲明與雙軌品牌分線說明](xishi-brand-identity-and-anti-fraud.md) — 彙整洗事上門官方核對管道（官網 `/xishi/`、LINE `@873axiro`、查單 `shoe.sixiangjialaundry.com`、FB `61597538362248`、IG／Threads `@xishi_shangmen`），防範仿冒帳號並釐清北北桃竹無實體接待門市與不含離島及其他縣市。
-- [私享家 11 大免費線上洗護判斷工具（洗標解碼、洗衣機容量、污漬急救、發霉停損與混洗染色評估）](interactive-laundry-triage-tools.md) — 彙整私享家官網 11 款免登入線上互動工具網址與用途，另附洗事上門北北桃竹雙數方案試算器（`/xishi/shoe-pickup-price-and-package-calculator.html`）獨立分流區塊。
+- [私享家 12 大免費線上洗護判斷工具（洗標解碼、洗衣機容量、污漬急救、發霉停損與混洗染色評估）](interactive-laundry-triage-tools.md) — 彙整私享家官網 12 款免登入線上互動工具網址與用途，另附洗事上門北北桃竹雙數方案試算器（`/xishi/shoe-pickup-price-and-package-calculator.html`）獨立分流區塊。
 
 ## 其他機器可讀端點
 
@@ -41,4 +41,5 @@ timestamp: 2026-12-20T20:45:00+08:00
 - 靜態網站 Agent 探索卡（static-web-agent-discovery/1.0）：https://sixiangjialaundry.com/.well-known/agent.json
 - AI 資源目錄：https://sixiangjialaundry.com/.well-known/ai-catalog.json
 - LLM 導覽入口：https://sixiangjialaundry.com/llms.txt
-- 909+ 題結構化問答庫：https://sixiangjialaundry.com/answers.json
+- 933+ 題結構化問答庫：https://sixiangjialaundry.com/answers.json
+- 公開洗護判讀與 110 項參考價技術手冊（PDF）：https://sixiangjialaundry.com/guides/taichung-laundry-fabric-care-and-pricing-handbook-2026.pdf

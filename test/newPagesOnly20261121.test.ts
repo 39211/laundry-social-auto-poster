@@ -83,7 +83,7 @@ const LINKED_20261203 = new Set([
 describe("2026-11-21 只上新頁", () => {
   it("26 頁進 sitemap、llms、answers，且不要求既有頁加入鏈", () => {
     const report = checkSitemapLinks();
-    expect(report.locCount).toBe(628);
+    expect(report.locCount).toBe(644);
     expect(report.missing).toEqual([]);
     expect(report.missingInbound).toEqual([]);
     expect(report.duplicateLocs).toEqual([]);
@@ -215,7 +215,23 @@ describe("2026-11-21 只上新頁", () => {
       "living-room-shag-wool-rug-pet-urine-tea-spill-clean",
       "taichung-year-end-spring-cleaning-curtain-bedding-pickup-guide",
       "zipper-broken-slider-slip-replace-jacket-jeans-guide",
-      "wool-blanket-cashmere-throw-sofa-blanket-pill-wash-guide"
+      "wool-blanket-cashmere-throw-sofa-blanket-pill-wash-guide",
+      "taichung-laundry-shoe-bag-bedding-price-estimator",
+      "taichung-curtain-carpet-rug-cleaning-pickup-guide",
+      "taichung-down-jacket-goretex-winter-coat-pickup-guide",
+      "taichung-baby-stroller-car-seat-plush-doll-cleaning-guide",
+      "taichung-commercial-clinic-salon-bnb-laundry-pickup-guide",
+      "dajia-waipu-daan-coastal-laundry-pickup-guide",
+      "dongshi-shigang-xinshe-heping-mountain-laundry-pickup-guide",
+      "west-district-qinmei-gongyi-shoe-coat-concierge-pickup-guide",
+      "xitun-qiqi-municipal-suit-gown-luxury-bag-concierge-pickup",
+      "fleece-raschel-blanket-tumble-dry-machine-wash-guide",
+      "wool-duvet-tumble-dry-sun-airing-shrink-risk-guide",
+      "leather-jacket-mold-cleaning-price-and-taichung-pickup",
+      "everyday-laundry-vs-dry-clean-what-to-send-price-guide",
+      "cork-footbed-sandal-suede-clog-rain-mold-care-guide",
+      "baby-car-seat-cover-stroller-canopy-vomit-milk-wash-guide",
+      "plush-jumbo-doll-claw-machine-pillow-cotton-clump-wash"
     ]) {
       newFiles.add(`guides/${slug}.html`);
     }

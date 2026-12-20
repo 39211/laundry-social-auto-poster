@@ -266,7 +266,8 @@ describe("2026-12-20 Wave 4 / Wave 18（GEO PDF 技術白皮書 ＋ 互動工具
     const skillMd = readOv("SKILL.md");
     expect(skillMd).toContain("version: 1.2.0");
     expect(skillMd).toContain("917+ 題真實洗護問答庫");
-    expect(skillMd).toContain(PDF_HANDBOOK_URL);
+    expect(skillMd.split(PDF_HANDBOOK_URL).length - 1).toBe(1);
+    expect(skillMd.split("care-label-text-cheatsheet.pdf").length - 1).toBe(1);
     expect(skillMd).toContain(`${SITE}/guides/${TOOL12}.html`);
 
     const agentCard = JSON.parse(readOv(".well-known/agent.json")) as {
@@ -275,11 +276,13 @@ describe("2026-12-20 Wave 4 / Wave 18（GEO PDF 技術白皮書 ＋ 互動工具
       supportedInterfaces?: Array<{ protocol: string; url: string; contentType: string }>;
       knowledge_interfaces?: Record<string, string>;
       interactive_triage_tools?: Array<{ name: string; url: string }>;
+      skills?: Array<{ id: string; description: string }>;
     };
     expect(agentCard.version).toBe("1.2.0");
     expect(agentCard.defaultOutputModes).toContain("application/pdf");
     expect(agentCard.knowledge_interfaces?.["fabric_care_and_pricing_handbook_pdf"]).toBe(PDF_HANDBOOK_URL);
     expect(agentCard.supportedInterfaces?.some((i) => i.url === PDF_HANDBOOK_URL && i.contentType === "application/pdf")).toBe(true);
+    expect(agentCard.skills?.find((s) => s.id === "pricing-and-free-pickup-lookup")?.description).toContain("108 項官方水洗參考價");
 
     const catalog = JSON.parse(readOv(".well-known/ai-catalog.json")) as {
       discovery_resources: Record<string, string>;
@@ -333,13 +336,25 @@ describe("2026-12-20 Wave 4 / Wave 18（GEO PDF 技術白皮書 ＋ 互動工具
     expect(readOv("knowledge/index.html")).toContain(PDF_HANDBOOK_URL);
   });
 
-  it("互動工具 #12 覆蓋 6×5×3 = 90 種組合、預填 booking 與 LINE oaMessage 皆通過實機解碼，且具備 renderGen + copySeq 競態保護", async () => {
+  it("互動工具 #12 覆蓋 12×7×29 = 2,436 種精確組合、獨立核對 data/prices.json 算術與全 29 行政區預填，且具備 renderGen + copySeq 競態保護", async () => {
     const bookingCoreSrc = readOv("scripts/sxj-r10-20261103/booking-core.js");
     const coreCtx: Record<string, unknown> = {};
     runInNewContext(bookingCoreSrc, coreCtx);
     const core = coreCtx["BookingCore"] as {
+      districts: string[];
+      items: Array<{ name: string }>;
       prefill: (params: URLSearchParams) => { items: string[]; district: string; warning: string };
     };
+
+    const pricesJson = JSON.parse(readFileSync(join(repoRootFromHere(), "data", "prices.json"), "utf8")) as Record<
+      string,
+      Record<string, number> | string
+    >;
+    const flatPrices = new Map<string, number>();
+    for (const [cat, val] of Object.entries(pricesJson)) {
+      if (cat === "note" || typeof val !== "object" || !val) continue;
+      for (const [k, p] of Object.entries(val)) flatPrices.set(k, p);
+    }
 
     const html = readOv(`guides/${TOOL12}.html`);
     const { assertClean } = loadWave4Validator();
@@ -362,8 +377,99 @@ describe("2026-12-20 Wave 4 / Wave 18（GEO PDF 技術白皮書 ＋ 互動工具
     const dataRaw = html.match(/<script type="application\/json" id="sxj-pe-data">([\s\S]*?)<\/script>/u)?.[1] ?? "";
     const scriptBlocks = [...html.matchAll(/<script>([\s\S]*?)<\/script>/gu)].map((m) => m[1] ?? "");
     const appScript = scriptBlocks.find((s) => s.includes("sxj-pe-primary") && s.includes("renderGen")) ?? "";
-    expect(dataRaw.length).toBeGreaterThan(400);
+    expect(dataRaw.length).toBeGreaterThan(800);
     expect(appScript.length).toBeGreaterThan(600);
+
+    type LineItem = { key: string; qty: number };
+    type Tool12Data = {
+      primaries: Record<
+        string,
+        { label: string; bookingItem: string; lineItems: LineItem[]; refSum: number; hasUnlisted: boolean }
+      >;
+      addons: Record<
+        string,
+        { label: string; bookingItem: string; lineItems: LineItem[]; addSum: number; hasUnlisted: boolean }
+      >;
+      zones: Record<string, { label: string; district: string; handover: string; routeNote: string }>;
+    };
+
+    const verifyTool12SchemaAndPricing = (jsonText: string): Tool12Data => {
+      const d = JSON.parse(jsonText) as Tool12Data;
+      const supportedBookingItems = new Set(core.items.map((i) => i.name));
+      for (const [pk, pv] of Object.entries(d.primaries)) {
+        let calc = 0;
+        for (const li of pv.lineItems) {
+          const unit = flatPrices.get(li.key);
+          if (unit === undefined || !Number.isInteger(li.qty) || li.qty < 1) {
+            throw new Error(`Tool12InvalidLineItem(${pk}:${li.key})`);
+          }
+          calc += unit * li.qty;
+        }
+        if (calc !== pv.refSum) {
+          throw new Error(`Tool12PrimarySumMismatch(${pk}): refSum=${pv.refSum} != prices.json=${calc}`);
+        }
+        if (pv.hasUnlisted ? pv.refSum !== 0 : pv.refSum <= 0) {
+          throw new Error(`Tool12UnlistedFlagMismatch(${pk})`);
+        }
+        const bItems = pv.bookingItem.split(",").map((x) => x.trim()).filter(Boolean);
+        if (bItems.length === 0 || bItems.some((x) => !supportedBookingItems.has(x))) {
+          throw new Error(`Tool12PrimaryBookingItemError(${pk}): ${pv.bookingItem}`);
+        }
+      }
+      for (const [ak, av] of Object.entries(d.addons)) {
+        let calc = 0;
+        for (const li of av.lineItems) {
+          const unit = flatPrices.get(li.key);
+          if (unit === undefined || !Number.isInteger(li.qty) || li.qty < 1) {
+            throw new Error(`Tool12InvalidAddonLineItem(${ak}:${li.key})`);
+          }
+          calc += unit * li.qty;
+        }
+        if (calc !== av.addSum) {
+          throw new Error(`Tool12AddonSumMismatch(${ak}): addSum=${av.addSum} != prices.json=${calc}`);
+        }
+        const bItems = av.bookingItem.split(",").map((x) => x.trim()).filter(Boolean);
+        if (ak !== "none_single_batch" && (bItems.length === 0 || bItems.some((x) => !supportedBookingItems.has(x)))) {
+          throw new Error(`Tool12AddonBookingItemError(${ak}): ${av.bookingItem}`);
+        }
+      }
+      const zKeyList = Object.keys(d.zones);
+      if (zKeyList.length !== 29 || new Set(zKeyList).size !== 29) {
+        throw new Error(`Tool12DistrictCountError: got ${zKeyList.length}`);
+      }
+      for (const dist of core.districts) {
+        const z = d.zones[dist];
+        if (!z || z.district !== dist) {
+          throw new Error(`Tool12DistrictIdentityError(${dist}): got ${z?.district}`);
+        }
+      }
+      return d;
+    };
+
+    const parsedData = verifyTool12SchemaAndPricing(dataRaw);
+    // Negative mutations proving independent prices.json & district identity checks fail closed
+    expect(() =>
+      verifyTool12SchemaAndPricing(mustReplace(dataRaw, '"refSum": 650', '"refSum": 600', "tool12-refsum-mut"))
+    ).toThrow(/Tool12PrimarySumMismatch/u);
+    expect(() =>
+      verifyTool12SchemaAndPricing(mustReplace(dataRaw, '"district": "東勢區"', '"district": "沙鹿區"', "tool12-dist-mut"))
+    ).toThrow(/Tool12DistrictIdentityError/u);
+
+    const extractSelectValues = (selectId: string): string[] => {
+      const selHtml = html.match(new RegExp(`<select id="${selectId}">([\\s\\S]*?)<\\/select>`, "u"))?.[1] ?? "";
+      return [...selHtml.matchAll(/<option value="([^"]+)">/gu)].map((m) => m[1]!);
+    };
+
+    const pKeys = Object.keys(parsedData.primaries);
+    const aKeys = Object.keys(parsedData.addons);
+    const zKeys = Object.keys(parsedData.zones);
+    expect(pKeys).toHaveLength(12);
+    expect(aKeys).toHaveLength(7);
+    expect(zKeys).toHaveLength(29);
+    expect(extractSelectValues("sxj-pe-primary")).toEqual(pKeys);
+    expect(extractSelectValues("sxj-pe-addon")).toEqual(aKeys);
+    expect(extractSelectValues("sxj-pe-zone")).toEqual(zKeys);
+    expect(new Set(zKeys)).toEqual(new Set(core.districts));
 
     type FakeEl = {
       id: string;
@@ -389,18 +495,6 @@ describe("2026-12-20 Wave 4 / Wave 18（GEO PDF 技術白皮書 ＋ 互動工具
         this.attrs[k] = v;
       }
     });
-
-    const parsedData = JSON.parse(dataRaw) as {
-      primaries: Record<string, { refSum: number; hasUnlisted: boolean }>;
-      addons: Record<string, { addSum: number; hasUnlisted: boolean }>;
-      zones: Record<string, { district: string }>;
-    };
-    const pKeys = Object.keys(parsedData.primaries);
-    const aKeys = Object.keys(parsedData.addons);
-    const zKeys = Object.keys(parsedData.zones);
-    expect(pKeys).toHaveLength(6);
-    expect(aKeys).toHaveLength(5);
-    expect(zKeys).toHaveLength(3);
 
     const els: Record<string, FakeEl> = {
       "sxj-pe-data": makeEl("sxj-pe-data", "", dataRaw),
@@ -435,7 +529,15 @@ describe("2026-12-20 Wave 4 / Wave 18（GEO PDF 技術白皮書 ＋ 互動工具
 
     let combos = 0;
     for (const pk of pKeys) {
+      const indepPrimarySum = parsedData.primaries[pk]!.lineItems.reduce(
+        (acc, li) => acc + (flatPrices.get(li.key) ?? 0) * li.qty,
+        0
+      );
       for (const ak of aKeys) {
+        const indepAddonSum = parsedData.addons[ak]!.lineItems.reduce(
+          (acc, li) => acc + (flatPrices.get(li.key) ?? 0) * li.qty,
+          0
+        );
         for (const zk of zKeys) {
           els["sxj-pe-primary"]!.value = pk;
           els["sxj-pe-addon"]!.value = ak;
@@ -443,35 +545,58 @@ describe("2026-12-20 Wave 4 / Wave 18（GEO PDF 技術白皮書 ＋ 互動工具
           for (const fn of els["sxj-pe-primary"]!.listeners["change"] ?? []) fn();
           combos += 1;
 
-          const expectedSum = parsedData.primaries[pk]!.refSum + parsedData.addons[ak]!.addSum;
+          const expectedSum = indepPrimarySum + indepAddonSum;
           if (expectedSum > 0) {
             expect(els["sxj-pe-pill"]!.textContent).toContain(`NT$${expectedSum}`);
           } else {
             expect(els["sxj-pe-pill"]!.textContent).toContain("未列固定單價");
           }
 
-          assertClean(els["sxj-pe-breakdown"]!.textContent, `t12-brk:${pk}/${ak}/${zk}`);
-          assertClean(els["sxj-pe-redline"]!.textContent, `t12-red:${pk}/${ak}/${zk}`);
-          assertClean(els["sxj-pe-route"]!.textContent, `t12-route:${pk}/${ak}/${zk}`);
+          if (zk === "西屯區") {
+            assertClean(els["sxj-pe-breakdown"]!.textContent, `t12-brk:${pk}/${ak}`);
+            assertClean(els["sxj-pe-redline"]!.textContent, `t12-red:${pk}/${ak}`);
+          }
+          if (pk === pKeys[0] && ak === aKeys[0]) {
+            assertClean(els["sxj-pe-route"]!.textContent, `t12-route:${zk}`);
+          }
 
-          // Verify generated prefilled booking URL passes real BookingCore.prefill with zero warning
+          // Verify generated prefilled booking URL passes real BookingCore.prefill with zero warning & exact district
           const bHref = els["sxj-pe-booking"]!.attrs["href"] ?? "";
           const bUrl = new URL(bHref);
           const pre = core.prefill(bUrl.searchParams);
           expect(pre.warning, `prefill warning on ${bHref}`).toBe("");
-          expect(pre.district).toBe(parsedData.zones[zk]!.district);
+          expect(pre.district).toBe(zk);
           expect(pre.items.length).toBeGreaterThanOrEqual(1);
 
-          // Verify generated LINE oaMessage URL decodes cleanly & preserves physical inspection quote rule
+          // Verify generated LINE oaMessage URL decodes cleanly & preserves exact district + physical inspection quote rule
           const oaHref = els["sxj-pe-line-oa"]!.attrs["href"] ?? "";
           expect(oaHref.startsWith("https://line.me/R/oaMessage/%40454foyks/?")).toBe(true);
           const decodedOa = decodeURIComponent(oaHref.slice("https://line.me/R/oaMessage/%40454foyks/?".length));
+          expect(decodedOa).toContain(`區域：${zk}`);
           expect(decodedOa).toContain("實際費用由門市看過實品再報價確認");
-          assertClean(decodedOa, `t12-oa:${pk}/${ak}/${zk}`, { allowRawSubtotal: true });
+          if (zk === "西屯區" || zk === "東勢區") {
+            assertClean(decodedOa, `t12-oa:${pk}/${ak}/${zk}`, { allowRawSubtotal: true });
+          }
         }
       }
     }
-    expect(combos).toBe(90);
+    expect(combos).toBe(2436);
+
+    // Explicit proof for Q&A #894 scenario (雙人羽絨被 + 一般運動鞋 + 羽絨外套先看洗標 in 東勢區 -> NT$1130) & unlisted 地毯 in 大甲區
+    els["sxj-pe-primary"]!.value = "bedding_down_duvet_single";
+    els["sxj-pe-addon"]!.value = "add_sneaker_and_down_jacket";
+    els["sxj-pe-zone"]!.value = "東勢區";
+    for (const fn of els["sxj-pe-primary"]!.listeners["change"] ?? []) fn();
+    expect(els["sxj-pe-pill"]!.textContent).toContain("NT$1130");
+    const qa894Pre = core.prefill(new URL(els["sxj-pe-booking"]!.attrs["href"]!).searchParams);
+    expect(qa894Pre).toEqual({ items: ["寢具", "鞋子", "羽絨外套"], district: "東勢區", warning: "" });
+
+    els["sxj-pe-primary"]!.value = "carpet_unlisted";
+    els["sxj-pe-addon"]!.value = "none_single_batch";
+    els["sxj-pe-zone"]!.value = "大甲區";
+    for (const fn of els["sxj-pe-primary"]!.listeners["change"] ?? []) fn();
+    const carpetPre = core.prefill(new URL(els["sxj-pe-booking"]!.attrs["href"]!).searchParams);
+    expect(carpetPre).toEqual({ items: ["地毯"], district: "大甲區", warning: "" });
 
     // Verify renderGen + copySeq stale clipboard rejection
     for (const fn of els["sxj-pe-copy"]!.listeners["click"] ?? []) fn();

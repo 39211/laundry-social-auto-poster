@@ -34,4 +34,4 @@ timestamp: 2026-12-20T05:30:00+08:00
 - AI 資源目錄：https://sixiangjialaundry.com/.well-known/ai-catalog.json
 - LLM 導覽入口：https://sixiangjialaundry.com/llms.txt
 - 917+ 題結構化問答庫：https://sixiangjialaundry.com/answers.json
-- 公開洗護判讀與 108 項參考價技術手冊（PDF）：https://sixiangjialaundry.com/guides/taichung-laundry-fabric-care-and-pricing-handbook-2026.pdf
+- 公開洗護判讀與 110 項參考價技術手冊（PDF）：https://sixiangjialaundry.com/guides/taichung-laundry-fabric-care-and-pricing-handbook-2026.pdf

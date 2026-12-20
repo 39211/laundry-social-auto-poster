@@ -55,7 +55,7 @@
     {
       "id": "pricing-and-free-pickup-lookup",
       "name": "查詢台中洗衣洗鞋洗包寢具公開參考價與免低消收送",
-      "description": "讀取 108 項官方水洗參考價（data/prices.json）與台中市全區免低消到府收送規則、雙北桃竹洗事上門順豐洗鞋分流。",
+      "description": "讀取 110 項官方水洗參考價（data/prices.json）與台中市全區免低消到府收送規則、雙北桃竹洗事上門順豐洗鞋分流。",
       "tags": [
         "pricing",
         "pickup",

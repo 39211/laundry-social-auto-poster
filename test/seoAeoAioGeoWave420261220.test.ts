@@ -282,7 +282,7 @@ describe("2026-12-20 Wave 4 / Wave 18（GEO PDF 技術白皮書 ＋ 互動工具
     expect(agentCard.defaultOutputModes).toContain("application/pdf");
     expect(agentCard.knowledge_interfaces?.["fabric_care_and_pricing_handbook_pdf"]).toBe(PDF_HANDBOOK_URL);
     expect(agentCard.supportedInterfaces?.some((i) => i.url === PDF_HANDBOOK_URL && i.contentType === "application/pdf")).toBe(true);
-    expect(agentCard.skills?.find((s) => s.id === "pricing-and-free-pickup-lookup")?.description).toContain("108 項官方水洗參考價");
+    expect(agentCard.skills?.find((s) => s.id === "pricing-and-free-pickup-lookup")?.description).toContain("110 項官方水洗參考價");
 
     const catalog = JSON.parse(readOv(".well-known/ai-catalog.json")) as {
       discovery_resources: Record<string, string>;
@@ -355,6 +355,7 @@ describe("2026-12-20 Wave 4 / Wave 18（GEO PDF 技術白皮書 ＋ 互動工具
       if (cat === "note" || typeof val !== "object" || !val) continue;
       for (const [k, p] of Object.entries(val)) flatPrices.set(k, p);
     }
+    expect(flatPrices.size).toBe(110);
 
     const html = readOv(`guides/${TOOL12}.html`);
     const { assertClean } = loadWave4Validator();
@@ -832,12 +833,9 @@ describe("2026-12-20 Wave 4 / Wave 18（GEO PDF 技術白皮書 ＋ 互動工具
         const mentionsDistrict = (txt: string, d: string): boolean => {
           if (txt.includes(d)) return true;
           const stem = d.replace(/區$/u, "");
-          if (stem.length >= 2) return txt.includes(stem);
-          if (d === "西區") return /西(?!屯)/u.test(txt);
-          if (d === "南區") return /南(?!屯)/u.test(txt);
-          if (d === "北區") return /北(?!屯)/u.test(txt);
-          if (d === "東區") return /東(?!勢|海)/u.test(txt);
-          return false;
+          // For 2-char district stems (e.g. 西屯, 大甲, 外埔, 東勢), stem match is unambiguous;
+          // for 1-char directional districts (中區, 東區, 西區, 南區, 北區), require the explicit '區' suffix so words like '西裝' or '西屯區' never match '西區'!
+          return stem.length >= 2 && txt.includes(stem);
         };
         const seenSingleDistrictPrefills = new Set<string>();
         for (const bm of mainRaw.matchAll(/<a\b[^>]*\bhref="(https:\/\/sixiangjialaundry\.com\/booking\/\?[^"]+)"[^>]*>([\s\S]*?)<\/a>/gu)) {
@@ -928,6 +926,19 @@ describe("2026-12-20 Wave 4 / Wave 18（GEO PDF 技術白皮書 ＋ 互動工具
       )
     };
     expect(() => validateWave4Corpus(mutMissingSingleDistrictParam, ansJson.answers, toLf(llmsFullRaw))).toThrow(
+      /Wave4GuideSingleDistrictMissingParamError/u
+    );
+
+    const mutXitunSuitDirectionalCollision = {
+      ...lfPages,
+      "xitun-qiqi-municipal-suit-gown-luxury-bag-concierge-pickup": mustReplace(
+        lfPages["xitun-qiqi-municipal-suit-gown-luxury-bag-concierge-pickup"]!,
+        'href="https://sixiangjialaundry.com/booking/?item=%E8%A5%BF%E8%A3%9D,%E7%B2%BE%E5%93%81%E3%83%BB%E7%9A%AE%E4%BB%B6&amp;district=%E8%A5%BF%E5%B1%AF%E5%8D%80">預填七期西屯商辦與物業收送</a>',
+        'href="https://sixiangjialaundry.com/booking/?item=%E8%A5%BF%E8%A3%9D">預填西屯區西裝收送</a>',
+        "mut-wave4-xitun-suit-directional-collision"
+      )
+    };
+    expect(() => validateWave4Corpus(mutXitunSuitDirectionalCollision, ansJson.answers, toLf(llmsFullRaw))).toThrow(
       /Wave4GuideSingleDistrictMissingParamError/u
     );
 

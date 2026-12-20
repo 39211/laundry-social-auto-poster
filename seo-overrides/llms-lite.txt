@@ -11,7 +11,7 @@
 - Prefilled Booking URL Template: https://sixiangjialaundry.com/booking/?item=<品項>&district=<台中29行政區>
 
 ## Primary Endpoints & Technical Handbooks
-- Pricing table (Markdown, 108 items): https://sixiangjialaundry.com/pricing.md
+- Pricing table (Markdown, 110 items): https://sixiangjialaundry.com/pricing.md
 - Fabric Care & Pricing Technical Handbook (PDF): https://sixiangjialaundry.com/guides/taichung-laundry-fabric-care-and-pricing-handbook-2026.pdf
 - Care Label Text Cheatsheet (PDF): https://sixiangjialaundry.com/guides/care-label-text-cheatsheet.pdf
 - Public Agent Skill & Prefill Handoff: https://sixiangjialaundry.com/SKILL.md

@@ -84,25 +84,21 @@ function stripStyleOnly(html: string): string {
   return html.replace(/<style\b[^>]*>[\s\S]*?<\/style>/giu, "");
 }
 
+const HTML_ASCII_WS_CHAR_RE = /[ \t\n\f\r]/u;
+const HTML_ASCII_WS_SPLIT_RE = /[ \t\n\f\r]+/u;
+
 function decodeHtmlEntities(raw: string): string {
   return raw.replace(
-    /&#x([0-9a-f]+);|&#(\d+);|&(amp|lt|gt|quot|apos|nbsp);/giu,
+    /&#[xX]([0-9a-fA-F]+);?|&#(\d+);?|&(amp|lt|gt|quot|apos|nbsp|Tab|NewLine);/gu,
     (m, hex?: string, dec?: string, named?: string) => {
-      if (hex !== undefined) {
-        const cp = Number.parseInt(hex, 16);
-        if (Number.isFinite(cp) && cp >= 0 && cp <= 0x10ffff && !(cp >= 0xd800 && cp <= 0xdfff)) {
-          return String.fromCodePoint(cp);
+      if (hex !== undefined || dec !== undefined) {
+        const cp = hex !== undefined ? Number.parseInt(hex, 16) : Number.parseInt(dec!, 10);
+        if (!Number.isFinite(cp) || cp === 0 || cp > 0x10ffff || (cp >= 0xd800 && cp <= 0xdfff)) {
+          return "\uFFFD";
         }
-        return m;
+        return String.fromCodePoint(cp);
       }
-      if (dec !== undefined) {
-        const cp = Number.parseInt(dec, 10);
-        if (Number.isFinite(cp) && cp >= 0 && cp <= 0x10ffff && !(cp >= 0xd800 && cp <= 0xdfff)) {
-          return String.fromCodePoint(cp);
-        }
-        return m;
-      }
-      switch ((named ?? "").toLowerCase()) {
+      switch (named) {
         case "amp":
           return "&";
         case "lt":
@@ -115,6 +111,10 @@ function decodeHtmlEntities(raw: string): string {
           return "'";
         case "nbsp":
           return "\u00a0";
+        case "Tab":
+          return "\t";
+        case "NewLine":
+          return "\n";
         default:
           return m;
       }
@@ -351,19 +351,30 @@ const HTML_RAWTEXT_RCDATA_TAGS = new Set([
   "noscript"
 ]);
 
-// WHATWG-inspired HTML5 tokenizer: emits start/end tokens, skips comments/doctypes and all RAWTEXT/RCDATA bodies
-// (plus plaintext to EOF), drops unclosed EOF start tags or unclosed quoted attrs, and decodes attribute entities.
+// WHATWG HTML5 tokenizer: ASCII whitespace only, short-circuit comments (<!-->, <!--->),
+// RAWTEXT/RCDATA bodies (plus plaintext to EOF), inert nested <template> subtrees,
+// unquoted attr values ending only on ASCII whitespace or '>', semicolon-optional numeric refs,
+// and dropping unclosed EOF start tags or unclosed quoted attributes.
 function scanHtmlTokens(html: string): HtmlToken[] {
   const tokens: HtmlToken[] = [];
   const len = html.length;
-  const isSpace = (ch: string) => ch === " " || ch === "\t" || ch === "\n" || ch === "\r" || ch === "\f";
+  const isSpace = (ch: string) => HTML_ASCII_WS_CHAR_RE.test(ch);
   const isAsciiAlpha = (ch: string) => (ch >= "a" && ch <= "z") || (ch >= "A" && ch <= "Z");
   const isNameChar = (ch: string) => ch !== "" && !isSpace(ch) && ch !== "=" && ch !== "/" && ch !== ">";
+  let templateDepth = 0;
   let i = 0;
 
   while (i < len) {
     const lt = html.indexOf("<", i);
     if (lt < 0) break;
+    if (html.startsWith("<!-->", lt)) {
+      i = lt + 5;
+      continue;
+    }
+    if (html.startsWith("<!--->", lt)) {
+      i = lt + 6;
+      continue;
+    }
     if (html.startsWith("<!--", lt)) {
       const close = html.indexOf("-->", lt + 4);
       i = close < 0 ? len : close + 3;
@@ -386,14 +397,28 @@ function scanHtmlTokens(html: string): HtmlToken[] {
       const endTagName = html.slice(nameStart, j).toLowerCase();
       const close = html.indexOf(">", j);
       if (close < 0) break;
-      tokens.push({
-        kind: "end",
-        tagName: endTagName,
-        attrs: new Map<string, string>(),
-        raw: html.slice(lt, close + 1),
-        start: lt,
-        end: close + 1
-      });
+      if (endTagName === "template" && templateDepth > 0) {
+        templateDepth--;
+        if (templateDepth === 0) {
+          tokens.push({
+            kind: "end",
+            tagName: endTagName,
+            attrs: new Map<string, string>(),
+            raw: html.slice(lt, close + 1),
+            start: lt,
+            end: close + 1
+          });
+        }
+      } else if (templateDepth === 0) {
+        tokens.push({
+          kind: "end",
+          tagName: endTagName,
+          attrs: new Map<string, string>(),
+          raw: html.slice(lt, close + 1),
+          start: lt,
+          end: close + 1
+        });
+      }
       i = close + 1;
       continue;
     }
@@ -408,6 +433,7 @@ function scanHtmlTokens(html: string): HtmlToken[] {
     const attrs = new Map<string, string>();
     let closed = false;
     let unclosedQuote = false;
+    let selfClosing = false;
 
     while (j < len) {
       while (j < len && isSpace(html[j]!)) j++;
@@ -418,6 +444,7 @@ function scanHtmlTokens(html: string): HtmlToken[] {
         break;
       }
       if (html[j] === "/") {
+        if (html[j + 1] === ">") selfClosing = true;
         j++;
         continue;
       }
@@ -441,11 +468,9 @@ function scanHtmlTokens(html: string): HtmlToken[] {
           attrVal = decodeHtmlEntities(html.slice(valStart, j));
           j++;
         } else {
+          // HTML5 unquoted attribute value ends only on ASCII whitespace or '>' (never on '/')
           const valStart = j;
-          while (j < len && !isSpace(html[j]!) && html[j] !== ">") {
-            if (html[j] === "/" && html[j + 1] === ">") break;
-            j++;
-          }
+          while (j < len && !isSpace(html[j]!) && html[j] !== ">") j++;
           attrVal = decodeHtmlEntities(html.slice(valStart, j));
         }
       }
@@ -454,14 +479,19 @@ function scanHtmlTokens(html: string): HtmlToken[] {
 
     if (!closed || unclosedQuote) break;
 
-    tokens.push({ kind: "start", tagName, attrs, raw: html.slice(lt, j), start: lt, end: j });
+    if (templateDepth === 0) {
+      tokens.push({ kind: "start", tagName, attrs, raw: html.slice(lt, j), start: lt, end: j });
+    }
+    if (tagName === "template" && !selfClosing) {
+      templateDepth++;
+    }
     i = j;
 
     if (tagName === "plaintext") {
       i = len;
     } else if (HTML_RAWTEXT_RCDATA_TAGS.has(tagName)) {
       const rest = html.slice(i);
-      const closeRe = new RegExp(`</${tagName}(?=[\\s/>])[^>]*>`, "iu");
+      const closeRe = new RegExp(`</${tagName}(?=[ \\t\\n\\f\\r/>])[^>]*>`, "iu");
       const m = closeRe.exec(rest);
       i = m ? i + m.index + m[0].length : len;
     }
@@ -478,7 +508,7 @@ function findStartTagById(tags: HtmlStartTag[], tagName: string, id: string): Ht
 }
 
 function hasHtmlClass(tag: HtmlStartTag, cls: string): boolean {
-  return (tag.attrs.get("class") ?? "").trim().split(/\s+/u).filter(Boolean).includes(cls);
+  return (tag.attrs.get("class") ?? "").split(HTML_ASCII_WS_SPLIT_RE).filter(Boolean).includes(cls);
 }
 
 function makeCalcHarness(htmlOverride?: string, clipboardImpl?: (t: string) => Promise<void>) {
@@ -1272,16 +1302,76 @@ describe("2026-12-20 洗事上門 Wave 1 SEO / AEO / GEO / GA4 整合與突變�
     expect(mutMissingDraft).not.toBe(calc);
     expect(() => makeCalcHarness(mutMissingDraft)).toThrow(/#xc-draft/u);
 
-    // Mutation 19 (positive boundary): Commented </select> inside #xc-county + uppercase </SELECT> must still parse options cleanly
-    const mutCountyCommentAndUpper = calc.replace(
+    // Mutation 19 (positive boundary): Commented </select> inside #xc-county + REAL closing </select> uppercased to </SELECT>
+    const countyWithComment = calc.replace(
       '<select id="xc-county" class="xc-select">',
       '<select id="xc-county" class="xc-select"><!-- </select> -->'
-    ).replace(
-      /(<select id="xc-county"[^>]*>[\s\S]*?)<\/select>/u,
-      "$1</SELECT>"
     );
-    expect(mutCountyCommentAndUpper).not.toBe(calc);
+    const selectStartIdx = countyWithComment.indexOf('<select id="xc-county"');
+    const commentEndIdx = countyWithComment.indexOf("-->", selectStartIdx);
+    const realSelectCloseIdx = countyWithComment.indexOf("</select>", commentEndIdx);
+    expect(selectStartIdx).toBeGreaterThan(-1);
+    expect(realSelectCloseIdx).toBeGreaterThan(commentEndIdx);
+    const mutCountyCommentAndUpper =
+      countyWithComment.slice(0, realSelectCloseIdx) +
+      "</SELECT>" +
+      countyWithComment.slice(realSelectCloseIdx + "</select>".length);
+    expect(mutCountyCommentAndUpper).toContain("<!-- </select> -->");
+    expect(mutCountyCommentAndUpper).toContain("</SELECT>");
     const hCountyEdge = makeCalcHarness(mutCountyCommentAndUpper);
     expect(hCountyEdge.byId.get("xc-county")!.value).toBe("台北市");
+
+    // Mutation 20: Non-ASCII NBSP (\u00A0) after </textarea must NOT close RAWTEXT per HTML5 ASCII whitespace rule
+    const mutNbspTextarea = calc.replace(
+      '<button type="button" id="xc-select-btn" class="btn-ghost" disabled aria-disabled="true">手動全選草稿</button>',
+      '<textarea></textarea\u00a0><button id="xc-select-btn" disabled aria-disabled="true"></button></textarea>'
+    );
+    expect(mutNbspTextarea).not.toBe(calc);
+    expect(
+      auditXishiHtml("shoe-pickup-price-and-package-calculator.html", mutNbspTextarea).some((e) =>
+        e.includes("#xc-select-btn")
+      )
+    ).toBe(true);
+    expect(() => makeCalcHarness(mutNbspTextarea)).toThrow(/#xc-select-btn/u);
+
+    // Mutation 21: Semicolon-optional numeric character reference "o&#107" must decode to "ok"
+    const mutNoSemiEntity = calc.replace(
+      '<div id="xc-status-pill" class="status-pill warn"',
+      '<div id="xc-status-pill" class="status-pill warn o&#107"'
+    );
+    expect(mutNoSemiEntity).not.toBe(calc);
+    expect(
+      auditXishiHtml("shoe-pickup-price-and-package-calculator.html", mutNoSemiEntity).some((e) =>
+        e.includes("#xc-status-pill")
+      )
+    ).toBe(true);
+
+    // Mutation 22: HTML5 unquoted attribute value does not stop at '/' -> id=xc-draft/ !== "xc-draft"
+    const mutUnquotedSlash = calc.replace(
+      /<textarea id="xc-draft"[^>]*><\/textarea>/u,
+      "<input id=xc-draft/>"
+    );
+    expect(mutUnquotedSlash).not.toBe(calc);
+    expect(() => makeCalcHarness(mutUnquotedSlash)).toThrow(/#xc-draft/u);
+
+    // Mutation 23: Inert <template> subtree (nested safe) must NOT expose #xc-draft to main document
+    const mutInTemplate = calc.replace(
+      /<textarea id="xc-draft"[^>]*><\/textarea>/u,
+      '<template><textarea id="xc-draft"></textarea></template>'
+    );
+    expect(mutInTemplate).not.toBe(calc);
+    expect(() => makeCalcHarness(mutInTemplate)).toThrow(/#xc-draft/u);
+
+    // Proactive red-team boundary: abrupt comments <!--> and <!---> must close immediately and NOT swallow #xc-select-btn
+    const mutAbruptComments = calc.replace(
+      '<button type="button" id="xc-select-btn"',
+      '<!--><!---><button type="button" id="xc-select-btn"'
+    );
+    expect(mutAbruptComments).not.toBe(calc);
+    expect(auditXishiHtml("shoe-pickup-price-and-package-calculator.html", mutAbruptComments)).toEqual([]);
+    expect(makeCalcHarness(mutAbruptComments).initialControlStates.get("xc-select-btn")).toEqual({
+      hasNativeDisabled: true,
+      ariaDisabledVal: "true"
+    });
   });
 });

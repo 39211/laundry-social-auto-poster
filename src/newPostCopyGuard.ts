@@ -43,6 +43,7 @@ function trimUnbalancedClosingDelims(raw: string, precedingChar: string): string
     ["(", ")"],
     ["[", "]"]
   ];
+  let closingSingleQuoteStripped = false;
   let changed = true;
   while (changed) {
     changed = false;
@@ -56,8 +57,9 @@ function trimUnbalancedClosingDelims(raw: string, precedingChar: string): string
         }
       }
     }
-    if (precedingChar === "'" && out.endsWith("'") && (out.split("'").length - 1) % 2 === 1) {
+    if (!closingSingleQuoteStripped && precedingChar === "'" && out.endsWith("'")) {
       out = out.slice(0, -1);
+      closingSingleQuoteStripped = true;
       changed = true;
     }
   }

@@ -87,6 +87,36 @@ function stripStyleOnly(html: string): string {
 const HTML_ASCII_WS_CHAR_RE = /[ \t\n\f\r]/u;
 const HTML_ASCII_WS_SPLIT_RE = /[ \t\n\f\r]+/u;
 
+const HTML5_WIN1252_C1: Readonly<Record<number, number>> = {
+  0x80: 0x20ac,
+  0x82: 0x201a,
+  0x83: 0x0192,
+  0x84: 0x201e,
+  0x85: 0x2026,
+  0x86: 0x2020,
+  0x87: 0x2021,
+  0x88: 0x02c6,
+  0x89: 0x2030,
+  0x8a: 0x0160,
+  0x8b: 0x2039,
+  0x8c: 0x0152,
+  0x8e: 0x017d,
+  0x91: 0x2018,
+  0x92: 0x2019,
+  0x93: 0x201c,
+  0x94: 0x201d,
+  0x95: 0x2022,
+  0x96: 0x2013,
+  0x97: 0x2014,
+  0x98: 0x02dc,
+  0x99: 0x2122,
+  0x9a: 0x0161,
+  0x9b: 0x203a,
+  0x9c: 0x0153,
+  0x9e: 0x017e,
+  0x9f: 0x0178
+};
+
 function decodeHtmlEntities(raw: string): string {
   return raw.replace(
     /&#[xX]([0-9a-fA-F]+);?|&#(\d+);?|&(amp|lt|gt|quot|apos|nbsp|Tab|NewLine);/gu,
@@ -96,7 +126,8 @@ function decodeHtmlEntities(raw: string): string {
         if (!Number.isFinite(cp) || cp === 0 || cp > 0x10ffff || (cp >= 0xd800 && cp <= 0xdfff)) {
           return "\uFFFD";
         }
-        return String.fromCodePoint(cp);
+        const mapped = HTML5_WIN1252_C1[cp];
+        return String.fromCodePoint(mapped !== undefined ? mapped : cp);
       }
       switch (named) {
         case "amp":
@@ -326,6 +357,7 @@ interface HtmlStartTag {
   raw: string;
   start: number;
   end: number;
+  rawText?: string;
 }
 
 interface HtmlEndTag {
@@ -338,6 +370,26 @@ interface HtmlEndTag {
 }
 
 type HtmlToken = HtmlStartTag | HtmlEndTag;
+
+function asciiLower(s: string): string {
+  let out = "";
+  for (let idx = 0; idx < s.length; idx++) {
+    const code = s.charCodeAt(idx);
+    out += code >= 0x41 && code <= 0x5a ? String.fromCharCode(code + 32) : s[idx]!;
+  }
+  return out;
+}
+
+function asciiCaseInsensitivePattern(asciiWord: string): string {
+  return [...asciiWord]
+    .map((ch) => {
+      const code = ch.charCodeAt(0);
+      if (code >= 0x61 && code <= 0x7a) return `[${ch}${String.fromCharCode(code - 32)}]`;
+      if (code >= 0x41 && code <= 0x5a) return `[${String.fromCharCode(code + 32)}${ch}]`;
+      return ch.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    })
+    .join("");
+}
 
 const HTML_RAWTEXT_RCDATA_TAGS = new Set([
   "script",
@@ -394,7 +446,7 @@ function scanHtmlTokens(html: string): HtmlToken[] {
       }
       const nameStart = j;
       while (j < len && isNameChar(html[j]!)) j++;
-      const endTagName = html.slice(nameStart, j).toLowerCase();
+      const endTagName = asciiLower(html.slice(nameStart, j));
       const close = html.indexOf(">", j);
       if (close < 0) break;
       if (endTagName === "template" && templateDepth > 0) {
@@ -429,11 +481,10 @@ function scanHtmlTokens(html: string): HtmlToken[] {
 
     let j = lt + 1;
     while (j < len && isNameChar(html[j]!)) j++;
-    const tagName = html.slice(lt + 1, j).toLowerCase();
+    const tagName = asciiLower(html.slice(lt + 1, j));
     const attrs = new Map<string, string>();
     let closed = false;
     let unclosedQuote = false;
-    let selfClosing = false;
 
     while (j < len) {
       while (j < len && isSpace(html[j]!)) j++;
@@ -444,13 +495,12 @@ function scanHtmlTokens(html: string): HtmlToken[] {
         break;
       }
       if (html[j] === "/") {
-        if (html[j + 1] === ">") selfClosing = true;
         j++;
         continue;
       }
       const nameStart = j;
       while (j < len && isNameChar(html[j]!)) j++;
-      const attrName = html.slice(nameStart, j).toLowerCase();
+      const attrName = asciiLower(html.slice(nameStart, j));
       while (j < len && isSpace(html[j]!)) j++;
       let attrVal = "";
       if (j < len && html[j] === "=") {
@@ -479,10 +529,15 @@ function scanHtmlTokens(html: string): HtmlToken[] {
 
     if (!closed || unclosedQuote) break;
 
-    if (templateDepth === 0) {
-      tokens.push({ kind: "start", tagName, attrs, raw: html.slice(lt, j), start: lt, end: j });
+    const wasTopLevel = templateDepth === 0;
+    const startToken: HtmlStartTag | null = wasTopLevel
+      ? { kind: "start", tagName, attrs, raw: html.slice(lt, j), start: lt, end: j }
+      : null;
+    if (startToken) {
+      tokens.push(startToken);
     }
-    if (tagName === "template" && !selfClosing) {
+    // HTML5 <template> is NOT a void element: even <template/> enters an inert template depth level
+    if (tagName === "template") {
       templateDepth++;
     }
     i = j;
@@ -491,9 +546,17 @@ function scanHtmlTokens(html: string): HtmlToken[] {
       i = len;
     } else if (HTML_RAWTEXT_RCDATA_TAGS.has(tagName)) {
       const rest = html.slice(i);
-      const closeRe = new RegExp(`</${tagName}(?=[ \\t\\n\\f\\r/>])[^>]*>`, "iu");
+      // Pure ASCII case-insensitive match (no /i or /u flag) to prevent U+017F/U+212A Unicode folding
+      const closeRe = new RegExp(`</${asciiCaseInsensitivePattern(tagName)}(?=[ \\t\\n\\f\\r/>])[^>]*>`);
       const m = closeRe.exec(rest);
-      i = m ? i + m.index + m[0].length : len;
+      if (m) {
+        if (startToken && tagName === "script") {
+          startToken.rawText = rest.slice(0, m.index);
+        }
+        i = i + m.index + m[0].length;
+      } else {
+        i = len;
+      }
     }
   }
   return tokens;
@@ -513,11 +576,22 @@ function hasHtmlClass(tag: HtmlStartTag, cls: string): boolean {
 
 function makeCalcHarness(htmlOverride?: string, clipboardImpl?: (t: string) => Promise<void>) {
   const html = htmlOverride ?? readRel("seo-overrides/xishi/shoe-pickup-price-and-package-calculator.html");
-  const dataMatch = html.match(/<script type="application\/json" id="xishi-calc-data">([\s\S]*?)<\/script>/u);
-  if (!dataMatch?.[1]) throw new Error("Missing #xishi-calc-data");
-  const scriptMatch = html.match(/<script>\s*\(function \(\) \{\s*const MAINLAND_ALL_19[\s\S]*?<\/script>/u);
-  if (!scriptMatch?.[0]) throw new Error("Missing calculator inline script");
-  const js = scriptMatch[0].replace(/^<script>|<\/script>$/gu, "");
+  const tokens = scanHtmlTokens(html);
+  const tags = tokens.filter((t): t is HtmlStartTag => t.kind === "start");
+  const dataTag = findStartTagById(tags, "script", "xishi-calc-data");
+  if (!dataTag || dataTag.rawText === undefined) {
+    throw new Error("Missing top-level #xishi-calc-data script");
+  }
+  const calcScriptTag = tags.find((t) => {
+    if (t.tagName !== "script" || t.attrs.has("src")) return false;
+    const typeVal = asciiLower((t.attrs.get("type") ?? "").trim());
+    if (typeVal === "application/json" || typeVal === "application/ld+json") return false;
+    return t.rawText !== undefined && t.rawText.includes("xishi-calc-data");
+  });
+  if (!calcScriptTag || calcScriptTag.rawText === undefined) {
+    throw new Error("Missing top-level calculator inline script");
+  }
+  const js = calcScriptTag.rawText;
 
   class MockEl {
     id = "";
@@ -562,8 +636,6 @@ function makeCalcHarness(htmlOverride?: string, clipboardImpl?: (t: string) => P
     setSelectionRange() {}
   }
 
-  const tokens = scanHtmlTokens(html);
-  const tags = tokens.filter((t): t is HtmlStartTag => t.kind === "start");
   const byId = new Map<string, MockEl>();
   const initialControlStates = new Map<string, { hasNativeDisabled: boolean; ariaDisabledVal: string | null }>();
   for (const id of [
@@ -588,10 +660,8 @@ function makeCalcHarness(htmlOverride?: string, clipboardImpl?: (t: string) => P
       byId.set(id, new MockEl({ id }));
     }
   }
-  const dataTag = findStartTagById(tags, "script", "xishi-calc-data");
-  if (!dataTag) throw new Error("Missing required calculator element #xishi-calc-data");
   const dataEl = new MockEl({ id: "xishi-calc-data" });
-  dataEl.textContent = dataMatch[1];
+  dataEl.textContent = dataTag.rawText;
   byId.set("xishi-calc-data", dataEl);
 
   const countySelectIdx = tokens.findIndex(
@@ -701,6 +771,23 @@ describe("2026-12-20 洗事上門 Wave 1 SEO / AEO / GEO / GA4 整合與突變�
     expect(indexHtml).toContain('data-xishi-cta="cluster_top_calculator"');
     expect(indexHtml).toContain("專屬預約客服");
     expect(indexHtml).not.toContain("唯一預約客服");
+
+    // Assert 8/8 exact FAQ parity (title + stripped answer text) between JSON-LD FAQPage and DOM in xishi/index.html
+    const indexLd = extractJsonLdGraph(indexHtml);
+    const indexFaqNode = indexLd.find((n) => n["@type"] === "FAQPage");
+    const ldFaqs = (indexFaqNode?.mainEntity ?? []) as Array<{ name: string; acceptedAnswer: { text: string } }>;
+    const domFaqs = [...indexHtml.matchAll(/<article class="faq-item"[^>]*>\s*<h3>([\s\S]*?)<\/h3>\s*<p>([\s\S]*?)<\/p>/gu)].map(
+      (m) => ({
+        name: decodeHtmlEntities((m[1] ?? "").replace(/<[^>]+>/gu, "")).trim(),
+        text: decodeHtmlEntities((m[2] ?? "").replace(/<[^>]+>/gu, "")).trim()
+      })
+    );
+    expect(ldFaqs).toHaveLength(8);
+    expect(domFaqs).toHaveLength(8);
+    for (let i = 0; i < 8; i++) {
+      expect(domFaqs[i]!.name, `index.html FAQ #${i + 1} title`).toBe(ldFaqs[i]!.name);
+      expect(domFaqs[i]!.text, `index.html FAQ #${i + 1} answer`).toBe(ldFaqs[i]!.acceptedAnswer.text);
+    }
 
     const tyHtml = readRel("seo-overrides/xishi/taoyuan-shoe-pickup.html");
     const tyDesc = tyHtml.match(/<meta name="description" content="([^"]*)"/u)?.[1] ?? "";
@@ -1362,14 +1449,56 @@ describe("2026-12-20 洗事上門 Wave 1 SEO / AEO / GEO / GA4 整合與突變�
     expect(mutInTemplate).not.toBe(calc);
     expect(() => makeCalcHarness(mutInTemplate)).toThrow(/#xc-draft/u);
 
-    // Proactive red-team boundary: abrupt comments <!--> and <!---> must close immediately and NOT swallow #xc-select-btn
-    const mutAbruptComments = calc.replace(
-      '<button type="button" id="xc-select-btn"',
-      '<!--><!---><button type="button" id="xc-select-btn"'
+    // Win1252 C1 numeric character reference unit assertions (HTML5 §13.2.5.73)
+    expect(decodeHtmlEntities("&#128x")).toBe("€x");
+    expect(decodeHtmlEntities("&#x80;")).toBe("€");
+
+    // Mutation 24: <template/> is NOT a void element -> still increments templateDepth and keeps inner #xc-draft inert
+    const mutNonVoidTemplate = calc.replace(
+      /<textarea id="xc-draft"[^>]*><\/textarea>/u,
+      '<template><template/></template><textarea id="xc-draft"></textarea></template>'
     );
-    expect(mutAbruptComments).not.toBe(calc);
-    expect(auditXishiHtml("shoe-pickup-price-and-package-calculator.html", mutAbruptComments)).toEqual([]);
-    expect(makeCalcHarness(mutAbruptComments).initialControlStates.get("xc-select-btn")).toEqual({
+    expect(mutNonVoidTemplate).not.toBe(calc);
+    expect(() => makeCalcHarness(mutNonVoidTemplate)).toThrow(/#xc-draft/u);
+
+    // Mutation 25: Unicode Kelvin/long-s folding (</\u017Ftyle>) must NOT close <style> or escape <template>
+    const mutLongSStyle = calc.replace(
+      /<textarea id="xc-draft"[^>]*><\/textarea>/u,
+      '<template><style>/* </\u017Ftyle></template><input id=xc-draft> */</style></template>'
+    );
+    expect(mutLongSStyle).not.toBe(calc);
+    expect(() => makeCalcHarness(mutLongSStyle)).toThrow(/#xc-draft/u);
+
+    // Mutation 26: Wrapping calculator inline <script> inside <template> -> makeCalcHarness must throw (inert script)
+    const mutInertScript = calc.replace(
+      /(<script>\s*\(function \(\) \{\s*const MAINLAND_ALL_19[\s\S]*?<\/script>)/u,
+      "<template>$1</template>"
+    );
+    expect(mutInertScript).not.toBe(calc);
+    expect(() => makeCalcHarness(mutInertScript)).toThrow(/Missing top-level calculator inline script/u);
+
+    // Abrupt comment case A (standalone <!-->): must close immediately and NOT swallow #xc-select-btn
+    const mutAbruptCommentA = calc.replace(
+      '<button type="button" id="xc-select-btn"',
+      '<!--><button type="button" id="xc-select-btn"'
+    );
+    expect(mutAbruptCommentA).not.toBe(calc);
+    expect(mutAbruptCommentA).not.toContain("<!--->");
+    expect(auditXishiHtml("shoe-pickup-price-and-package-calculator.html", mutAbruptCommentA)).toEqual([]);
+    expect(makeCalcHarness(mutAbruptCommentA).initialControlStates.get("xc-select-btn")).toEqual({
+      hasNativeDisabled: true,
+      ariaDisabledVal: "true"
+    });
+
+    // Abrupt comment case B (standalone <!--->): must close immediately and NOT swallow #xc-select-btn
+    const mutAbruptCommentB = calc.replace(
+      '<button type="button" id="xc-select-btn"',
+      '<!---><button type="button" id="xc-select-btn"'
+    );
+    expect(mutAbruptCommentB).not.toBe(calc);
+    expect(mutAbruptCommentB).not.toContain("<!-->");
+    expect(auditXishiHtml("shoe-pickup-price-and-package-calculator.html", mutAbruptCommentB)).toEqual([]);
+    expect(makeCalcHarness(mutAbruptCommentB).initialControlStates.get("xc-select-btn")).toEqual({
       hasNativeDisabled: true,
       ariaDisabledVal: "true"
     });

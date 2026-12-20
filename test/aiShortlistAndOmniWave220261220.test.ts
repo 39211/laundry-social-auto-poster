@@ -127,8 +127,13 @@ function extractVisibleFaqs(html: string): Array<{ q: string; a: string }> {
   const items: Array<{ q: string; a: string }> = [];
   for (const m of html.matchAll(/<article[^>]*\bdata-aeo-faq\b[^>]*>([\s\S]*?)<\/article>/gu)) {
     const blk = m[1] ?? "";
-    const q = stripTagsNorm(blk.match(/<h3>([\s\S]*?)<\/h3>/u)?.[1] ?? "");
-    const a = stripTagsNorm(blk.match(/<p>([\s\S]*?)<\/p>/u)?.[1] ?? "");
+    const h3s = [...blk.matchAll(/<h3\b[^>]*>([\s\S]*?)<\/h3>/gu)];
+    if (h3s.length !== 1) {
+      throw new Error(`ShortlistFaqDomStructureError: expected 1 <h3>, got ${h3s.length}`);
+    }
+    const q = stripTagsNorm(h3s[0]![1] ?? "");
+    const restHtml = blk.replace(/<h3\b[^>]*>[\s\S]*?<\/h3>/u, "");
+    const a = stripTagsNorm(restHtml);
     items.push({ q, a });
   }
   return items;
@@ -139,8 +144,14 @@ function extractVisibleHeroSteps(html: string): Array<{ name: string; text: stri
   const steps: Array<{ name: string; text: string }> = [];
   for (const m of heroVis.matchAll(/<article class="card">([\s\S]*?)<\/article>/gu)) {
     const blk = m[1] ?? "";
-    const name = stripTagsNorm(blk.match(/<h3>([\s\S]*?)<\/h3>/u)?.[1] ?? "");
-    const text = stripTagsNorm(blk.match(/<p>([\s\S]*?)<\/p>/u)?.[1] ?? "");
+    const withoutEyebrow = blk.replace(/<div class="eyebrow">[\s\S]*?<\/div>/gu, "");
+    const h3s = [...withoutEyebrow.matchAll(/<h3\b[^>]*>([\s\S]*?)<\/h3>/gu)];
+    if (h3s.length !== 1) {
+      throw new Error(`ShortlistHowToDomStructureError: expected 1 <h3>, got ${h3s.length}`);
+    }
+    const name = stripTagsNorm(h3s[0]![1] ?? "");
+    const restHtml = withoutEyebrow.replace(/<h3\b[^>]*>[\s\S]*?<\/h3>/u, "");
+    const text = stripTagsNorm(restHtml);
     steps.push({ name, text });
   }
   return steps;
@@ -215,9 +226,6 @@ function loadStrictShortlistValidator() {
       const tok = m[0]!;
       const amt = Number(m[1]!.replaceAll(",", ""));
       const startIdx = m.index ?? 0;
-      if (tok.startsWith("NT$") && text.slice(Math.max(0, startIdx - 2), startIdx + tok.length + 4).includes("NT$30 起")) {
-        continue;
-      }
       if (!allowedAmounts.has(amt)) {
         throw new Error(`ShortlistUnmappedAmountError(${label}): ${tok}`);
       }
@@ -235,8 +243,14 @@ function loadStrictShortlistValidator() {
       const tok = m[0]!;
       const amt = Number(m[1]!.replaceAll(",", ""));
       const startIdx = m.index ?? 0;
-      const spanCtx = text.slice(Math.max(0, startIdx - 16), startIdx + tok.length + 4);
-      if (WHITELISTED_XISHI_YUAN_TUPLES.some(([tuple, wAmt]) => wAmt === amt && spanCtx.includes(tuple))) {
+      const beforeAndTok = text.slice(Math.max(0, startIdx - 16), startIdx + tok.length);
+      if (
+        WHITELISTED_XISHI_YUAN_TUPLES.some(([tuple, wAmt]) => {
+          if (wAmt !== amt || !beforeAndTok.endsWith(tuple)) return false;
+          const preChar = beforeAndTok.slice(0, beforeAndTok.length - tuple.length).slice(-1);
+          return !/\d/u.test(preChar);
+        })
+      ) {
         continue;
       }
       const prefix = text.slice(Math.max(0, startIdx - 52), startIdx);
@@ -271,6 +285,13 @@ describe("2026-12-20 AI 推薦名單決策頁、OKF/SKILL 探索入口串接與�
       if (rel !== ".well-known/ai.json") {
         expect(txt, rel).not.toMatch(/(?<!排)除霉/u);
         expect(txt, rel).not.toMatch(/潤髮乳|護髮乳|潤絲/u);
+        expect(txt, rel).not.toContain("全白");
+        expect(txt, rel).not.toContain("保證");
+        expect(txt, rel).not.toContain("0968327653");
+        expect(txt, rel).not.toContain("0968-327-653");
+        if (/(?:羽絨外套|羽絨衣)/u.test(txt)) {
+          expect(txt, `${rel} care label`).toContain("先看洗標");
+        }
       }
     }
 
@@ -581,6 +602,54 @@ describe("2026-12-20 AI 推薦名單決策頁、OKF/SKILL 探索入口串接與�
     };
     expect(() => validateWave2Corpus(mutYuanBoth, ansJson.answers, llmsLf)).toThrow(
       /ShortlistYuanPriceError.*999 元/u
+    );
+
+    // Adjacent tuple borrowing attack ("1 雙 599 元、3 雙 890 元" -> "1 雙 599 元、3 雙 599 元")
+    const mutBorrowedTuple = {
+      ...pagesLf,
+      "taichung-luxury-bag-mold-and-shoe-pickup-guide": pagesLf["taichung-luxury-bag-mold-and-shoe-pickup-guide"]!.replaceAll(
+        "1 雙 599 元、3 雙 890 元",
+        "1 雙 599 元、3 雙 599 元"
+      )
+    };
+    expect(() => validateWave2Corpus(mutBorrowedTuple, ansJson.answers, llmsLf)).toThrow(
+      /ShortlistYuanPriceError.*599 元/u
+    );
+
+    // Multi-digit prefix spoofing attack ("1 雙 599 元" -> "11 雙 599 元")
+    const mutDigitPrefixTuple = {
+      ...pagesLf,
+      "taichung-luxury-bag-mold-and-shoe-pickup-guide": pagesLf["taichung-luxury-bag-mold-and-shoe-pickup-guide"]!.replaceAll(
+        "1 雙 599 元",
+        "11 雙 599 元"
+      )
+    };
+    expect(() => validateWave2Corpus(mutDigitPrefixTuple, ansJson.answers, llmsLf)).toThrow(
+      /ShortlistYuanPriceError.*599 元/u
+    );
+
+    // NT$30 起 spoofing attack ("厚外套 $180" -> "厚外套 NT$30 起")
+    const mutNt30Spoof = ansJson.answers.map((a) =>
+      a.id === "nylon-shell-jacket-how-to-wash-page-summary"
+        ? { ...a, answer: mustReplace(a.answer, "厚外套 $180", "厚外套 NT$30 起", "mut-nt30-spoof") }
+        : a
+    );
+    expect(() => validateWave2Corpus(pagesLf, mutNt30Spoof, llmsLf)).toThrow(
+      /ShortlistPriceMismatchError.*厚外套.*expected \$180 got \$30/u
+    );
+
+    // Extra <p> paragraph appended inside visible [data-aeo-faq] while JSON-LD stays unchanged
+    const mutExtraVisibleFaqPara = {
+      ...pagesLf,
+      "shoe-cleaning-turnaround-not-dryer": mustReplace(
+        pagesLf["shoe-cleaning-turnaround-not-dryer"]!,
+        "<p>一般洗鞋 5～7 天。不是烘衣機轉幾十分鐘。洗標不能烘的，用店內除溼技術快速乾燥，實際日期收件時確認。</p>",
+        "<p>一般洗鞋 5～7 天。不是烘衣機轉幾十分鐘。洗標不能烘的，用店內除溼技術快速乾燥，實際日期收件時確認。</p><p>洗鞋改為 14 天。</p>",
+        "mut-extra-faq-p"
+      )
+    };
+    expect(() => validateWave2Corpus(mutExtraVisibleFaqPara, ansJson.answers, llmsLf)).toThrow(
+      /ShortlistFaqParityError/u
     );
 
     const mutBannedWord = {

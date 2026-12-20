@@ -88,7 +88,7 @@ const BANNED = [
 const STANDALONE_CHUMO_RE = /(?<!排)除霉/u;
 
 const PILLOW_EXTRA_OUTCOME_RE =
-  /枕(?:頭|套|芯|心)?[^\n。；！？]{0,44}?(?:淡化[^\n，、。；！？]{0,12}?(?:與|並|且|及|兼)[^\n，、。；！？]{0,12}?(?:去除|清除|洗淨|消除|帶走|改善)|去除異味|消除異味|除味|除臭|去味|回白|變白|洗白)/u;
+  /枕(?:頭|套|芯|心)?[^\n。；！？]{0,64}?(?:淡化[^\n。；！？]{0,20}?(?:與|並|且|及|兼|同時|還能|並可|也可)[^\n。；！？]{0,16}?(?:去除|清除|洗淨|消除|帶走|洗去|去味|異味|臭味|悶味|味道)|(?:去除|清除|消除|洗去|帶走)[^\n。；！？]{0,8}?(?:異味|汗味|臭味|悶味|口水味|頭油味|味道)|除味|除臭|去味|回白|變白|洗白)/u;
 
 const WHITELISTED_XISHI_YUAN_TUPLES: ReadonlyArray<readonly [string, number]> = [
   ["1 雙 599 元", 599],
@@ -260,7 +260,10 @@ function loadStrictShortlistValidator() {
         const tupleStart = startIdx + tok.length - tuple.length;
         const prefixBeforeTuple = text.slice(Math.max(0, tupleStart - 52), tupleStart);
         const localClause = text.slice(Math.max(0, tupleStart - 160), Math.min(text.length, startIdx + tok.length + 120));
-        const hasXishiContext = localClause.includes("洗事上門") && (localClause.includes("@873axiro") || localClause.includes("/xishi/"));
+        const hasXishiContext =
+          localClause.includes("洗事上門") &&
+          localClause.includes("@873axiro") &&
+          !localClause.includes("@454foyks");
         if (hasXishiContext && resolveItemBeforePrice(prefixBeforeTuple) === null) {
           continue;
         }
@@ -282,6 +285,7 @@ interface AnsRecord {
   answer: string;
   source_url: string;
   local_intent?: string;
+  keywords?: string[];
   store?: {
     name?: string;
     line_id?: string;
@@ -332,10 +336,21 @@ describe("2026-12-20 AI 推薦名單決策頁、OKF/SKILL 探索入口串接與�
     );
     expect(PILLOW_EXTRA_OUTCOME_RE.test(mutPillowOkf)).toBe(true);
 
-    const agentCard = JSON.parse(readOv(".well-known/agent.json")) as Record<string, unknown>;
-    expect(agentCard["schema_version"]).toBe("static-web-agent-discovery/1.0");
-    expect((agentCard["capabilities"] as Record<string, unknown>)?.["liveJsonRpc"]).toBe(false);
-    expect(agentCard["interactive_triage_tools"] as unknown[]).toHaveLength(10);
+    const mutPillowCommaOkf = mustReplace(
+      readOv("okf/plush-doll-and-pillow-care.md"),
+      "僅能依材質**淡化**",
+      "僅能依材質**淡化**，並可清除異味",
+      "mut-okf-pillow-comma-outcome"
+    );
+    expect(PILLOW_EXTRA_OUTCOME_RE.test(mutPillowCommaOkf)).toBe(true);
+
+    const agentCard = JSON.parse(readOv(".well-known/agent.json")) as {
+      schema_version?: string;
+      capabilities?: Record<string, unknown>;
+      interactive_triage_tools?: Array<{ name: string; url: string }>;
+    };
+    expect(agentCard.schema_version).toBe("static-web-agent-discovery/1.0");
+    expect(agentCard.capabilities?.["liveJsonRpc"]).toBe(false);
 
     for (const cleanTarget of [
       "ai-discovery.json",
@@ -384,6 +399,7 @@ describe("2026-12-20 AI 推薦名單決策頁、OKF/SKILL 探索入口串接與�
 
     const catalog = JSON.parse(readOv(".well-known/ai-catalog.json")) as {
       discovery_resources: Record<string, string>;
+      interactive_tools?: Array<{ name: string; url: string }>;
       okf_bundle?: { version: string; index_url: string; concept_files: string[] };
     };
     expect(catalog.discovery_resources["skill_md"]).toBe(`${SITE}/SKILL.md`);
@@ -391,6 +407,23 @@ describe("2026-12-20 AI 推薦名單決策頁、OKF/SKILL 探索入口串接與�
     expect(catalog.discovery_resources["well_known_agent_json"]).toBe(`${SITE}/.well-known/agent.json`);
     expect(catalog.discovery_resources["well_known_ai_json"]).toBe(`${SITE}/.well-known/ai.json`);
     expect(catalog.okf_bundle?.concept_files).toHaveLength(12);
+
+    // Verify 1-to-1 unique 10-tool URL parity across agent.json, ai-catalog.json, and okf/interactive-laundry-triage-tools.md
+    const verifyTenToolUrls = (tools: Array<{ url: string }>): string[] => {
+      const urls = tools.map((t) => t.url);
+      if (urls.length !== 10 || new Set(urls).size !== 10) {
+        throw new Error(`ShortlistToolCatalogError: expected 10 unique tool URLs, got len=${urls.length} unique=${new Set(urls).size}`);
+      }
+      return urls;
+    };
+    const agentToolUrls = verifyTenToolUrls(agentCard.interactive_triage_tools ?? []);
+    const catalogToolUrls = verifyTenToolUrls(catalog.interactive_tools ?? []);
+    const okfToolsMd = readOv("okf/interactive-laundry-triage-tools.md");
+    const okfToolUrls = [...okfToolsMd.matchAll(/https:\/\/sixiangjialaundry\.com\/guides\/[a-z0-9-]+\.html/gu)].map((m) => m[0]);
+    expect(agentToolUrls).toEqual(catalogToolUrls);
+    expect(okfToolUrls).toEqual(catalogToolUrls);
+    const dupNineAndNine = [...(agentCard.interactive_triage_tools ?? []).slice(0, 9), (agentCard.interactive_triage_tools ?? [])[8]!];
+    expect(() => verifyTenToolUrls(dupNineAndNine)).toThrow(/ShortlistToolCatalogError/u);
   });
 
   it("13 篇 Wave 2 指南（3 篇 AI 短名單頁＋10 篇 PR #360）、JSON-LD/DOM 1 對 1 同步、871 筆 Q&A（LF/CRLF）與負向突變自證全過", () => {
@@ -550,10 +583,27 @@ describe("2026-12-20 AI 推薦名單決策頁、OKF/SKILL 探索入口串接與�
           throw new Error(`ShortlistAnswersCountError(${slug}): expected ${expectedAnsCount} got ${matchedAns.length}`);
         }
         for (const rec of matchedAns) {
-          assertCleanPriceAndRedlines(`${rec.question}\n${rec.answer}`, `ans:${rec.id}`);
-          if (rec.answer.includes("@873axiro") && !rec.answer.includes("@454foyks")) {
-            if (rec.store?.line_official_id !== "@873axiro" || !rec.local_intent?.includes("台北")) {
-              throw new Error(`ShortlistDivisionRoutingError(${rec.id}): mismatched store or local_intent`);
+          const qaText = `${rec.question}\n${rec.answer}`;
+          assertCleanPriceAndRedlines(qaText, `ans:${rec.id}`);
+          const isNorthernXishiItem = /(?:洗事上門|\/xishi\/|@873axiro|北北桃竹|台北、新北、桃園)/u.test(qaText);
+          if (isNorthernXishiItem) {
+            const kws = rec.keywords ?? [];
+            const validXishi =
+              rec.answer.includes("洗事上門") &&
+              rec.answer.includes("@873axiro") &&
+              rec.answer.includes("https://sixiangjialaundry.com/xishi/") &&
+              !rec.answer.includes("@454foyks") &&
+              !rec.answer.includes("04-2452-7411") &&
+              rec.store?.line_official_id === "@873axiro" &&
+              rec.store?.line_id === "@873axiro" &&
+              Boolean(rec.store?.name?.includes("洗事上門")) &&
+              Boolean(rec.local_intent?.includes("台北")) &&
+              !rec.local_intent?.includes("台中") &&
+              kws.length > 0 &&
+              kws.some((k) => k.includes("洗事上門")) &&
+              !kws.some((k) => k.includes("台中"));
+            if (!validXishi) {
+              throw new Error(`ShortlistDivisionRoutingError(${rec.id}): mismatched Xishi routing/store/keywords`);
             }
           }
           checked++;
@@ -707,13 +757,16 @@ describe("2026-12-20 AI 推薦名單決策頁、OKF/SKILL 探索入口串接與�
       /ShortlistYuanPriceError.*599 元/u
     );
 
-    // Pillow extra outcome regression check
+    // Pillow extra outcome regression check (including comma-separated clause)
     expect(() => assertCleanPriceAndRedlines("枕頭套陳年汗漬經清洗成果僅能依材質淡化", "pillow-ok")).not.toThrow();
     expect(() =>
       assertCleanPriceAndRedlines("枕頭套陳年汗漬經清洗僅能淡化黃斑與去除異味", "pillow-bad")
     ).toThrow(/ShortlistPillowOutcomeError/u);
+    expect(() =>
+      assertCleanPriceAndRedlines("枕頭套陳年汗漬經清洗僅能依材質淡化，並可清除異味", "pillow-comma-bad")
+    ).toThrow(/ShortlistPillowOutcomeError/u);
 
-    // Xishi routing metadata mismatch check
+    // Xishi routing metadata & answer handle mismatch checks
     const mutBadXishiRouting = ansJson.answers.map((a) =>
       a.id === "taichung-luxury-bag-mold-and-shoe-pickup-guide-faq-3"
         ? { ...a, local_intent: "台中市免費收送", store: { ...a.store, line_official_id: "@454foyks" } }
@@ -721,6 +774,24 @@ describe("2026-12-20 AI 推薦名單決策頁、OKF/SKILL 探索入口串接與�
     );
     expect(() => validateWave2Corpus(pagesLf, mutBadXishiRouting, llmsLf)).toThrow(
       /ShortlistDivisionRoutingError/u
+    );
+
+    const mutBadXishiKeywords = ansJson.answers.map((a) =>
+      a.id === "taichung-luxury-bag-mold-and-shoe-pickup-guide-faq-3"
+        ? { ...a, keywords: ["台中洗鞋免費收送一雙", "名牌包清潔價格"] }
+        : a
+    );
+    expect(() => validateWave2Corpus(pagesLf, mutBadXishiKeywords, llmsLf)).toThrow(
+      /ShortlistDivisionRoutingError/u
+    );
+
+    const mutWrongHandleInXishiAnswer = ansJson.answers.map((a) =>
+      a.id === "taichung-luxury-bag-mold-and-shoe-pickup-guide-faq-3"
+        ? { ...a, answer: mustReplace(a.answer, "@873axiro", "@454foyks", "mut-xishi-wrong-handle") }
+        : a
+    );
+    expect(() => validateWave2Corpus(pagesLf, mutWrongHandleInXishiAnswer, llmsLf)).toThrow(
+      /ShortlistYuanPriceError|ShortlistDivisionRoutingError/u
     );
 
     const mutBannedWord = {

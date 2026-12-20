@@ -117,35 +117,44 @@ function auditXishiHtml(file: string, html: string): string[] {
     if (scanContent.includes(w)) errors.push(`${file}: banned word in HTML/script/data: ${w}`);
   }
 
+  // Scan real HTML start tags via tokenizer (skips script/style/comments, honors quoted attribute values)
+  const tags = scanHtmlStartTags(html);
+
   // Every @873axiro anchor must have data-xishi-cta
-  const lineAnchors = [...html.matchAll(/<a\b[^>]*href="[^"]*(?:@873axiro|%40873axiro)[^"]*"[^>]*>/giu)].map(
-    (m) => m[0]
-  );
+  const lineAnchors = tags.filter((t) => {
+    if (t.tagName !== "a") return false;
+    const href = t.attrs.get("href") ?? "";
+    return href.includes("@873axiro") || href.toLowerCase().includes("%40873axiro");
+  });
   if (lineAnchors.length === 0) errors.push(`${file}: expected at least 1 @873axiro anchor`);
   for (const tag of lineAnchors) {
-    if (!/\bdata-xishi-cta="[^"]+"/u.test(tag)) {
-      errors.push(`${file}: @873axiro anchor missing data-xishi-cta: ${tag}`);
+    if (!(tag.attrs.get("data-xishi-cta") ?? "").trim()) {
+      errors.push(`${file}: @873axiro anchor missing data-xishi-cta: ${tag.raw}`);
     }
   }
 
   // Calculator copy button must NOT carry data-xishi-cta, and static no-JS HTML must fail closed (warn + native disabled + aria-disabled="true")
   if (file === "shoe-pickup-price-and-package-calculator.html") {
-    const copyBtn = html.match(/<button\b[^>]*id="xc-copy-btn"[^>]*>/iu)?.[0] ?? "";
-    const selectBtn = html.match(/<button\b[^>]*id="xc-select-btn"[^>]*>/iu)?.[0] ?? "";
-    const fieldsetTag = html.match(/<fieldset\b[^>]*id="xc-fieldset"[^>]*>/iu)?.[0] ?? "";
-    const statusPillTag = html.match(/<div\b[^>]*id="xc-status-pill"[^>]*>/iu)?.[0] ?? "";
+    const copyBtn = findStartTagById(tags, "button", "xc-copy-btn");
+    const selectBtn = findStartTagById(tags, "button", "xc-select-btn");
+    const fieldsetTag = findStartTagById(tags, "fieldset", "xc-fieldset");
+    const statusPillTag = findStartTagById(tags, "div", "xc-status-pill");
     if (!copyBtn) errors.push(`${file}: missing #xc-copy-btn`);
-    if (/\bdata-xishi-cta=/iu.test(copyBtn)) errors.push(`${file}: #xc-copy-btn must not have data-xishi-cta`);
-    const checkStaticDisabled = (label: string, tag: string) => {
-      const { hasNativeDisabled, ariaDisabledVal } = parseStaticControlAttrs(tag);
-      if (!hasNativeDisabled || ariaDisabledVal !== "true") {
+    if (copyBtn?.attrs.has("data-xishi-cta")) errors.push(`${file}: #xc-copy-btn must not have data-xishi-cta`);
+    const checkStaticDisabled = (label: string, tag: HtmlStartTag | null) => {
+      if (!tag || !tag.attrs.has("disabled") || tag.attrs.get("aria-disabled") !== "true") {
         errors.push(`${file}: ${label} must be disabled and aria-disabled="true" in static no-JS HTML`);
       }
     };
     checkStaticDisabled("#xc-copy-btn", copyBtn);
     checkStaticDisabled("#xc-select-btn", selectBtn);
     checkStaticDisabled("#xc-fieldset", fieldsetTag);
-    if (!statusPillTag.includes("status-pill warn") || statusPillTag.includes("status-pill ok")) {
+    if (
+      !statusPillTag ||
+      !hasHtmlClass(statusPillTag, "status-pill") ||
+      !hasHtmlClass(statusPillTag, "warn") ||
+      hasHtmlClass(statusPillTag, "ok")
+    ) {
       errors.push(`${file}: static #xc-status-pill must default to warn (not ok) without JS`);
     }
   }
@@ -281,21 +290,109 @@ function makeAnalyticsHarness() {
   };
 }
 
-const NATIVE_DISABLED_ATTR_RE = /(?:^|\s)disabled(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))?(?=[\s/>])/iu;
-const ARIA_DISABLED_ATTR_RE = /(?:^|\s)aria-disabled\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s/>]+))/iu;
-const PAIR_BTN_CLASS_ATTR_RE = /(?:^|\s)class\s*=\s*(?:"[^"]*\bpair-btn\b[^"]*"|'[^']*\bpair-btn\b[^']*')/iu;
-
-function extractTagAttrs(tag: string): string {
-  return tag.replace(/^<[a-z0-9-]+/iu, "").replace(/\s*\/?>$/u, "");
+interface HtmlStartTag {
+  tagName: string;
+  attrs: Map<string, string>;
+  raw: string;
+  start: number;
+  end: number;
 }
 
-function parseStaticControlAttrs(tag: string): { hasNativeDisabled: boolean; ariaDisabledVal: string | null } {
-  if (!tag) return { hasNativeDisabled: false, ariaDisabledVal: null };
-  const attrs = extractTagAttrs(tag);
-  const hasNativeDisabled = NATIVE_DISABLED_ATTR_RE.test(attrs);
-  const ariaMatch = attrs.match(ARIA_DISABLED_ATTR_RE);
-  const ariaDisabledVal = ariaMatch ? (ariaMatch[1] ?? ariaMatch[2] ?? ariaMatch[3] ?? null) : null;
-  return { hasNativeDisabled, ariaDisabledVal };
+// Finite-state HTML start-tag tokenizer: skips comments, doctypes, closing tags, script/style bodies,
+// and tracks single/double/unquoted attribute values so quoted '>', 'disabled', 'id=' never spoof parsing.
+function scanHtmlStartTags(html: string): HtmlStartTag[] {
+  const tags: HtmlStartTag[] = [];
+  const len = html.length;
+  const isSpace = (ch: string) => ch === " " || ch === "\t" || ch === "\n" || ch === "\r" || ch === "\f";
+  const isAsciiAlpha = (ch: string) => (ch >= "a" && ch <= "z") || (ch >= "A" && ch <= "Z");
+  const isNameChar = (ch: string) => ch !== "" && !isSpace(ch) && ch !== "=" && ch !== "/" && ch !== ">";
+  let i = 0;
+
+  while (i < len) {
+    const lt = html.indexOf("<", i);
+    if (lt < 0) break;
+    if (html.startsWith("<!--", lt)) {
+      const close = html.indexOf("-->", lt + 4);
+      i = close < 0 ? len : close + 3;
+      continue;
+    }
+    if (html.startsWith("<!", lt) || html.startsWith("<?", lt)) {
+      const close = html.indexOf(">", lt + 2);
+      i = close < 0 ? len : close + 1;
+      continue;
+    }
+    if (html[lt + 1] === "/") {
+      const close = html.indexOf(">", lt + 2);
+      i = close < 0 ? len : close + 1;
+      continue;
+    }
+    if (!isAsciiAlpha(html[lt + 1] ?? "")) {
+      i = lt + 1;
+      continue;
+    }
+
+    let j = lt + 1;
+    while (j < len && isNameChar(html[j]!)) j++;
+    const tagName = html.slice(lt + 1, j).toLowerCase();
+    const attrs = new Map<string, string>();
+
+    while (j < len) {
+      while (j < len && isSpace(html[j]!)) j++;
+      if (j >= len) break;
+      if (html[j] === ">") {
+        j++;
+        break;
+      }
+      if (html[j] === "/") {
+        j++;
+        continue;
+      }
+      const nameStart = j;
+      while (j < len && isNameChar(html[j]!)) j++;
+      const attrName = html.slice(nameStart, j).toLowerCase();
+      while (j < len && isSpace(html[j]!)) j++;
+      let attrVal = "";
+      if (j < len && html[j] === "=") {
+        j++;
+        while (j < len && isSpace(html[j]!)) j++;
+        if (j < len && (html[j] === '"' || html[j] === "'")) {
+          const quote = html[j]!;
+          j++;
+          const valStart = j;
+          while (j < len && html[j] !== quote) j++;
+          attrVal = html.slice(valStart, j);
+          if (j < len && html[j] === quote) j++;
+        } else {
+          const valStart = j;
+          while (j < len && !isSpace(html[j]!) && html[j] !== ">") {
+            if (html[j] === "/" && html[j + 1] === ">") break;
+            j++;
+          }
+          attrVal = html.slice(valStart, j);
+        }
+      }
+      if (attrName && !attrs.has(attrName)) attrs.set(attrName, attrVal);
+    }
+
+    tags.push({ tagName, attrs, raw: html.slice(lt, j), start: lt, end: j });
+    i = j;
+
+    if (tagName === "script" || tagName === "style") {
+      const rest = html.slice(i);
+      const closeRe = new RegExp(`</${tagName}\\s*>`, "iu");
+      const m = closeRe.exec(rest);
+      i = m ? i + m.index + m[0].length : len;
+    }
+  }
+  return tags;
+}
+
+function findStartTagById(tags: HtmlStartTag[], tagName: string, id: string): HtmlStartTag | null {
+  return tags.find((t) => t.tagName === tagName && t.attrs.get("id") === id) ?? null;
+}
+
+function hasHtmlClass(tag: HtmlStartTag, cls: string): boolean {
+  return (tag.attrs.get("class") ?? "").trim().split(/\s+/u).filter(Boolean).includes(cls);
 }
 
 function makeCalcHarness(htmlOverride?: string, clipboardImpl?: (t: string) => Promise<void>) {
@@ -349,6 +446,7 @@ function makeCalcHarness(htmlOverride?: string, clipboardImpl?: (t: string) => P
     setSelectionRange() {}
   }
 
+  const tags = scanHtmlStartTags(html);
   const byId = new Map<string, MockEl>();
   const initialControlStates = new Map<string, { hasNativeDisabled: boolean; ariaDisabledVal: string | null }>();
   for (const id of [
@@ -358,12 +456,14 @@ function makeCalcHarness(htmlOverride?: string, clipboardImpl?: (t: string) => P
   ]) {
     if (id === "xc-fieldset" || id === "xc-copy-btn" || id === "xc-select-btn") {
       const tagName = id === "xc-fieldset" ? "fieldset" : "button";
-      const tagMatch = html.match(new RegExp(`<${tagName}\\b[^>]*id="${id}"[^>]*>`, "iu"));
-      const state = parseStaticControlAttrs(tagMatch?.[0] ?? "");
-      initialControlStates.set(id, state);
+      const tag = findStartTagById(tags, tagName, id);
+      if (!tag) throw new Error(`Missing required control <${tagName} id="${id}"> in calculator HTML`);
+      const hasNativeDisabled = tag.attrs.has("disabled");
+      const ariaDisabledVal = tag.attrs.get("aria-disabled") ?? null;
+      initialControlStates.set(id, { hasNativeDisabled, ariaDisabledVal });
       const attrs: Record<string, string> = { id };
-      if (state.hasNativeDisabled) attrs.disabled = "disabled";
-      if (state.ariaDisabledVal !== null) attrs["aria-disabled"] = state.ariaDisabledVal;
+      if (hasNativeDisabled) attrs.disabled = "disabled";
+      if (ariaDisabledVal !== null) attrs["aria-disabled"] = ariaDisabledVal;
       byId.set(id, new MockEl(attrs));
     } else {
       byId.set(id, new MockEl({ id }));
@@ -372,40 +472,44 @@ function makeCalcHarness(htmlOverride?: string, clipboardImpl?: (t: string) => P
   const dataEl = new MockEl({ id: "xishi-calc-data" });
   dataEl.textContent = dataMatch[1];
   byId.set("xishi-calc-data", dataEl);
-  const countySelectMatch = html.match(/<select\b[^>]*id="xc-county"[^>]*>([\s\S]*?)<\/select>/iu);
-  const countyOpts = [...(countySelectMatch?.[1] ?? "").matchAll(/<option\b([^>]*)>/giu)].map((m) => m[1] ?? "");
-  const selectedCountyTag = countyOpts.find((attrs) => /\bselected\b/iu.test(attrs)) ?? countyOpts[0] ?? "";
-  const defaultCounty = selectedCountyTag.match(/\bvalue="([^"]+)"/iu)?.[1] ?? "";
+
+  const countySelectTag = findStartTagById(tags, "select", "xc-county");
+  if (!countySelectTag) throw new Error("Missing <select id=\"xc-county\"> in calculator HTML");
+  const selectClose = html.indexOf("</select>", countySelectTag.end);
+  if (selectClose < 0) throw new Error("Unclosed <select id=\"xc-county\"> in calculator HTML");
+  const countyOpts = scanHtmlStartTags(html.slice(countySelectTag.end, selectClose)).filter((t) => t.tagName === "option");
+  const selectedCountyOpt = countyOpts.find((t) => t.attrs.has("selected")) ?? countyOpts[0];
+  const defaultCounty = selectedCountyOpt?.attrs.get("value") ?? "";
   if (!defaultCounty) throw new Error("Unable to parse default #xc-county option from calculator HTML");
   byId.get("xc-county")!.value = defaultCounty;
 
   const pairBtns: MockEl[] = [];
-  for (const m of html.matchAll(/<button\b[^>]*>/giu)) {
-    const tag = m[0];
-    const attrs = extractTagAttrs(tag);
-    if (!PAIR_BTN_CLASS_ATTR_RE.test(attrs)) continue;
-    const pVal = attrs.match(/(?:^|\s)data-pairs="([^"]+)"/iu)?.[1];
-    if (!pVal) throw new Error(`Missing data-pairs on .pair-btn: ${tag}`);
-    const pressed = attrs.match(/(?:^|\s)aria-pressed="([^"]+)"/iu)?.[1] ?? "false";
+  for (const tag of tags) {
+    if (tag.tagName !== "button" || !hasHtmlClass(tag, "pair-btn")) continue;
+    const pVal = tag.attrs.get("data-pairs");
+    if (!pVal) throw new Error(`Missing data-pairs on .pair-btn: ${tag.raw}`);
+    const pressed = tag.attrs.get("aria-pressed") ?? "false";
     pairBtns.push(new MockEl({ "data-pairs": pVal, "aria-pressed": pressed }));
   }
   expect(pairBtns.map((b) => b.getAttribute("data-pairs"))).toEqual(["1", "2", "3", "4", "5", "6+"]);
+
   const handoffChecked = new Map<string, boolean>();
-  for (const m of html.matchAll(/<input\b[^>]*name="xc-handoff"[^>]*>/giu)) {
-    const tag = m[0];
-    const val = tag.match(/\bvalue="([^"]+)"/iu)?.[1];
-    if (val) handoffChecked.set(val, /\bchecked\b/iu.test(tag));
+  for (const tag of tags) {
+    if (tag.tagName !== "input" || tag.attrs.get("name") !== "xc-handoff") continue;
+    const val = tag.attrs.get("value");
+    if (val) handoffChecked.set(val, tag.attrs.has("checked"));
   }
   const handoffInputs = ["in_person_box", "concierge", "office"].map((v) => {
     const el = new MockEl({ value: v });
     el.checked = handoffChecked.get(v) ?? false;
     return el;
   });
+
   const condChecked = new Map<string, boolean>();
-  for (const m of html.matchAll(/<input\b[^>]*name="xc-cond"[^>]*>/giu)) {
-    const tag = m[0];
-    const val = tag.match(/\bvalue="([^"]+)"/iu)?.[1];
-    if (val) condChecked.set(val, /\bchecked\b/iu.test(tag));
+  for (const tag of tags) {
+    if (tag.tagName !== "input" || tag.attrs.get("name") !== "xc-cond") continue;
+    const val = tag.attrs.get("value");
+    if (val) condChecked.set(val, tag.attrs.has("checked"));
   }
   const condInputs = ["mesh", "leather", "suede", "yellowing", "pu_peel", "hydrolysis"].map((v) => {
     const el = new MockEl({ value: v });
@@ -992,5 +1096,44 @@ describe("2026-12-20 洗事上門 Wave 1 SEO / AEO / GEO / GA4 整合與突變�
     );
     expect(mutDataClass).not.toBe(calc);
     expect(() => makeCalcHarness(mutDataClass)).toThrow();
+
+    // Mutation 11: Rename class="pair-btn" on the 3-pair button to class="pair-btn-alt" -> exact class token match must fail
+    const mutClassAlt = calc.replace(
+      '<button type="button" class="pair-btn" data-pairs="3"',
+      '<button type="button" class="pair-btn-alt" data-pairs="3"'
+    );
+    expect(mutClassAlt).not.toBe(calc);
+    expect(() => makeCalcHarness(mutClassAlt)).toThrow();
+
+    // Mutation 12: Spoof disabled and aria-disabled="true" inside single-quoted title attribute
+    const mutQuotedSpoof = calc.replace(
+      '<button type="button" id="xc-select-btn" class="btn-ghost" disabled aria-disabled="true">',
+      '<button id="xc-select-btn" title=\'x disabled aria-disabled="true"\'>'
+    );
+    expect(mutQuotedSpoof).not.toBe(calc);
+    const spoofErrs = auditXishiHtml("shoe-pickup-price-and-package-calculator.html", mutQuotedSpoof);
+    expect(spoofErrs.some((e) => e.includes("#xc-select-btn"))).toBe(true);
+    const hSpoof = makeCalcHarness(mutQuotedSpoof);
+    expect(hSpoof.initialControlStates.get("xc-select-btn")).toEqual({ hasNativeDisabled: false, ariaDisabledVal: null });
+
+    // Mutation 13: Rename id="xc-select-btn" to data-id="xc-select-btn" -> audit must catch & VM must throw (no fake stub)
+    const mutDataId = calc.replace(
+      '<button type="button" id="xc-select-btn" class="btn-ghost" disabled aria-disabled="true">',
+      '<button type="button" data-id="xc-select-btn" class="btn-ghost" disabled aria-disabled="true">'
+    );
+    expect(mutDataId).not.toBe(calc);
+    const dataIdErrs = auditXishiHtml("shoe-pickup-price-and-package-calculator.html", mutDataId);
+    expect(dataIdErrs.some((e) => e.includes("#xc-select-btn"))).toBe(true);
+    expect(() => makeCalcHarness(mutDataId)).toThrow(/#xc-select-btn|id="xc-select-btn"/u);
+
+    // Mutation 14 (positive boundary): Trailing boolean disabled attr after aria-disabled="true" must parse cleanly
+    const mutTrailingBool = calc.replace(
+      '<button type="button" id="xc-select-btn" class="btn-ghost" disabled aria-disabled="true">',
+      '<button id="xc-select-btn" aria-disabled="true" disabled>'
+    );
+    expect(mutTrailingBool).not.toBe(calc);
+    expect(auditXishiHtml("shoe-pickup-price-and-package-calculator.html", mutTrailingBool)).toEqual([]);
+    const hTrailing = makeCalcHarness(mutTrailingBool);
+    expect(hTrailing.initialControlStates.get("xc-select-btn")).toEqual({ hasNativeDisabled: true, ariaDisabledVal: "true" });
   });
 });

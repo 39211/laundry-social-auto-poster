@@ -79,7 +79,7 @@
     "Public Google Maps page exposed Maps feature id/CID, but did not expose a Google Places API place_id; CID is stored separately and not treated as place_id.",
     "Facebook canonical page, Instagram handle, phone, mobile/LINE, official LINE URL, and opening hours were cross-checked from public Facebook/Instagram search results on 2026-07-02.",
     "Holiday hours are managed as owner-approved overrides; no specific holiday date is emitted until it is explicitly verified.",
-    "2026-12-20 owner lock: public landline is 04-2452-7411; official LINE OA is @454foyks (https://line.me/R/ti/p/%40454foyks) is preferred for new Taichung bookings; the legacy mobile number remains only in existing Taichung homepage legacy-contact context and is not a Xishi channel. One Xitun manned storefront (not self-service coin laundry); citywide Taichung free pickup with no minimum order; no Donghai store; no 10km radius copy.",
+    "2026-12-20 owner lock: public landline is 04-2452-7411; official LINE OA @454foyks (https://line.me/R/ti/p/%40454foyks) is preferred for new Taichung bookings; the legacy mobile number remains only in existing Taichung homepage legacy-contact context and is not a Xishi channel. One Xitun manned storefront (not self-service coin laundry); citywide Taichung free pickup with no minimum order; no Donghai store; no 10km radius copy.",
     "2026-10-03: google_place_id filled from GBP writereview placeid ChIJ9dYthxMXaTQRd-ECY1op9EE (proof-rank-0929/directories/SUBMISSIONS.md). Does NOT invent ratings."
   ],
   "verification_status": {

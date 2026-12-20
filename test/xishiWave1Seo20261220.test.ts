@@ -605,23 +605,6 @@ function isExecutableClassicJsScriptType(typeAttr: string | null | undefined): b
   return HTML5_CLASSIC_JS_MIME_TYPES.has(asciiLower(trimmed));
 }
 
-const HTML5_VOID_TAGS = new Set([
-  "area",
-  "base",
-  "br",
-  "col",
-  "embed",
-  "hr",
-  "img",
-  "input",
-  "link",
-  "meta",
-  "param",
-  "source",
-  "track",
-  "wbr"
-]);
-
 const FAQ_INLINE_TAGS = new Set([
   "strong",
   "b",
@@ -638,7 +621,7 @@ const FAQ_INLINE_TAGS = new Set([
   "time"
 ]);
 
-const FAQ_STRUCTURE_TAGS = new Set(["h3", "p", "br", "ul", "ol", "li", "div"]);
+const FAQ_STRUCTURE_TAGS = new Set(["h3", "p", "br"]);
 
 function stripHtmlCommentsForText(raw: string): string {
   let out = "";
@@ -667,13 +650,13 @@ function normalizeFaqText(raw: string): string {
   return trimHtmlAsciiWs(raw.replace(HTML_ASCII_WS_SPLIT_RE, " "));
 }
 
-// Fail-closed canonical FAQ extractor: forbids any `hidden` attribute on ancestors, FAQ article, or descendants
-// (including void elements like <br hidden>), restricts inner tags to strict inline/structure allowlists,
-// rejects unclosed/nested <h3>/<p>/<article>, and injects ASCII space on <br>/structural boundaries.
+// Fail-closed canonical FAQ extractor (via negativa, zero ancestor stack):
+// 1. Strict SEO anti-cloaking contract: zero HTML `hidden` attributes anywhere on the audited FAQ page.
+// 2. Inside <article class="faq-item">, only inline tags + h3/p/br are permitted (no div/ul/ol/li/aside/etc.).
+// 3. Rejects nested/unclosed <h3>, <p>, and <article>; injects a single ASCII space on <br>/h3/p boundaries.
 function extractDomFaqsFromHtml(html: string): Array<{ name: string; text: string }> {
   const tokens = scanHtmlTokens(html);
   const faqs: Array<{ name: string; text: string }> = [];
-  const openEls: Array<{ tagName: string; hasHidden: boolean }> = [];
   let inArticle = false;
   let cursor = 0;
   let inH3 = false;
@@ -702,33 +685,21 @@ function extractDomFaqsFromHtml(html: string): Array<{ name: string; text: strin
   };
 
   for (const tok of tokens) {
+    // Strict SEO anti-cloaking policy: zero HTML `hidden` attributes anywhere on audited FAQ page.
+    if (tok.kind === "start" && tok.attrs.has("hidden")) {
+      throw new Error(`Hidden attribute is forbidden on SEO FAQ page: <${tok.tagName}>`);
+    }
+
     if (!inArticle) {
-      if (tok.kind === "start") {
-        if (tok.tagName === "article" && hasHtmlClass(tok, "faq-item")) {
-          if (openEls.some((e) => e.hasHidden) || tok.attrs.has("hidden")) {
-            throw new Error("Hidden attribute is forbidden on or inside FAQ markup");
-          }
-          openEls.push({ tagName: "article", hasHidden: false });
-          inArticle = true;
-          cursor = tok.end;
-          inH3 = false;
-          h3Count = 0;
-          h3Done = false;
-          inP = false;
-          h3Parts = [];
-          ansParts = [];
-          continue;
-        }
-        if (!HTML5_VOID_TAGS.has(tok.tagName) && tok.tagName !== "plaintext" && !HTML_RAWTEXT_RCDATA_TAGS.has(tok.tagName)) {
-          openEls.push({ tagName: tok.tagName, hasHidden: tok.attrs.has("hidden") });
-        }
-      } else {
-        for (let k = openEls.length - 1; k >= 0; k--) {
-          if (openEls[k]!.tagName === tok.tagName) {
-            openEls.length = k;
-            break;
-          }
-        }
+      if (tok.kind === "start" && tok.tagName === "article" && hasHtmlClass(tok, "faq-item")) {
+        inArticle = true;
+        cursor = tok.end;
+        inH3 = false;
+        h3Count = 0;
+        h3Done = false;
+        inP = false;
+        h3Parts = [];
+        ansParts = [];
       }
       continue;
     }
@@ -738,9 +709,6 @@ function extractDomFaqsFromHtml(html: string): Array<{ name: string; text: strin
     }
 
     if (tok.kind === "start") {
-      if (tok.attrs.has("hidden")) {
-        throw new Error("Hidden attribute is forbidden on or inside FAQ markup");
-      }
       if (tok.tagName === "article") {
         throw new Error("Nested <article> inside FAQ article");
       }
@@ -748,7 +716,7 @@ function extractDomFaqsFromHtml(html: string): Array<{ name: string; text: strin
         throw new Error(`Unsupported tag inside FAQ article: <${tok.tagName}>`);
       }
       if (tok.tagName === "h3") {
-        if (inH3 || h3Count >= 1) throw new Error("Duplicate or nested <h3> inside FAQ article");
+        if (inH3 || inP || h3Count >= 1) throw new Error("Duplicate or nested <h3> inside FAQ article");
         inH3 = true;
         h3Count++;
       } else if (tok.tagName === "p") {
@@ -756,7 +724,7 @@ function extractDomFaqsFromHtml(html: string): Array<{ name: string; text: strin
         if (inP) throw new Error("Unclosed <p> inside FAQ article");
         inP = true;
         appendBlockSpace();
-      } else if (FAQ_STRUCTURE_TAGS.has(tok.tagName)) {
+      } else if (tok.tagName === "br") {
         appendBlockSpace();
       }
     } else {
@@ -768,12 +736,6 @@ function extractDomFaqsFromHtml(html: string): Array<{ name: string; text: strin
           name: normalizeFaqText(h3Parts.join("")),
           text: normalizeFaqText(ansParts.join(""))
         });
-        for (let k = openEls.length - 1; k >= 0; k--) {
-          if (openEls[k]!.tagName === "article") {
-            openEls.length = k;
-            break;
-          }
-        }
         inArticle = false;
         continue;
       }
@@ -788,7 +750,7 @@ function extractDomFaqsFromHtml(html: string): Array<{ name: string; text: strin
         if (!inP) throw new Error("Unexpected </p> inside FAQ article");
         inP = false;
         appendBlockSpace();
-      } else if (FAQ_STRUCTURE_TAGS.has(tok.tagName)) {
+      } else if (tok.tagName === "br") {
         appendBlockSpace();
       }
     }
@@ -1872,5 +1834,13 @@ describe("2026-12-20 洗事上門 Wave 1 SEO / AEO / GEO / GA4 整合與突變�
     expect(
       extractDomFaqsFromHtml('<article class="faq-item"><h3>Service<br>Area</h3><p>台灣本島</p></article>')
     ).toEqual([{ name: "Service Area", text: "台灣本島" }]);
+
+    // Mutation 33: Strict h3/p/br allowlist rejects <div> inside <p>; page-wide no-hidden catches mismatched ancestor hidden
+    expect(() =>
+      extractDomFaqsFromHtml('<article class="faq-item"><h3>問</h3><p>甲<div>乙</div></p></article>')
+    ).toThrow(/Unsupported tag inside FAQ article: <div>/u);
+    expect(() =>
+      extractDomFaqsFromHtml('<span><div hidden></span><article class="faq-item"><h3>問</h3><p>答</p></article></div>')
+    ).toThrow(/Hidden attribute is forbidden on SEO FAQ page/u);
   });
 });

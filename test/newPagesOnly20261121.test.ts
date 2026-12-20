@@ -83,7 +83,7 @@ const LINKED_20261203 = new Set([
 describe("2026-11-21 只上新頁", () => {
   it("26 頁進 sitemap、llms、answers，且不要求既有頁加入鏈", () => {
     const report = checkSitemapLinks();
-    expect(report.locCount).toBe(604);
+    expect(report.locCount).toBe(620);
     expect(report.missing).toEqual([]);
     expect(report.missingInbound).toEqual([]);
     expect(report.duplicateLocs).toEqual([]);
@@ -199,7 +199,23 @@ describe("2026-11-21 只上新頁", () => {
       "down-jacket-oil-stain-spot-clean",
       "cashmere-wool-scarf-wash-shrink-guide",
       "cat-dog-urine-on-duvet-mattress-pad",
-      "taichung-plush-doll-cleaning-comparison"
+      "taichung-plush-doll-cleaning-comparison",
+      "year-end-curtain-bedding-coat-batch-pickup-calculator",
+      "taichung-duvet-blanket-curtain-pickup-guide",
+      "taichung-suit-dress-shirt-dry-cleaning-pickup-guide",
+      "taichung-clothing-alteration-zipper-hem-pickup-guide",
+      "curtain-hooks-pleats-remove-before-wash-guide",
+      "year-end-tail-party-suit-gown-oil-wine-rescue",
+      "down-vest-collar-sweat-pocket-grease-wash-guide",
+      "cashmere-merino-turtleneck-neck-makeup-pilling-care",
+      "winter-plush-fleece-bedsheet-duvet-cover-lint-static-wash",
+      "kids-winter-school-jacket-uniform-sleeve-ink-dirt-wash",
+      "suede-loafer-ankle-boot-winter-rain-salt-stain-care",
+      "travel-coat-down-jacket-vacuum-bag-wrinkle-flat-recovery",
+      "living-room-shag-wool-rug-pet-urine-tea-spill-clean",
+      "taichung-year-end-spring-cleaning-curtain-bedding-pickup-guide",
+      "zipper-broken-slider-slip-replace-jacket-jeans-guide",
+      "wool-blanket-cashmere-throw-sofa-blanket-pill-wash-guide"
     ]) {
       newFiles.add(`guides/${slug}.html`);
     }

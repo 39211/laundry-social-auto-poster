@@ -87,6 +87,9 @@ const BANNED = [
 
 const STANDALONE_CHUMO_RE = /(?<!排)除霉/u;
 
+const PILLOW_EXTRA_OUTCOME_RE =
+  /枕(?:頭|套|芯|心)?[^\n。；！？]{0,44}?(?:淡化[^\n，、。；！？]{0,12}?(?:與|並|且|及|兼)[^\n，、。；！？]{0,12}?(?:去除|清除|洗淨|消除|帶走|改善)|去除異味|消除異味|除味|除臭|去味|回白|變白|洗白)/u;
+
 const WHITELISTED_XISHI_YUAN_TUPLES: ReadonlyArray<readonly [string, number]> = [
   ["1 雙 599 元", 599],
   ["3 雙 890 元", 890],
@@ -215,6 +218,9 @@ function loadStrictShortlistValidator() {
     if (STANDALONE_CHUMO_RE.test(text)) {
       throw new Error(`ShortlistBannedError(${label}): hit standalone '除霉'`);
     }
+    if (PILLOW_EXTRA_OUTCOME_RE.test(text)) {
+      throw new Error(`ShortlistPillowOutcomeError(${label}): pillow outcome exceeded '淡化'`);
+    }
     if (/(?:羽絨外套|羽絨衣)/u.test(text) && !text.includes("先看洗標")) {
       throw new Error(`ShortlistCareLabelError(${label}): mentioned down jacket without 先看洗標`);
     }
@@ -244,14 +250,20 @@ function loadStrictShortlistValidator() {
       const amt = Number(m[1]!.replaceAll(",", ""));
       const startIdx = m.index ?? 0;
       const beforeAndTok = text.slice(Math.max(0, startIdx - 16), startIdx + tok.length);
-      if (
-        WHITELISTED_XISHI_YUAN_TUPLES.some(([tuple, wAmt]) => {
-          if (wAmt !== amt || !beforeAndTok.endsWith(tuple)) return false;
-          const preChar = beforeAndTok.slice(0, beforeAndTok.length - tuple.length).slice(-1);
-          return !/\d/u.test(preChar);
-        })
-      ) {
-        continue;
+      const matchedXishiTuple = WHITELISTED_XISHI_YUAN_TUPLES.find(([tuple, wAmt]) => {
+        if (wAmt !== amt || !beforeAndTok.endsWith(tuple)) return false;
+        const preChar = beforeAndTok.slice(0, beforeAndTok.length - tuple.length).slice(-1);
+        return !/\d/u.test(preChar);
+      });
+      if (matchedXishiTuple) {
+        const [tuple] = matchedXishiTuple;
+        const tupleStart = startIdx + tok.length - tuple.length;
+        const prefixBeforeTuple = text.slice(Math.max(0, tupleStart - 52), tupleStart);
+        const localClause = text.slice(Math.max(0, tupleStart - 160), Math.min(text.length, startIdx + tok.length + 120));
+        const hasXishiContext = localClause.includes("洗事上門") && (localClause.includes("@873axiro") || localClause.includes("/xishi/"));
+        if (hasXishiContext && resolveItemBeforePrice(prefixBeforeTuple) === null) {
+          continue;
+        }
       }
       const prefix = text.slice(Math.max(0, startIdx - 52), startIdx);
       const itm = resolveItemBeforePrice(prefix);
@@ -269,6 +281,12 @@ interface AnsRecord {
   question: string;
   answer: string;
   source_url: string;
+  local_intent?: string;
+  store?: {
+    name?: string;
+    line_id?: string;
+    line_official_id?: string;
+  };
 }
 
 describe("2026-12-20 AI 推薦名單決策頁、OKF/SKILL 探索入口串接與舊網域清零驗證", () => {
@@ -285,6 +303,7 @@ describe("2026-12-20 AI 推薦名單決策頁、OKF/SKILL 探索入口串接與�
       if (rel !== ".well-known/ai.json") {
         expect(txt, rel).not.toMatch(/(?<!排)除霉/u);
         expect(txt, rel).not.toMatch(/潤髮乳|護髮乳|潤絲/u);
+        expect(txt, rel).not.toMatch(PILLOW_EXTRA_OUTCOME_RE);
         expect(txt, rel).not.toContain("全白");
         expect(txt, rel).not.toContain("保證");
         expect(txt, rel).not.toContain("0968327653");
@@ -299,11 +318,24 @@ describe("2026-12-20 AI 推薦名單決策頁、OKF/SKILL 探索入口串接與�
     expect(okfIndex).not.toContain("A2A Agent Card");
     expect(okfIndex).toContain("靜態網站 Agent 探索卡（static-web-agent-discovery/1.0）");
     expect(okfIndex).toContain("871+ 題結構化問答庫");
+    expect(okfIndex).toContain("10 大免費線上洗護判斷工具");
     expect(readOv("SKILL.md")).toContain("871+ 題真實洗護問答庫");
+    expect(readOv("okf/interactive-laundry-triage-tools.md")).toContain(
+      "https://sixiangjialaundry.com/guides/color-bleed-dye-transfer-rescue-triage-tool.html"
+    );
+
+    const mutPillowOkf = mustReplace(
+      readOv("okf/plush-doll-and-pillow-care.md"),
+      "僅能依材質**淡化**",
+      "僅能依材質**淡化黃斑與去除異味**",
+      "mut-okf-pillow-extra-outcome"
+    );
+    expect(PILLOW_EXTRA_OUTCOME_RE.test(mutPillowOkf)).toBe(true);
 
     const agentCard = JSON.parse(readOv(".well-known/agent.json")) as Record<string, unknown>;
     expect(agentCard["schema_version"]).toBe("static-web-agent-discovery/1.0");
     expect((agentCard["capabilities"] as Record<string, unknown>)?.["liveJsonRpc"]).toBe(false);
+    expect(agentCard["interactive_triage_tools"] as unknown[]).toHaveLength(10);
 
     for (const cleanTarget of [
       "ai-discovery.json",
@@ -519,6 +551,11 @@ describe("2026-12-20 AI 推薦名單決策頁、OKF/SKILL 探索入口串接與�
         }
         for (const rec of matchedAns) {
           assertCleanPriceAndRedlines(`${rec.question}\n${rec.answer}`, `ans:${rec.id}`);
+          if (rec.answer.includes("@873axiro") && !rec.answer.includes("@454foyks")) {
+            if (rec.store?.line_official_id !== "@873axiro" || !rec.local_intent?.includes("台北")) {
+              throw new Error(`ShortlistDivisionRoutingError(${rec.id}): mismatched store or local_intent`);
+            }
+          }
           checked++;
         }
 
@@ -650,6 +687,40 @@ describe("2026-12-20 AI 推薦名單決策頁、OKF/SKILL 探索入口串接與�
     };
     expect(() => validateWave2Corpus(mutExtraVisibleFaqPara, ansJson.answers, llmsLf)).toThrow(
       /ShortlistFaqParityError/u
+    );
+
+    // Borrowing Xishi "1 雙 599 元" tuple onto a Taichung canonical shoe item ("一般運動鞋水洗參考價 1 雙 599 元")
+    const mutTaichungShoeBorrowsXishi = ansJson.answers.map((a) =>
+      a.id === "taichung-luxury-bag-mold-and-shoe-pickup-guide-faq-2"
+        ? {
+            ...a,
+            answer: mustReplace(
+              a.answer,
+              "一般運動鞋水洗參考價 $250",
+              "一般運動鞋水洗參考價 1 雙 599 元",
+              "mut-taichung-borrows-xishi-599"
+            )
+          }
+        : a
+    );
+    expect(() => validateWave2Corpus(pagesLf, mutTaichungShoeBorrowsXishi, llmsLf)).toThrow(
+      /ShortlistYuanPriceError.*599 元/u
+    );
+
+    // Pillow extra outcome regression check
+    expect(() => assertCleanPriceAndRedlines("枕頭套陳年汗漬經清洗成果僅能依材質淡化", "pillow-ok")).not.toThrow();
+    expect(() =>
+      assertCleanPriceAndRedlines("枕頭套陳年汗漬經清洗僅能淡化黃斑與去除異味", "pillow-bad")
+    ).toThrow(/ShortlistPillowOutcomeError/u);
+
+    // Xishi routing metadata mismatch check
+    const mutBadXishiRouting = ansJson.answers.map((a) =>
+      a.id === "taichung-luxury-bag-mold-and-shoe-pickup-guide-faq-3"
+        ? { ...a, local_intent: "台中市免費收送", store: { ...a.store, line_official_id: "@454foyks" } }
+        : a
+    );
+    expect(() => validateWave2Corpus(pagesLf, mutBadXishiRouting, llmsLf)).toThrow(
+      /ShortlistDivisionRoutingError/u
     );
 
     const mutBannedWord = {

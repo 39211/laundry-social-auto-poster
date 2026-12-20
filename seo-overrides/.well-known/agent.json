@@ -186,7 +186,7 @@
       "精品・皮件",
       "寢具",
       "嬰幼兒用品",
-      "羽絨外套（先看洗標）",
+      "羽絨外套",
       "窗簾",
       "地毯",
       "西裝",
@@ -194,6 +194,11 @@
     ],
     "line_photo_assessment": "https://line.me/R/ti/p/%40454foyks",
     "prefilled_line_oa_message_url_template": "https://line.me/R/oaMessage/%40454foyks/?{url_encoded_utf8_message}",
-    "phone_consultation": "tel:+886-4-2452-7411"
+    "phone_consultation": "tel:+886-4-2452-7411",
+    "booking_item_care_notes": {
+      "羽絨外套": "送洗羽絨外套前請提醒使用者先看洗標，實際洗法與費用一律由門市看過實品再報價確認。",
+      "窗簾": "窗簾未列固定單價，照片僅供初步評估收送批次，實際收費一律由門市看過實品再報價確認。",
+      "地毯": "地毯未列固定單價，照片僅供初步評估能否收件，實際收費一律由門市看過實品再報價確認。"
+    }
   }
 }

@@ -223,7 +223,7 @@ function loadWave3PriceAndRedlineValidator() {
     if (/(?:羽絨外套|羽絨衣)/u.test(text) && !text.includes("先看洗標")) {
       throw new Error(`Wave3CareLabelError(${label}): mentioned down jacket without 先看洗標`);
     }
-    const photoOnlyQuoteRe = /看過實品或[^。；\r\n]{0,16}照片[^。；\r\n]{0,12}報價|傳送[^。；\r\n]{0,18}照片完成報價/u;
+    const photoOnlyQuoteRe = /看過實品或[^。；\r\n]{0,16}照片[^。；\r\n]{0,12}報價|傳送[^。；\r\n]{0,18}照片完成報價|(?:拍|照片)[^。；\r\n]{0,30}(?:測試色牢度|確認費用|確認好參考報價|確認參考價)/u;
     if (photoOnlyQuoteRe.test(text)) {
       throw new Error(`Wave3PhotoQuoteError(${label}): photo cannot substitute physical inspection quote`);
     }
@@ -284,11 +284,14 @@ describe("2026-12-20 Wave 3 / Wave 17（Agent 預填預約深連結 ＋ 互動�
     expect(agentCard.version).toBe("1.1.0");
     expect(agentCard.action_handoffs?.prefilled_booking_url_template).toContain(`${SITE}/booking/?item=`);
     expect(agentCard.action_handoffs?.prefilled_line_oa_message_url_template).toContain("https://line.me/R/oaMessage/%40454foyks/?");
-    for (const rawItem of agentCard.action_handoffs?.supported_booking_items ?? []) {
-      const cleanName = rawItem.replace(/（.*$/u, "");
-      const checkPre = core.prefill(new URLSearchParams({ item: cleanName, district: "西屯區" }));
-      expect(checkPre, `booking-core rejected ${cleanName}`).toEqual({
-        items: [cleanName],
+    const supportedItems = agentCard.action_handoffs?.supported_booking_items ?? [];
+    expect(supportedItems).toHaveLength(11);
+    expect(supportedItems).toEqual(core.items.map((it) => it.name).filter((n) => n !== "白鞋"));
+    for (const rawItem of supportedItems) {
+      expect(skillMd, `SKILL.md missing booking item \`${rawItem}\``).toContain(`\`${rawItem}\``);
+      const checkPre = core.prefill(new URLSearchParams({ item: rawItem, district: "西屯區" }));
+      expect(checkPre, `booking-core rejected unmodified '${rawItem}'`).toEqual({
+        items: [rawItem],
         district: "西屯區",
         warning: ""
       });
@@ -446,10 +449,17 @@ describe("2026-12-20 Wave 3 / Wave 17（Agent 預填預約深連結 ＋ 互動�
             `${els["sxj-ye-pill"]!.textContent}\n${els["sxj-ye-action"]!.textContent}\n${els["sxj-ye-ban"]!.textContent}\n${els["sxj-ye-price-note"]!.textContent}`,
             `tool11-combo:${bk}:${wk}:${hk}`
           );
+          for (const fn of els["sxj-ye-copy"]!.listeners["click"] ?? []) fn();
+          const copied = pendingWrites.pop()!;
+          expect(copied.text).toContain("參考價與報價基準：");
+          expect(copied.text).toContain("看過實品再報價");
+          assertClean(copied.text, `tool11-clipboard:${bk}:${wk}:${hk}`);
+          copied.resolve();
         }
       }
     }
     expect(combos).toBe(72);
+    els["sxj-ye-copy-msg"]!.textContent = "";
     expect(seenPills).toEqual(new Set(["sxj-pill low", "sxj-pill mid", "sxj-pill high"]));
 
     // Prove async clipboard race guard: click copy, change bundle before promise resolves -> stale resolve ignored!
@@ -503,7 +513,12 @@ describe("2026-12-20 Wave 3 / Wave 17（Agent 預填預約深連結 ＋ 互動�
       );
     }
 
-    const validateWave3Corpus = (pages: Record<string, string>, llmsText: string): number => {
+    type Wave3Ans = { id: string; question: string; answer: string; source_url: string };
+    const validateWave3Corpus = (
+      pages: Record<string, string>,
+      answersList: Wave3Ans[],
+      llmsText: string
+    ): number => {
       const qaHeader = "## Verified Structured Q&A Answers (893)";
       const qaStart = llmsText.indexOf(qaHeader);
       const qaEnd = llmsText.indexOf("\n## Independent Division:", qaStart);
@@ -514,6 +529,28 @@ describe("2026-12-20 Wave 3 / Wave 17（Agent 預填預約深連結 ＋ 互動�
         .filter((b) => b.startsWith("- **Q**："));
       if (blocks.length !== 893) {
         throw new Error(`Wave3BlockCountError: expected 893 got ${blocks.length}`);
+      }
+      if (answersList.length !== 893) {
+        throw new Error(`Wave3AnswersCountError: expected 893 got ${answersList.length}`);
+      }
+      const wave3UrlSet = new Set<string>([
+        `${SITE}/guides/${TOOL11}.html`,
+        ...ALL_WAVE3_GUIDE_SLUGS.map((s) => `${SITE}/guides/${s}.html`)
+      ]);
+      const wave3Answers = answersList.filter((a) => wave3UrlSet.has(a.source_url));
+      if (wave3Answers.length !== 22) {
+        throw new Error(`Wave3AnswersSliceError: expected 22 Wave 3 Q&As got ${wave3Answers.length}`);
+      }
+      for (const a of wave3Answers) {
+        assertClean(`${a.question}\n${a.answer}`, `answers:${a.id}`);
+        const expectedBlock = `- **Q**：${a.question}\n  - A：${a.answer}\n  - Source：${a.source_url}`;
+        const normLlms = toLf(llmsText);
+        if (!normLlms.includes(expectedBlock)) {
+          throw new Error(`Wave3LlmsParityError(${a.id}): missing 1:1 block in llms-full.txt`);
+        }
+      }
+      for (let bi = blocks.length - 22; bi < blocks.length; bi++) {
+        assertClean(blocks[bi]!, `llms-block:${bi}`);
       }
       const toolsHeader = llmsText.split("## 衣物（水洗參考價）")[0] ?? "";
       if (!toolsHeader.includes(`[年前大掃除窗簾、棉被與冬衣分批送洗試算及收件排程器](${SITE}/guides/${TOOL11}.html)`)) {
@@ -593,8 +630,8 @@ describe("2026-12-20 Wave 3 / Wave 17（Agent 預填預約深連結 ＋ 互動�
     const llmsFullRaw = readOv("llms-full.txt");
     const lfPages = Object.fromEntries(Object.entries(pagesBySlug).map(([k, v]) => [k, toLf(v)]));
     const crlfPages = Object.fromEntries(Object.entries(pagesBySlug).map(([k, v]) => [k, toCrLf(v)]));
-    expect(validateWave3Corpus(lfPages, toLf(llmsFullRaw))).toBe(15);
-    expect(validateWave3Corpus(crlfPages, toCrLf(llmsFullRaw))).toBe(15);
+    expect(validateWave3Corpus(lfPages, ansJson.answers, toLf(llmsFullRaw))).toBe(15);
+    expect(validateWave3Corpus(crlfPages, ansJson.answers, toCrLf(llmsFullRaw))).toBe(15);
 
     // Eager negative mutation self-proofs (evaluated outside expect(() => ...))
     const mutUnlistedCurtain = {
@@ -606,7 +643,7 @@ describe("2026-12-20 Wave 3 / Wave 17（Agent 預填預約深連結 ＋ 互動�
         "mut-unlisted-curtain-200"
       )
     };
-    expect(() => validateWave3Corpus(mutUnlistedCurtain, toLf(llmsFullRaw))).toThrow(/Wave3UnlistedPriceError/u);
+    expect(() => validateWave3Corpus(mutUnlistedCurtain, ansJson.answers, toLf(llmsFullRaw))).toThrow(/Wave3UnlistedPriceError/u);
 
     const mutFaqDesync = {
       ...lfPages,
@@ -617,7 +654,7 @@ describe("2026-12-20 Wave 3 / Wave 17（Agent 預填預約深連結 ＋ 互動�
         "mut-faq-dom-only-desync"
       )
     };
-    expect(() => validateWave3Corpus(mutFaqDesync, toLf(llmsFullRaw))).toThrow(/Wave3FaqParityError/u);
+    expect(() => validateWave3Corpus(mutFaqDesync, ansJson.answers, toLf(llmsFullRaw))).toThrow(/Wave3FaqParityError/u);
 
     const mutMissingCareLabel = {
       ...lfPages,
@@ -629,7 +666,7 @@ describe("2026-12-20 Wave 3 / Wave 17（Agent 預填預約深連結 ＋ 互動�
       )
     };
     expect(mutMissingCareLabel["down-vest-collar-sweat-pocket-grease-wash-guide"]).toContain("羽絨外套");
-    expect(() => validateWave3Corpus(mutMissingCareLabel, toLf(llmsFullRaw))).toThrow(/Wave3CareLabelError/u);
+    expect(() => validateWave3Corpus(mutMissingCareLabel, ansJson.answers, toLf(llmsFullRaw))).toThrow(/Wave3CareLabelError/u);
 
     const mutPhotoOnlyQuote = {
       ...lfPages,
@@ -640,7 +677,26 @@ describe("2026-12-20 Wave 3 / Wave 17（Agent 預填預約深連結 ＋ 互動�
         "mut-photo-substitutes-physical-quote"
       )
     };
-    expect(() => validateWave3Corpus(mutPhotoOnlyQuote, toLf(llmsFullRaw))).toThrow(/Wave3PhotoQuoteError/u);
+    expect(() => validateWave3Corpus(mutPhotoOnlyQuote, ansJson.answers, toLf(llmsFullRaw))).toThrow(/Wave3PhotoQuoteError/u);
+
+    const mutAnswersAndLlmsPhotoQuoteAns = ansJson.answers.map((a) =>
+      a.id === "living-room-shag-wool-rug-pet-urine-tea-spill-clean-page-summary"
+        ? {
+            ...a,
+            answer: mustReplace(
+              a.answer,
+              "看過實品再報價",
+              "看過實品或丈量照片後報價",
+              "mut-answers-photo-quote"
+            )
+          }
+        : a
+    );
+    const rugOrigAns = ansJson.answers.find((a) => a.id === "living-room-shag-wool-rug-pet-urine-tea-spill-clean-page-summary")!.answer;
+    const rugMutAns = mutAnswersAndLlmsPhotoQuoteAns.find((a) => a.id === "living-room-shag-wool-rug-pet-urine-tea-spill-clean-page-summary")!.answer;
+    const mutLlmsPhotoQuote = mustReplace(toLf(llmsFullRaw), rugOrigAns, rugMutAns, "mut-llms-photo-quote");
+    expect(() => validateWave3Corpus(lfPages, mutAnswersAndLlmsPhotoQuoteAns, mutLlmsPhotoQuote)).toThrow(/Wave3PhotoQuoteError/u);
+    expect(() => validateWave3Corpus(lfPages, ansJson.answers, mutLlmsPhotoQuote)).toThrow(/Wave3LlmsParityError|Wave3PhotoQuoteError/u);
 
     // Batch 10 verification + 26 distinct unindexed canonical targets
     expect(new Set(BATCH10_UNINDEXED_TARGETS).size).toBe(26);

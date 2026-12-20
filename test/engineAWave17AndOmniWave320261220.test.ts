@@ -223,7 +223,8 @@ function loadWave3PriceAndRedlineValidator() {
     if (/(?:羽絨外套|羽絨衣)/u.test(text) && !text.includes("先看洗標")) {
       throw new Error(`Wave3CareLabelError(${label}): mentioned down jacket without 先看洗標`);
     }
-    const photoOnlyQuoteRe = /看過實品或[^。；\r\n]{0,16}照片[^。；\r\n]{0,12}報價|傳送[^。；\r\n]{0,18}照片完成報價|(?:拍|照片|傳照)[^。；\r\n]{0,42}(?:測試色牢度|確認費用|確認好參考報價|確認參考價|核對參考價|告知預估費用|評估可淡化程度與參考價)/u;
+    const photoOnlyQuoteRe =
+      /看過實品或[^。；！？\r\n]*照片[^。；！？\r\n]*報價|傳送[^。；！？\r\n]*照片完成報價|(?:拍|照片|傳照)[^。；！？\r\n]*(?:測試色牢度|確認費用|確認好參考報價|確認參考價|核對參考價|告知預估費用|評估可淡化程度與參考價)/u;
     if (photoOnlyQuoteRe.test(text)) {
       throw new Error(`Wave3PhotoQuoteError(${label}): photo cannot substitute physical inspection quote`);
     }
@@ -243,7 +244,8 @@ function loadWave3PriceAndRedlineValidator() {
   };
 
   const assertNoPhotoQuote = (text: string, label: string): void => {
-    const photoOnlyQuoteRe = /看過實品或[^。；\r\n]{0,16}照片[^。；\r\n]{0,12}報價|傳送[^。；\r\n]{0,18}照片完成報價|(?:拍|照片|傳照)[^。；\r\n]{0,42}(?:測試色牢度|確認費用|確認好參考報價|確認參考價|核對參考價|告知預估費用|評估可淡化程度與參考價)/u;
+    const photoOnlyQuoteRe =
+      /看過實品或[^。；！？\r\n]*照片[^。；！？\r\n]*報價|傳送[^。；！？\r\n]*照片完成報價|(?:拍|照片|傳照)[^。；！？\r\n]*(?:測試色牢度|確認費用|確認好參考報價|確認參考價|核對參考價|告知預估費用|評估可淡化程度與參考價)/u;
     if (photoOnlyQuoteRe.test(text)) {
       throw new Error(`Wave3PhotoQuoteError(${label}): photo cannot substitute physical inspection quote`);
     }
@@ -379,6 +381,14 @@ describe("2026-12-20 Wave 3 / Wave 17（Agent 預填預約深連結 ＋ 互動�
       "mut-reverted-skill-oa-template"
     );
     expect(() => assertNoPhotoQuote(mutRevertedTpl, "mut-skill-tpl")).toThrow(/Wave3PhotoQuoteError/u);
+
+    const mutRevertedOkfBag44Chars = mustReplace(
+      readOv("okf/luxury-bag-and-leather-care.md"),
+      "傳至官方 LINE `@454foyks` 供初步評估能否收件，專車收件到店看過實品後再報價與確認可淡化界線，同意後才施作。",
+      "傳至官方 LINE `@454foyks`，師傅會先告知預估費用與可淡化程度，同意後再派專車收件。",
+      "mut-reverted-okf-bag-44-chars"
+    );
+    expect(() => assertNoPhotoQuote(mutRevertedOkfBag44Chars, "mut-okf-bag")).toThrow(/Wave3PhotoQuoteError/u);
   });
 
   it("互動工具 #11 覆蓋 6×4×3 = 72 種組合、動態更新預填預約連結，並具備 renderGen + copySeq 剪貼簿競態保護", () => {
@@ -574,15 +584,23 @@ describe("2026-12-20 Wave 3 / Wave 17（Agent 預填預約深連結 ＋ 互動�
       if (wave3Answers.length !== 22) {
         throw new Error(`Wave3AnswersSliceError: expected 22 Wave 3 Q&As got ${wave3Answers.length}`);
       }
-      const tail22ExactBlocks = new Set(blocks.slice(-22).map((b) => toLf(b).trim()));
-      if (tail22ExactBlocks.size !== 22) {
-        throw new Error(`Wave3LlmsDuplicateBlockError: expected 22 unique tail blocks got ${tail22ExactBlocks.size}`);
+      const actualTail22Blocks = blocks.slice(-22).map((b) => toLf(b).trim());
+      if (new Set(actualTail22Blocks).size !== 22) {
+        throw new Error(`Wave3LlmsDuplicateBlockError: expected 22 unique tail blocks`);
       }
-      for (const a of wave3Answers) {
+      if (new Set(wave3Answers.map((a) => a.id)).size !== 22) {
+        throw new Error("Wave3AnswersDuplicateIdError: expected 22 unique Wave 3 answer IDs");
+      }
+      const expected22Blocks = wave3Answers.map((a) => {
         assertClean(`${a.question}\n${a.answer}`, `answers:${a.id}`);
-        const expectedBlock = `- **Q**：${a.question}\n  - A：${a.answer}\n  - Source：${a.source_url}`;
-        if (!tail22ExactBlocks.has(expectedBlock)) {
-          throw new Error(`Wave3LlmsParityError(${a.id}): missing exact 1:1 whole block in llms-full.txt`);
+        return `- **Q**：${a.question}\n  - A：${a.answer}\n  - Source：${a.source_url}`;
+      });
+      if (new Set(expected22Blocks).size !== 22) {
+        throw new Error("Wave3AnswersDuplicateBlockError: duplicate Q&A content in wave3Answers");
+      }
+      for (let idx = 0; idx < 22; idx++) {
+        if (actualTail22Blocks[idx] !== expected22Blocks[idx]) {
+          throw new Error(`Wave3LlmsParityError(${wave3Answers[idx]!.id}#${idx}): ordered 1:1 mismatch with llms-full.txt`);
         }
       }
       for (let bi = blocks.length - 22; bi < blocks.length; bi++) {
@@ -741,6 +759,29 @@ describe("2026-12-20 Wave 3 / Wave 17（Agent 預填預約深連結 ＋ 互動�
       "mut-llms-source-suffix-invalid"
     );
     expect(() => validateWave3Corpus(lfPages, ansJson.answers, mutLlmsSourceSuffix)).toThrow(/Wave3LlmsParityError/u);
+
+    const mutRevertedSuede48Chars = {
+      ...lfPages,
+      "suede-loafer-ankle-boot-winter-rain-salt-stain-care": mustReplace(
+        lfPages["suede-loafer-ankle-boot-winter-rain-salt-stain-care"]!,
+        /拍下鞋頭水痕圈、白色鹽斑與鞋內裡材質傳至 LINE @454foyks 初步評估收送，西屯青海路二段365號門市收件看過實品確認報價與可淡化界線後才施作。/gu,
+        "拍下鞋頭水痕圈、白色鹽斑與鞋內裡材質傳至 LINE @454foyks，西屯青海路二段365號門市評估可淡化程度與參考價後即可派車收送。",
+        "mut-reverted-suede-48-chars"
+      )
+    };
+    expect(() => validateWave3Corpus(mutRevertedSuede48Chars, ansJson.answers, toLf(llmsFullRaw))).toThrow(
+      /Wave3PhotoQuoteError/u
+    );
+
+    const duvetFaq2 = ansJson.answers.find((a) => a.id === "taichung-duvet-blanket-curtain-pickup-guide-faq-2")!;
+    const mutDuplicateAnswerContent = ansJson.answers.map((a) =>
+      a.id === "taichung-duvet-blanket-curtain-pickup-guide-faq-3"
+        ? { ...a, question: duvetFaq2.question, answer: duvetFaq2.answer }
+        : a
+    );
+    expect(() => validateWave3Corpus(lfPages, mutDuplicateAnswerContent, toLf(llmsFullRaw))).toThrow(
+      /Wave3AnswersDuplicateBlockError|Wave3LlmsParityError/u
+    );
 
     // Batch 10 verification + 26 distinct unindexed canonical targets
     expect(new Set(BATCH10_UNINDEXED_TARGETS).size).toBe(26);

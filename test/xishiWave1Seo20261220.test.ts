@@ -574,13 +574,14 @@ function hasHtmlClass(tag: HtmlStartTag, cls: string): boolean {
   return (tag.attrs.get("class") ?? "").split(HTML_ASCII_WS_SPLIT_RE).filter(Boolean).includes(cls);
 }
 
-const HTML5_JS_MIME_TYPES = new Set([
-  "text/javascript",
-  "application/javascript",
+// Exact WHATWG MIME Sniffing §4.3 16 JavaScript MIME types (NO "module", NO parameter stripping on ";")
+const HTML5_CLASSIC_JS_MIME_TYPES = new Set([
   "application/ecmascript",
-  "text/ecmascript",
+  "application/javascript",
+  "application/x-ecmascript",
   "application/x-javascript",
-  "text/x-javascript",
+  "text/ecmascript",
+  "text/javascript",
   "text/javascript1.0",
   "text/javascript1.1",
   "text/javascript1.2",
@@ -590,23 +591,62 @@ const HTML5_JS_MIME_TYPES = new Set([
   "text/jscript",
   "text/livescript",
   "text/x-ecmascript",
-  "module"
+  "text/x-javascript"
 ]);
 
 function trimHtmlAsciiWs(s: string): string {
   return s.replace(/^[ \t\n\f\r]+|[ \t\n\f\r]+$/gu, "");
 }
 
-function isExecutableJsScriptType(typeAttr: string | null | undefined): boolean {
+function isExecutableClassicJsScriptType(typeAttr: string | null | undefined): boolean {
   if (typeAttr === null || typeAttr === undefined) return true;
   const trimmed = trimHtmlAsciiWs(typeAttr);
   if (trimmed === "") return true;
-  const semiIdx = trimmed.indexOf(";");
-  const essence = asciiLower(trimHtmlAsciiWs(semiIdx < 0 ? trimmed : trimmed.slice(0, semiIdx)));
-  return HTML5_JS_MIME_TYPES.has(essence);
+  return HTML5_CLASSIC_JS_MIME_TYPES.has(asciiLower(trimmed));
 }
 
-const FAQ_BLOCK_TAGS = new Set(["p", "div", "li", "br", "ul", "ol", "h4"]);
+const HTML5_VOID_TAGS = new Set([
+  "area",
+  "base",
+  "br",
+  "col",
+  "embed",
+  "hr",
+  "img",
+  "input",
+  "link",
+  "meta",
+  "param",
+  "source",
+  "track",
+  "wbr"
+]);
+
+const FAQ_BLOCK_TAGS = new Set([
+  "p",
+  "div",
+  "li",
+  "ul",
+  "ol",
+  "br",
+  "tr",
+  "td",
+  "th",
+  "dt",
+  "dd",
+  "h1",
+  "h2",
+  "h3",
+  "h4",
+  "h5",
+  "h6",
+  "section",
+  "header",
+  "footer",
+  "blockquote",
+  "pre",
+  "hr"
+]);
 
 function stripHtmlCommentsForText(raw: string): string {
   let out = "";
@@ -635,8 +675,9 @@ function normalizeFaqText(raw: string): string {
   return trimHtmlAsciiWs(raw.replace(HTML_ASCII_WS_SPLIT_RE, " "));
 }
 
-// Token-stream FAQ extractor: ignores HTML comments, inert <template>, and RAWTEXT/RCDATA bodies;
-// captures the first <h3> as question and ALL remaining visible text nodes inside <article class="faq-item"> as answer.
+// Token-stream FAQ extractor: ignores HTML comments, inert <template>, RAWTEXT/RCDATA bodies, and hidden subtrees;
+// inserts ASCII space on <br> and block-level boundaries (including inside <h3>), capturing first <h3> as question
+// and ALL remaining visible text nodes inside <article class="faq-item"> as answer.
 function extractDomFaqsFromHtml(html: string): Array<{ name: string; text: string }> {
   const tokens = scanHtmlTokens(html);
   const faqs: Array<{ name: string; text: string }> = [];
@@ -648,14 +689,25 @@ function extractDomFaqsFromHtml(html: string): Array<{ name: string; text: strin
   let h3Done = false;
   let h3Parts: string[] = [];
   let ansParts: string[] = [];
+  let hiddenStack: Array<{ tagName: string; depth: number }> = [];
 
   const appendVisibleText = (chunk: string) => {
+    if (hiddenStack.length > 0) return;
     const text = decodeHtmlEntities(stripHtmlCommentsForText(chunk));
     if (!text) return;
     if (inH3) {
       h3Parts.push(text);
     } else if (h3Done) {
       ansParts.push(text);
+    }
+  };
+
+  const appendBlockSpace = () => {
+    if (hiddenStack.length > 0) return;
+    if (inH3) {
+      if (h3Parts.length > 0) h3Parts.push(" ");
+    } else if (h3Done) {
+      if (ansParts.length > 0) ansParts.push(" ");
     }
   };
 
@@ -670,6 +722,7 @@ function extractDomFaqsFromHtml(html: string): Array<{ name: string; text: strin
         h3Done = false;
         h3Parts = [];
         ansParts = [];
+        hiddenStack = [];
       }
       continue;
     }
@@ -680,18 +733,33 @@ function extractDomFaqsFromHtml(html: string): Array<{ name: string; text: strin
     skipBeforeNextToken = false;
 
     if (tok.kind === "start") {
-      if (tok.tagName === "article") {
+      if (hiddenStack.length > 0) {
+        const top = hiddenStack[hiddenStack.length - 1]!;
+        if (!HTML5_VOID_TAGS.has(tok.tagName) && tok.tagName === top.tagName) {
+          top.depth++;
+        } else if (tok.attrs.has("hidden") && !HTML5_VOID_TAGS.has(tok.tagName)) {
+          hiddenStack.push({ tagName: tok.tagName, depth: 1 });
+        }
+      } else if (tok.attrs.has("hidden") && !HTML5_VOID_TAGS.has(tok.tagName)) {
+        hiddenStack.push({ tagName: tok.tagName, depth: 1 });
+      } else if (tok.tagName === "article") {
         articleDepth++;
       } else if (tok.tagName === "h3" && !h3Done) {
         inH3 = true;
-      } else if (h3Done && FAQ_BLOCK_TAGS.has(tok.tagName) && ansParts.length > 0) {
-        ansParts.push(" ");
+      } else if (FAQ_BLOCK_TAGS.has(tok.tagName)) {
+        appendBlockSpace();
       }
       if (tok.tagName === "template" || tok.tagName === "plaintext" || HTML_RAWTEXT_RCDATA_TAGS.has(tok.tagName)) {
         skipBeforeNextToken = true;
       }
     } else {
-      if (tok.tagName === "h3" && inH3) {
+      if (hiddenStack.length > 0) {
+        const top = hiddenStack[hiddenStack.length - 1]!;
+        if (tok.tagName === top.tagName) {
+          top.depth--;
+          if (top.depth === 0) hiddenStack.pop();
+        }
+      } else if (tok.tagName === "h3" && inH3) {
         inH3 = false;
         h3Done = true;
       } else if (tok.tagName === "article") {
@@ -704,8 +772,8 @@ function extractDomFaqsFromHtml(html: string): Array<{ name: string; text: strin
           inArticle = false;
           continue;
         }
-      } else if (h3Done && FAQ_BLOCK_TAGS.has(tok.tagName) && ansParts.length > 0) {
-        ansParts.push(" ");
+      } else if (FAQ_BLOCK_TAGS.has(tok.tagName)) {
+        appendBlockSpace();
       }
     }
 
@@ -726,7 +794,7 @@ function makeCalcHarness(htmlOverride?: string, clipboardImpl?: (t: string) => P
     (t) =>
       t.tagName === "script" &&
       !t.attrs.has("src") &&
-      isExecutableJsScriptType(t.attrs.get("type")) &&
+      isExecutableClassicJsScriptType(t.attrs.get("type")) &&
       t.rawText !== undefined &&
       trimHtmlAsciiWs(t.rawText).length > 0
   );
@@ -877,7 +945,7 @@ function makeCalcHarness(htmlOverride?: string, clipboardImpl?: (t: string) => P
   };
 
   const dataLayer: unknown[] = [];
-  const windowObj = {
+  const windowObj: Record<string, unknown> = {
     dataLayer,
     __xishiTrack: (name: string, params: Record<string, unknown>) => {
       tracked.push({ name, params });
@@ -919,7 +987,7 @@ function makeCalcHarness(htmlOverride?: string, clipboardImpl?: (t: string) => P
     throw new Error("Missing top-level calculator inline script");
   }
 
-  return { byId, initialControlStates, pairBtns, handoffInputs, condInputs, tracked, copiedTexts };
+  return { byId, initialControlStates, pairBtns, handoffInputs, condInputs, tracked, copiedTexts, sandboxWindow: windowObj };
 }
 
 describe("2026-12-20 洗事上門 Wave 1 SEO / AEO / GEO / GA4 整合與突變驗證", () => {
@@ -1665,10 +1733,14 @@ describe("2026-12-20 洗事上門 Wave 1 SEO / AEO / GEO / GA4 整合與突變�
       ariaDisabledVal: "true"
     });
 
-    // Mutation 27: Non-executable MIME type="text/plain" on calculator <script> must NOT execute
-    expect(isExecutableJsScriptType("text/plain")).toBe(false);
-    expect(isExecutableJsScriptType("application/json")).toBe(false);
-    expect(isExecutableJsScriptType("text/javascript; charset=utf-8")).toBe(true);
+    // Mutation 27: Strict WHATWG MIME Sniffing §4.3 classic JS MIME checks (16 exact types, NO ";", NO "module")
+    expect(HTML5_CLASSIC_JS_MIME_TYPES.size).toBe(16);
+    expect(isExecutableClassicJsScriptType("text/plain")).toBe(false);
+    expect(isExecutableClassicJsScriptType("application/json")).toBe(false);
+    expect(isExecutableClassicJsScriptType("text/javascript; charset=utf-8")).toBe(false);
+    expect(isExecutableClassicJsScriptType("module")).toBe(false);
+    expect(isExecutableClassicJsScriptType("application/x-ecmascript")).toBe(true);
+
     const mutTextPlainScript = calc.replace(
       /<script>(\s*\(function \(\) \{\s*const MAINLAND_ALL_19[\s\S]*?<\/script>)/u,
       '<script type="text/plain">$1'
@@ -1676,16 +1748,40 @@ describe("2026-12-20 洗事上門 Wave 1 SEO / AEO / GEO / GA4 整合與突變�
     expect(mutTextPlainScript).not.toBe(calc);
     expect(() => makeCalcHarness(mutTextPlainScript)).toThrow(/Missing top-level calculator inline script/u);
 
-    // Mutation 28 (positive boundary): Inserting an earlier inline script referencing xishi-calc-data must execute BOTH in order
-    const mutPrefixScript = calc.replace(
-      /<script>(\s*\(function \(\) \{\s*const MAINLAND_ALL_19)/u,
-      '<script>document.getElementById("xishi-calc-data");</script><script>$1'
+    const mutCharsetParamScript = calc.replace(
+      /<script>(\s*\(function \(\) \{\s*const MAINLAND_ALL_19[\s\S]*?<\/script>)/u,
+      '<script type="text/javascript; charset=utf-8">$1'
     );
-    expect(mutPrefixScript).not.toBe(calc);
-    const hPrefix = makeCalcHarness(mutPrefixScript);
-    expect(hPrefix.byId.get("xc-fieldset")!.disabled).toBe(false);
-    expect(hPrefix.byId.get("xc-price-main")!.textContent).toContain("NT$890");
-    expect(hPrefix.byId.get("xc-status-pill")!.className).toContain("ok");
+    expect(mutCharsetParamScript).not.toBe(calc);
+    expect(() => makeCalcHarness(mutCharsetParamScript)).toThrow(/Missing top-level calculator inline script/u);
+
+    const mutLeadingModule = calc.replace(
+      /<script>(\s*\(function \(\) \{\s*const MAINLAND_ALL_19)/u,
+      '<script type="module">export const x = 1;</script><script>$1'
+    );
+    expect(mutLeadingModule).not.toBe(calc);
+    const hModule = makeCalcHarness(mutLeadingModule);
+    expect(hModule.byId.get("xc-fieldset")!.disabled).toBe(false);
+
+    const mutXEcmascript = calc.replace(
+      /<script>(\s*\(function \(\) \{\s*const MAINLAND_ALL_19[\s\S]*?<\/script>)/u,
+      '<script type="application/x-ecmascript">$1'
+    );
+    expect(mutXEcmascript).not.toBe(calc);
+    const hXEcmascript = makeCalcHarness(mutXEcmascript);
+    expect(hXEcmascript.byId.get("xc-fieldset")!.disabled).toBe(false);
+
+    // Mutation 28 (positive boundary): Pre + calculator + post inline scripts must execute strictly in document order
+    const mutOrderedScripts = calc.replace(
+      /(<script>\s*\(function \(\) \{\s*const MAINLAND_ALL_19[\s\S]*?<\/script>)/u,
+      '<script>window.__xishiOrder = (window.__xishiOrder || []); window.__xishiOrder.push("pre:" + Boolean(document.getElementById("xishi-calc-data")));</script>$1<script>window.__xishiOrder.push("post:" + String(document.getElementById("xc-fieldset").disabled));</script>'
+    );
+    expect(mutOrderedScripts).not.toBe(calc);
+    const hOrdered = makeCalcHarness(mutOrderedScripts);
+    expect(hOrdered.byId.get("xc-fieldset")!.disabled).toBe(false);
+    expect(hOrdered.byId.get("xc-price-main")!.textContent).toContain("NT$890");
+    expect(hOrdered.byId.get("xc-status-pill")!.className).toContain("ok");
+    expect(hOrdered.sandboxWindow.__xishiOrder).toEqual(["pre:true", "post:false"]);
 
     // Mutation 29: Commenting out FAQ #1 <article> in xishi/index.html drops extracted count from 8 to 7
     const indexHtmlSrc = readRel("seo-overrides/xishi/index.html");
@@ -1709,5 +1805,21 @@ describe("2026-12-20 洗事上門 Wave 1 SEO / AEO / GEO / GA4 整合與突變�
       }>)[0]?.acceptedAnswer.text ?? ""
     );
     expect(extraFaqs[0]!.text).not.toBe(ldFaq1Text);
+
+    // Mutation 31: Appending <p hidden> inside FAQ #1 <article> must stay excluded and preserve JSON-LD parity
+    const mutHiddenFaqP = indexHtmlSrc.replace(
+      /(<article class="faq-item" data-aeo-faq="1">[\s\S]*?<\/p>)(\s*<\/article>)/u,
+      "$1<p hidden>離島也可安排收送。</p>$2"
+    );
+    expect(mutHiddenFaqP).not.toBe(indexHtmlSrc);
+    const hiddenFaqs = extractDomFaqsFromHtml(mutHiddenFaqP);
+    expect(hiddenFaqs).toHaveLength(8);
+    expect(hiddenFaqs[0]!.text).not.toContain("離島也可安排收送。");
+    expect(hiddenFaqs[0]!.text).toBe(ldFaq1Text);
+
+    // Mutation 32: <br> inside FAQ <h3> must separate words with ASCII space
+    expect(
+      extractDomFaqsFromHtml('<article class="faq-item"><h3>Service<br>Area</h3><p>台灣本島</p></article>')
+    ).toEqual([{ name: "Service Area", text: "台灣本島" }]);
   });
 });

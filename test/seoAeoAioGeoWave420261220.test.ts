@@ -393,6 +393,46 @@ describe("2026-12-20 Wave 4 / Wave 18（GEO PDF 技術白皮書 ＋ 互動工具
       zones: Record<string, { label: string; district: string; handover: string; routeNote: string }>;
     };
 
+    const EXPECTED_PRIMARY_BOOKING_ITEMS: Record<string, string[]> = {
+      shoes_sneaker_suede: ["鞋子"],
+      shoes_sneaker_casual: ["鞋子"],
+      bedding_down_duvet_single: ["寢具"],
+      bedding_duvet_and_fourpiece: ["寢具"],
+      winter_down_wool_coat: ["羽絨外套", "衣物"],
+      luxury_bag_single: ["包包", "精品・皮件"],
+      leather_jacket_single: ["精品・皮件"],
+      shirts_pants_basic_hem: ["衣物"],
+      curtain_unlisted: ["窗簾"],
+      carpet_unlisted: ["地毯"],
+      stroller_unlisted: ["嬰兒推車"],
+      carseat_baby_unlisted: ["嬰幼兒用品"]
+    };
+    const EXPECTED_ADDON_BOOKING_ITEMS: Record<string, string[]> = {
+      none_single_batch: [],
+      add_sneaker_pair: ["鞋子"],
+      add_down_jacket: ["羽絨外套"],
+      add_sneaker_and_down_jacket: ["鞋子", "羽絨外套"],
+      add_double_blanket: ["寢具"],
+      add_curtain_unlisted: ["窗簾"],
+      add_carpet_unlisted: ["地毯"]
+    };
+    const REGULAR_14_DISTRICTS = new Set([
+      "西屯區",
+      "南屯區",
+      "北屯區",
+      "中區",
+      "東區",
+      "西區",
+      "南區",
+      "北區",
+      "太平區",
+      "大里區",
+      "烏日區",
+      "豐原區",
+      "潭子區",
+      "大雅區"
+    ]);
+
     const verifyTool12SchemaAndPricing = (jsonText: string): Tool12Data => {
       const d = JSON.parse(jsonText) as Tool12Data;
       const supportedBookingItems = new Set(core.items.map((i) => i.name));
@@ -415,6 +455,10 @@ describe("2026-12-20 Wave 4 / Wave 18（GEO PDF 技術白皮書 ＋ 互動工具
         if (bItems.length === 0 || bItems.some((x) => !supportedBookingItems.has(x))) {
           throw new Error(`Tool12PrimaryBookingItemError(${pk}): ${pv.bookingItem}`);
         }
+        const expPin = EXPECTED_PRIMARY_BOOKING_ITEMS[pk];
+        if (!expPin || JSON.stringify(bItems) !== JSON.stringify(expPin)) {
+          throw new Error(`Tool12PrimaryBookingItemPinError(${pk}): expected ${JSON.stringify(expPin)} got ${JSON.stringify(bItems)}`);
+        }
       }
       for (const [ak, av] of Object.entries(d.addons)) {
         let calc = 0;
@@ -432,6 +476,10 @@ describe("2026-12-20 Wave 4 / Wave 18（GEO PDF 技術白皮書 ＋ 互動工具
         if (ak !== "none_single_batch" && (bItems.length === 0 || bItems.some((x) => !supportedBookingItems.has(x)))) {
           throw new Error(`Tool12AddonBookingItemError(${ak}): ${av.bookingItem}`);
         }
+        const expAddonPin = EXPECTED_ADDON_BOOKING_ITEMS[ak];
+        if (!expAddonPin || JSON.stringify(bItems) !== JSON.stringify(expAddonPin)) {
+          throw new Error(`Tool12AddonBookingItemPinError(${ak}): expected ${JSON.stringify(expAddonPin)} got ${JSON.stringify(bItems)}`);
+        }
       }
       const zKeyList = Object.keys(d.zones);
       if (zKeyList.length !== 29 || new Set(zKeyList).size !== 29) {
@@ -442,18 +490,30 @@ describe("2026-12-20 Wave 4 / Wave 18（GEO PDF 技術白皮書 ＋ 互動工具
         if (!z || z.district !== dist) {
           throw new Error(`Tool12DistrictIdentityError(${dist}): got ${z?.district}`);
         }
+        const isRegular = REGULAR_14_DISTRICTS.has(dist);
+        const hasRegular = z.routeNote.includes("常規");
+        const hasScheduled = z.routeNote.includes("每週順趟");
+        if (isRegular ? (!hasRegular || hasScheduled) : (!hasScheduled || hasRegular)) {
+          throw new Error(`Tool12RouteTierParityError(${dist}): ${z.routeNote}`);
+        }
       }
       return d;
     };
 
     const parsedData = verifyTool12SchemaAndPricing(dataRaw);
-    // Negative mutations proving independent prices.json & district identity checks fail closed
+    // Negative mutations proving independent prices.json, district identity, bookingItem pin & route-tier checks fail closed
     expect(() =>
       verifyTool12SchemaAndPricing(mustReplace(dataRaw, '"refSum": 650', '"refSum": 600', "tool12-refsum-mut"))
     ).toThrow(/Tool12PrimarySumMismatch/u);
     expect(() =>
       verifyTool12SchemaAndPricing(mustReplace(dataRaw, '"district": "東勢區"', '"district": "沙鹿區"', "tool12-dist-mut"))
     ).toThrow(/Tool12DistrictIdentityError/u);
+    expect(() =>
+      verifyTool12SchemaAndPricing(mustReplace(dataRaw, '"bookingItem": "嬰兒推車"', '"bookingItem": "嬰幼兒用品"', "tool12-stroller-item-mut"))
+    ).toThrow(/Tool12PrimaryBookingItemPinError/u);
+    expect(() =>
+      verifyTool12SchemaAndPricing(mustReplace(dataRaw, "霧峰區：屯南霧峰", "霧峰區：常規專車", "tool12-wufeng-tier-mut"))
+    ).toThrow(/Tool12RouteTierParityError/u);
 
     const extractSelectValues = (selectId: string): string[] => {
       const selHtml = html.match(new RegExp(`<select id="${selectId}">([\\s\\S]*?)<\\/select>`, "u"))?.[1] ?? "";
@@ -560,13 +620,16 @@ describe("2026-12-20 Wave 4 / Wave 18（GEO PDF 技術白皮書 ＋ 互動工具
             assertClean(els["sxj-pe-route"]!.textContent, `t12-route:${zk}`);
           }
 
-          // Verify generated prefilled booking URL passes real BookingCore.prefill with zero warning & exact district
+          // Verify generated prefilled booking URL passes real BookingCore.prefill with zero warning, exact district & exact merged items
+          const expectedMergedItems = [
+            ...new Set([...EXPECTED_PRIMARY_BOOKING_ITEMS[pk]!, ...EXPECTED_ADDON_BOOKING_ITEMS[ak]!])
+          ];
           const bHref = els["sxj-pe-booking"]!.attrs["href"] ?? "";
           const bUrl = new URL(bHref);
           const pre = core.prefill(bUrl.searchParams);
           expect(pre.warning, `prefill warning on ${bHref}`).toBe("");
           expect(pre.district).toBe(zk);
-          expect(pre.items.length).toBeGreaterThanOrEqual(1);
+          expect(pre.items).toEqual(expectedMergedItems);
 
           // Verify generated LINE oaMessage URL decodes cleanly & preserves exact district + physical inspection quote rule
           const oaHref = els["sxj-pe-line-oa"]!.attrs["href"] ?? "";
@@ -760,6 +823,40 @@ describe("2026-12-20 Wave 4 / Wave 18（GEO PDF 技術白皮書 ＋ 互動工具
           throw new Error(`Wave4ThinContentError(${slug}): ${cjkLen}`);
         }
         assertClean(mainText, `${slug}:main`);
+
+        // Verify every /booking/?... prefill link in the guide is valid & never hardcodes a single district on a multi-district/citywide CTA
+        const prefillFn = (coreCtx["BookingCore"] as {
+          districts: string[];
+          prefill: (p: URLSearchParams) => { items: string[]; district: string; warning: string };
+        });
+        for (const bm of mainRaw.matchAll(/<a\b[^>]*\bhref="(https:\/\/sixiangjialaundry\.com\/booking\/\?[^"]+)"[^>]*>([\s\S]*?)<\/a>/gu)) {
+          const rawHref = (bm[1] ?? "").replaceAll("&amp;", "&");
+          const anchorText = stripTagsNorm(bm[2] ?? "");
+          const parsedUrl = new URL(rawHref);
+          const preRes = prefillFn.prefill(parsedUrl.searchParams);
+          if (preRes.warning !== "" || preRes.items.length === 0) {
+            throw new Error(`Wave4GuideBookingPrefillError(${slug}): ${rawHref} -> ${preRes.warning}`);
+          }
+          if (preRes.district !== "") {
+            const mentionsDistrict = (txt: string, d: string): boolean => {
+              if (txt.includes(d)) return true;
+              const stem = d.replace(/區$/u, "");
+              if (stem.length >= 2) return txt.includes(stem);
+              if (d === "西區") return /西(?!屯)/u.test(txt);
+              if (d === "南區") return /南(?!屯)/u.test(txt);
+              if (d === "北區") return /北(?!屯)/u.test(txt);
+              if (d === "東區") return /東(?!勢|海)/u.test(txt);
+              return false;
+            };
+            const namedOtherDistricts = prefillFn.districts.filter(
+              (od) => od !== preRes.district && mentionsDistrict(anchorText, od)
+            );
+            if (!mentionsDistrict(anchorText, preRes.district) || namedOtherDistricts.length > 0) {
+              throw new Error(`Wave4GuideMultiDistrictHardcodeError(${slug}): [${anchorText}] hardcoded district=${preRes.district}`);
+            }
+          }
+        }
+
         expect(sitemapXml).toContain(`<loc>${url}</loc><lastmod>2026-12-20</lastmod>`);
         expect(llmsTxt).toContain(url);
         checked += 1;
@@ -789,6 +886,19 @@ describe("2026-12-20 Wave 4 / Wave 18（GEO PDF 技術白皮書 ＋ 互動工具
       )
     };
     expect(() => validateWave4Corpus(mutBanned, ansJson.answers, toLf(llmsFullRaw))).toThrow(/Wave4BannedError/u);
+
+    const mutMultiDistrictHardcode = {
+      ...lfPages,
+      "dajia-waipu-daan-coastal-laundry-pickup-guide": mustReplace(
+        lfPages["dajia-waipu-daan-coastal-laundry-pickup-guide"]!,
+        'href="https://sixiangjialaundry.com/booking/?item=%E5%AF%A2%E5%85%B7,%E9%9E%8B%E5%AD%90">預填大甲・外埔・大安順趟收送</a>',
+        'href="https://sixiangjialaundry.com/booking/?item=%E5%AF%A2%E5%85%B7,%E9%9E%8B%E5%AD%90&district=%E5%A4%A7%E7%94%B2%E5%8D%80">預填大甲・外埔・大安順趟收送</a>',
+        "mut-wave4-multidistrict-booking"
+      )
+    };
+    expect(() => validateWave4Corpus(mutMultiDistrictHardcode, ansJson.answers, toLf(llmsFullRaw))).toThrow(
+      /Wave4GuideMultiDistrictHardcodeError/u
+    );
 
     const mutUnlistedPrice = {
       ...lfPages,

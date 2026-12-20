@@ -574,6 +574,146 @@ function hasHtmlClass(tag: HtmlStartTag, cls: string): boolean {
   return (tag.attrs.get("class") ?? "").split(HTML_ASCII_WS_SPLIT_RE).filter(Boolean).includes(cls);
 }
 
+const HTML5_JS_MIME_TYPES = new Set([
+  "text/javascript",
+  "application/javascript",
+  "application/ecmascript",
+  "text/ecmascript",
+  "application/x-javascript",
+  "text/x-javascript",
+  "text/javascript1.0",
+  "text/javascript1.1",
+  "text/javascript1.2",
+  "text/javascript1.3",
+  "text/javascript1.4",
+  "text/javascript1.5",
+  "text/jscript",
+  "text/livescript",
+  "text/x-ecmascript",
+  "module"
+]);
+
+function trimHtmlAsciiWs(s: string): string {
+  return s.replace(/^[ \t\n\f\r]+|[ \t\n\f\r]+$/gu, "");
+}
+
+function isExecutableJsScriptType(typeAttr: string | null | undefined): boolean {
+  if (typeAttr === null || typeAttr === undefined) return true;
+  const trimmed = trimHtmlAsciiWs(typeAttr);
+  if (trimmed === "") return true;
+  const semiIdx = trimmed.indexOf(";");
+  const essence = asciiLower(trimHtmlAsciiWs(semiIdx < 0 ? trimmed : trimmed.slice(0, semiIdx)));
+  return HTML5_JS_MIME_TYPES.has(essence);
+}
+
+const FAQ_BLOCK_TAGS = new Set(["p", "div", "li", "br", "ul", "ol", "h4"]);
+
+function stripHtmlCommentsForText(raw: string): string {
+  let out = "";
+  let i = 0;
+  const len = raw.length;
+  while (i < len) {
+    const start = raw.indexOf("<!--", i);
+    if (start < 0) {
+      out += raw.slice(i);
+      break;
+    }
+    out += raw.slice(i, start);
+    if (raw.startsWith("<!-->", start)) {
+      i = start + 5;
+    } else if (raw.startsWith("<!--->", start)) {
+      i = start + 6;
+    } else {
+      const close = raw.indexOf("-->", start + 4);
+      i = close < 0 ? len : close + 3;
+    }
+  }
+  return out;
+}
+
+function normalizeFaqText(raw: string): string {
+  return trimHtmlAsciiWs(raw.replace(HTML_ASCII_WS_SPLIT_RE, " "));
+}
+
+// Token-stream FAQ extractor: ignores HTML comments, inert <template>, and RAWTEXT/RCDATA bodies;
+// captures the first <h3> as question and ALL remaining visible text nodes inside <article class="faq-item"> as answer.
+function extractDomFaqsFromHtml(html: string): Array<{ name: string; text: string }> {
+  const tokens = scanHtmlTokens(html);
+  const faqs: Array<{ name: string; text: string }> = [];
+  let inArticle = false;
+  let articleDepth = 0;
+  let cursor = 0;
+  let skipBeforeNextToken = false;
+  let inH3 = false;
+  let h3Done = false;
+  let h3Parts: string[] = [];
+  let ansParts: string[] = [];
+
+  const appendVisibleText = (chunk: string) => {
+    const text = decodeHtmlEntities(stripHtmlCommentsForText(chunk));
+    if (!text) return;
+    if (inH3) {
+      h3Parts.push(text);
+    } else if (h3Done) {
+      ansParts.push(text);
+    }
+  };
+
+  for (const tok of tokens) {
+    if (!inArticle) {
+      if (tok.kind === "start" && tok.tagName === "article" && hasHtmlClass(tok, "faq-item")) {
+        inArticle = true;
+        articleDepth = 1;
+        cursor = tok.end;
+        skipBeforeNextToken = false;
+        inH3 = false;
+        h3Done = false;
+        h3Parts = [];
+        ansParts = [];
+      }
+      continue;
+    }
+
+    if (!skipBeforeNextToken && tok.start > cursor) {
+      appendVisibleText(html.slice(cursor, tok.start));
+    }
+    skipBeforeNextToken = false;
+
+    if (tok.kind === "start") {
+      if (tok.tagName === "article") {
+        articleDepth++;
+      } else if (tok.tagName === "h3" && !h3Done) {
+        inH3 = true;
+      } else if (h3Done && FAQ_BLOCK_TAGS.has(tok.tagName) && ansParts.length > 0) {
+        ansParts.push(" ");
+      }
+      if (tok.tagName === "template" || tok.tagName === "plaintext" || HTML_RAWTEXT_RCDATA_TAGS.has(tok.tagName)) {
+        skipBeforeNextToken = true;
+      }
+    } else {
+      if (tok.tagName === "h3" && inH3) {
+        inH3 = false;
+        h3Done = true;
+      } else if (tok.tagName === "article") {
+        articleDepth--;
+        if (articleDepth === 0) {
+          faqs.push({
+            name: normalizeFaqText(h3Parts.join("")),
+            text: normalizeFaqText(ansParts.join(""))
+          });
+          inArticle = false;
+          continue;
+        }
+      } else if (h3Done && FAQ_BLOCK_TAGS.has(tok.tagName) && ansParts.length > 0) {
+        ansParts.push(" ");
+      }
+    }
+
+    cursor = tok.end;
+  }
+  return faqs;
+}
+
 function makeCalcHarness(htmlOverride?: string, clipboardImpl?: (t: string) => Promise<void>) {
   const html = htmlOverride ?? readRel("seo-overrides/xishi/shoe-pickup-price-and-package-calculator.html");
   const tokens = scanHtmlTokens(html);
@@ -582,16 +722,17 @@ function makeCalcHarness(htmlOverride?: string, clipboardImpl?: (t: string) => P
   if (!dataTag || dataTag.rawText === undefined) {
     throw new Error("Missing top-level #xishi-calc-data script");
   }
-  const calcScriptTag = tags.find((t) => {
-    if (t.tagName !== "script" || t.attrs.has("src")) return false;
-    const typeVal = asciiLower((t.attrs.get("type") ?? "").trim());
-    if (typeVal === "application/json" || typeVal === "application/ld+json") return false;
-    return t.rawText !== undefined && t.rawText.includes("xishi-calc-data");
-  });
-  if (!calcScriptTag || calcScriptTag.rawText === undefined) {
+  const executableInlineScripts = tags.filter(
+    (t) =>
+      t.tagName === "script" &&
+      !t.attrs.has("src") &&
+      isExecutableJsScriptType(t.attrs.get("type")) &&
+      t.rawText !== undefined &&
+      trimHtmlAsciiWs(t.rawText).length > 0
+  );
+  if (executableInlineScripts.length === 0) {
     throw new Error("Missing top-level calculator inline script");
   }
-  const js = calcScriptTag.rawText;
 
   class MockEl {
     id = "";
@@ -735,10 +876,19 @@ function makeCalcHarness(htmlOverride?: string, clipboardImpl?: (t: string) => P
     createElement: (tag: string) => new MockEl({ tag })
   };
 
+  const dataLayer: unknown[] = [];
   const windowObj = {
+    dataLayer,
     __xishiTrack: (name: string, params: Record<string, unknown>) => {
       tracked.push({ name, params });
     }
+  };
+  const locationObj = {
+    pathname: "/xishi/shoe-pickup-price-and-package-calculator.html",
+    hostname: "sixiangjialaundry.com",
+    search: "",
+    hash: "",
+    replace: () => {}
   };
   const navigatorObj = {
     clipboard: clipboardImpl
@@ -750,7 +900,24 @@ function makeCalcHarness(htmlOverride?: string, clipboardImpl?: (t: string) => P
         }
   };
 
-  vm.runInNewContext(js, { document: documentObj, window: windowObj, navigator: navigatorObj });
+  // Execute all top-level executable inline <script> blocks in document order within one VM context
+  const sandbox = {
+    document: documentObj,
+    window: windowObj,
+    navigator: navigatorObj,
+    location: locationObj,
+    dataLayer,
+    Date
+  };
+  const ctx = vm.createContext(sandbox);
+  for (const scriptTag of executableInlineScripts) {
+    vm.runInContext(scriptTag.rawText!, ctx);
+  }
+  // Verify the calculator script actually initialized and bound click listeners (catches inert/type="text/plain" scripts)
+  const calcBound = pairBtns.some((b) => (b.listeners.get("click")?.length ?? 0) > 0);
+  if (!calcBound) {
+    throw new Error("Missing top-level calculator inline script");
+  }
 
   return { byId, initialControlStates, pairBtns, handoffInputs, condInputs, tracked, copiedTexts };
 }
@@ -772,16 +939,11 @@ describe("2026-12-20 洗事上門 Wave 1 SEO / AEO / GEO / GA4 整合與突變�
     expect(indexHtml).toContain("專屬預約客服");
     expect(indexHtml).not.toContain("唯一預約客服");
 
-    // Assert 8/8 exact FAQ parity (title + stripped answer text) between JSON-LD FAQPage and DOM in xishi/index.html
+    // Assert 8/8 exact FAQ parity (title + ALL visible answer text) via token stream in xishi/index.html
     const indexLd = extractJsonLdGraph(indexHtml);
     const indexFaqNode = indexLd.find((n) => n["@type"] === "FAQPage");
     const ldFaqs = (indexFaqNode?.mainEntity ?? []) as Array<{ name: string; acceptedAnswer: { text: string } }>;
-    const domFaqs = [...indexHtml.matchAll(/<article class="faq-item"[^>]*>\s*<h3>([\s\S]*?)<\/h3>\s*<p>([\s\S]*?)<\/p>/gu)].map(
-      (m) => ({
-        name: decodeHtmlEntities((m[1] ?? "").replace(/<[^>]+>/gu, "")).trim(),
-        text: decodeHtmlEntities((m[2] ?? "").replace(/<[^>]+>/gu, "")).trim()
-      })
-    );
+    const domFaqs = extractDomFaqsFromHtml(indexHtml);
     expect(ldFaqs).toHaveLength(8);
     expect(domFaqs).toHaveLength(8);
     for (let i = 0; i < 8; i++) {
@@ -1502,5 +1664,50 @@ describe("2026-12-20 洗事上門 Wave 1 SEO / AEO / GEO / GA4 整合與突變�
       hasNativeDisabled: true,
       ariaDisabledVal: "true"
     });
+
+    // Mutation 27: Non-executable MIME type="text/plain" on calculator <script> must NOT execute
+    expect(isExecutableJsScriptType("text/plain")).toBe(false);
+    expect(isExecutableJsScriptType("application/json")).toBe(false);
+    expect(isExecutableJsScriptType("text/javascript; charset=utf-8")).toBe(true);
+    const mutTextPlainScript = calc.replace(
+      /<script>(\s*\(function \(\) \{\s*const MAINLAND_ALL_19[\s\S]*?<\/script>)/u,
+      '<script type="text/plain">$1'
+    );
+    expect(mutTextPlainScript).not.toBe(calc);
+    expect(() => makeCalcHarness(mutTextPlainScript)).toThrow(/Missing top-level calculator inline script/u);
+
+    // Mutation 28 (positive boundary): Inserting an earlier inline script referencing xishi-calc-data must execute BOTH in order
+    const mutPrefixScript = calc.replace(
+      /<script>(\s*\(function \(\) \{\s*const MAINLAND_ALL_19)/u,
+      '<script>document.getElementById("xishi-calc-data");</script><script>$1'
+    );
+    expect(mutPrefixScript).not.toBe(calc);
+    const hPrefix = makeCalcHarness(mutPrefixScript);
+    expect(hPrefix.byId.get("xc-fieldset")!.disabled).toBe(false);
+    expect(hPrefix.byId.get("xc-price-main")!.textContent).toContain("NT$890");
+    expect(hPrefix.byId.get("xc-status-pill")!.className).toContain("ok");
+
+    // Mutation 29: Commenting out FAQ #1 <article> in xishi/index.html drops extracted count from 8 to 7
+    const indexHtmlSrc = readRel("seo-overrides/xishi/index.html");
+    const indexFaq1Match = indexHtmlSrc.match(/<article class="faq-item" data-aeo-faq="1">[\s\S]*?<\/article>/u);
+    expect(indexFaq1Match?.[0]).toBeTruthy();
+    const mutCommentedFaq1 = indexHtmlSrc.replace(indexFaq1Match![0]!, `<!-- ${indexFaq1Match![0]!} -->`);
+    expect(extractDomFaqsFromHtml(mutCommentedFaq1)).toHaveLength(7);
+
+    // Mutation 30: Appending extra <p> inside FAQ #1 <article> must be captured and break JSON-LD parity
+    const mutExtraFaqP = indexHtmlSrc.replace(
+      /(<article class="faq-item" data-aeo-faq="1">[\s\S]*?<\/p>)(\s*<\/article>)/u,
+      "$1<p>離島也可安排收送。</p>$2"
+    );
+    expect(mutExtraFaqP).not.toBe(indexHtmlSrc);
+    const extraFaqs = extractDomFaqsFromHtml(mutExtraFaqP);
+    expect(extraFaqs).toHaveLength(8);
+    expect(extraFaqs[0]!.text).toContain("離島也可安排收送。");
+    const ldFaq1Text = (
+      (extractJsonLdGraph(indexHtmlSrc).find((n) => n["@type"] === "FAQPage")?.mainEntity as Array<{
+        acceptedAnswer: { text: string };
+      }>)[0]?.acceptedAnswer.text ?? ""
+    );
+    expect(extraFaqs[0]!.text).not.toBe(ldFaq1Text);
   });
 });

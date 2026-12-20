@@ -1097,15 +1097,22 @@ describe("2026-12-20 洗事上門 Wave 1 SEO / AEO / GEO / GA4 整合與突變�
     h.click(malformedWithCta);
     expect(h.events.slice(beforeMalWithCta).map((e) => e.name)).toEqual(["xishi_cta_click"]);
 
-    // Encoded oaMessage %40873axiro quick-order handoff link also fires all 3 LINE CTA events
+    // Encoded oaMessage %40873axiro quick-order handoff link parsed from real calculator HTML also fires all 3 LINE CTA events
+    const calcHtmlForAnalytics = readRel("seo-overrides/xishi/shoe-pickup-price-and-package-calculator.html");
+    const calcBookingAnchor = scanHtmlStartTags(calcHtmlForAnalytics).find(
+      (t) => t.tagName === "a" && t.attrs.get("data-xishi-cta") === "calc_line_booking"
+    );
+    expect(calcBookingAnchor).toBeDefined();
+    const calcBookingHref = calcBookingAnchor!.attrs.get("href");
+    expect(calcBookingHref).toBe("https://line.me/R/oaMessage/%40873axiro/?%E6%88%91%E8%A6%81%E6%B4%97%E9%9E%8B");
     const oaMsgLine = h.makeEl(
-      { href: "https://line.me/R/oaMessage/%40873axiro/?%E6%88%91%E8%A6%81%E6%B4%97%E9%9E%8B", "data-xishi-cta": "calc_quick_order" },
-      "前往 LINE 傳送「我要洗鞋」"
+      { href: calcBookingHref!, "data-xishi-cta": "calc_line_booking" },
+      "立即進 LINE 一頁下單（@873axiro）"
     );
     const beforeOaMsg = h.events.length;
     h.click(oaMsgLine);
     expect(h.events.slice(beforeOaMsg).map((e) => e.name)).toEqual(["xishi_cta_click", "line_click", "click_line_cta"]);
-    expect(h.events.slice(beforeOaMsg)[1]?.payload.cta_name).toBe("calc_quick_order");
+    expect(h.events.slice(beforeOaMsg)[1]?.payload.cta_name).toBe("calc_line_booking");
     expect(h.events.slice(beforeOaMsg)[1]?.payload.brand).toBe("xishi");
 
     // Scroll depth fires 25/50/75/90
@@ -1126,7 +1133,12 @@ describe("2026-12-20 洗事上門 Wave 1 SEO / AEO / GEO / GA4 整合與突變�
   it("互動試算器維持 MAINLAND_ALL_19 === true、其他雙數不亂估價、正確燈號與 __xishiTrack 事件", async () => {
     const rawCalc = readRel("seo-overrides/xishi/shoe-pickup-price-and-package-calculator.html");
     expect(rawCalc).toContain("const MAINLAND_ALL_19 = true;");
-    expect(rawCalc).toContain("oaMessage/%40873axiro/?%E6%88%91%E8%A6%81%E6%B4%97%E9%9E%8B");
+    const calcBookingTag = scanHtmlStartTags(rawCalc).find(
+      (t) => t.tagName === "a" && t.attrs.get("data-xishi-cta") === "calc_line_booking"
+    );
+    expect(calcBookingTag?.attrs.get("href")).toBe(
+      "https://line.me/R/oaMessage/%40873axiro/?%E6%88%91%E8%A6%81%E6%B4%97%E9%9E%8B"
+    );
 
     const h = makeCalcHarness();
     // Static HTML controls actually carried native disabled + aria-disabled="true" before JS init()

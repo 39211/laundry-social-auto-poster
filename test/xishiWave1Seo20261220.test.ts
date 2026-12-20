@@ -84,13 +84,42 @@ function stripStyleOnly(html: string): string {
   return html.replace(/<style\b[^>]*>[\s\S]*?<\/style>/giu, "");
 }
 
-function decodeHtmlEntities(s: string): string {
-  return s
-    .replace(/&amp;/gu, "&")
-    .replace(/&lt;/gu, "<")
-    .replace(/&gt;/gu, ">")
-    .replace(/&quot;/gu, '"')
-    .replace(/&#39;/gu, "'");
+function decodeHtmlEntities(raw: string): string {
+  return raw.replace(
+    /&#x([0-9a-f]+);|&#(\d+);|&(amp|lt|gt|quot|apos|nbsp);/giu,
+    (m, hex?: string, dec?: string, named?: string) => {
+      if (hex !== undefined) {
+        const cp = Number.parseInt(hex, 16);
+        if (Number.isFinite(cp) && cp >= 0 && cp <= 0x10ffff && !(cp >= 0xd800 && cp <= 0xdfff)) {
+          return String.fromCodePoint(cp);
+        }
+        return m;
+      }
+      if (dec !== undefined) {
+        const cp = Number.parseInt(dec, 10);
+        if (Number.isFinite(cp) && cp >= 0 && cp <= 0x10ffff && !(cp >= 0xd800 && cp <= 0xdfff)) {
+          return String.fromCodePoint(cp);
+        }
+        return m;
+      }
+      switch ((named ?? "").toLowerCase()) {
+        case "amp":
+          return "&";
+        case "lt":
+          return "<";
+        case "gt":
+          return ">";
+        case "quot":
+          return '"';
+        case "apos":
+          return "'";
+        case "nbsp":
+          return "\u00a0";
+        default:
+          return m;
+      }
+    }
+  );
 }
 
 function auditXishiHtml(file: string, html: string): string[] {
@@ -291,6 +320,7 @@ function makeAnalyticsHarness() {
 }
 
 interface HtmlStartTag {
+  kind: "start";
   tagName: string;
   attrs: Map<string, string>;
   raw: string;
@@ -298,10 +328,33 @@ interface HtmlStartTag {
   end: number;
 }
 
-// Finite-state HTML start-tag tokenizer: skips comments, doctypes, closing tags, script/style bodies,
-// and tracks single/double/unquoted attribute values so quoted '>', 'disabled', 'id=' never spoof parsing.
-function scanHtmlStartTags(html: string): HtmlStartTag[] {
-  const tags: HtmlStartTag[] = [];
+interface HtmlEndTag {
+  kind: "end";
+  tagName: string;
+  attrs: Map<string, string>;
+  raw: string;
+  start: number;
+  end: number;
+}
+
+type HtmlToken = HtmlStartTag | HtmlEndTag;
+
+const HTML_RAWTEXT_RCDATA_TAGS = new Set([
+  "script",
+  "style",
+  "textarea",
+  "title",
+  "iframe",
+  "noembed",
+  "noframes",
+  "xmp",
+  "noscript"
+]);
+
+// WHATWG-inspired HTML5 tokenizer: emits start/end tokens, skips comments/doctypes and all RAWTEXT/RCDATA bodies
+// (plus plaintext to EOF), drops unclosed EOF start tags or unclosed quoted attrs, and decodes attribute entities.
+function scanHtmlTokens(html: string): HtmlToken[] {
+  const tokens: HtmlToken[] = [];
   const len = html.length;
   const isSpace = (ch: string) => ch === " " || ch === "\t" || ch === "\n" || ch === "\r" || ch === "\f";
   const isAsciiAlpha = (ch: string) => (ch >= "a" && ch <= "z") || (ch >= "A" && ch <= "Z");
@@ -322,8 +375,26 @@ function scanHtmlStartTags(html: string): HtmlStartTag[] {
       continue;
     }
     if (html[lt + 1] === "/") {
-      const close = html.indexOf(">", lt + 2);
-      i = close < 0 ? len : close + 1;
+      let j = lt + 2;
+      if (!isAsciiAlpha(html[j] ?? "")) {
+        const close = html.indexOf(">", j);
+        i = close < 0 ? len : close + 1;
+        continue;
+      }
+      const nameStart = j;
+      while (j < len && isNameChar(html[j]!)) j++;
+      const endTagName = html.slice(nameStart, j).toLowerCase();
+      const close = html.indexOf(">", j);
+      if (close < 0) break;
+      tokens.push({
+        kind: "end",
+        tagName: endTagName,
+        attrs: new Map<string, string>(),
+        raw: html.slice(lt, close + 1),
+        start: lt,
+        end: close + 1
+      });
+      i = close + 1;
       continue;
     }
     if (!isAsciiAlpha(html[lt + 1] ?? "")) {
@@ -335,12 +406,15 @@ function scanHtmlStartTags(html: string): HtmlStartTag[] {
     while (j < len && isNameChar(html[j]!)) j++;
     const tagName = html.slice(lt + 1, j).toLowerCase();
     const attrs = new Map<string, string>();
+    let closed = false;
+    let unclosedQuote = false;
 
     while (j < len) {
       while (j < len && isSpace(html[j]!)) j++;
       if (j >= len) break;
       if (html[j] === ">") {
         j++;
+        closed = true;
         break;
       }
       if (html[j] === "/") {
@@ -360,31 +434,43 @@ function scanHtmlStartTags(html: string): HtmlStartTag[] {
           j++;
           const valStart = j;
           while (j < len && html[j] !== quote) j++;
-          attrVal = html.slice(valStart, j);
-          if (j < len && html[j] === quote) j++;
+          if (j >= len) {
+            unclosedQuote = true;
+            break;
+          }
+          attrVal = decodeHtmlEntities(html.slice(valStart, j));
+          j++;
         } else {
           const valStart = j;
           while (j < len && !isSpace(html[j]!) && html[j] !== ">") {
             if (html[j] === "/" && html[j + 1] === ">") break;
             j++;
           }
-          attrVal = html.slice(valStart, j);
+          attrVal = decodeHtmlEntities(html.slice(valStart, j));
         }
       }
       if (attrName && !attrs.has(attrName)) attrs.set(attrName, attrVal);
     }
 
-    tags.push({ tagName, attrs, raw: html.slice(lt, j), start: lt, end: j });
+    if (!closed || unclosedQuote) break;
+
+    tokens.push({ kind: "start", tagName, attrs, raw: html.slice(lt, j), start: lt, end: j });
     i = j;
 
-    if (tagName === "script" || tagName === "style") {
+    if (tagName === "plaintext") {
+      i = len;
+    } else if (HTML_RAWTEXT_RCDATA_TAGS.has(tagName)) {
       const rest = html.slice(i);
-      const closeRe = new RegExp(`</${tagName}\\s*>`, "iu");
+      const closeRe = new RegExp(`</${tagName}(?=[\\s/>])[^>]*>`, "iu");
       const m = closeRe.exec(rest);
       i = m ? i + m.index + m[0].length : len;
     }
   }
-  return tags;
+  return tokens;
+}
+
+function scanHtmlStartTags(html: string): HtmlStartTag[] {
+  return scanHtmlTokens(html).filter((t): t is HtmlStartTag => t.kind === "start");
 }
 
 function findStartTagById(tags: HtmlStartTag[], tagName: string, id: string): HtmlStartTag | null {
@@ -446,7 +532,8 @@ function makeCalcHarness(htmlOverride?: string, clipboardImpl?: (t: string) => P
     setSelectionRange() {}
   }
 
-  const tags = scanHtmlStartTags(html);
+  const tokens = scanHtmlTokens(html);
+  const tags = tokens.filter((t): t is HtmlStartTag => t.kind === "start");
   const byId = new Map<string, MockEl>();
   const initialControlStates = new Map<string, { hasNativeDisabled: boolean; ariaDisabledVal: string | null }>();
   for (const id of [
@@ -457,7 +544,7 @@ function makeCalcHarness(htmlOverride?: string, clipboardImpl?: (t: string) => P
     if (id === "xc-fieldset" || id === "xc-copy-btn" || id === "xc-select-btn") {
       const tagName = id === "xc-fieldset" ? "fieldset" : "button";
       const tag = findStartTagById(tags, tagName, id);
-      if (!tag) throw new Error(`Missing required control <${tagName} id="${id}"> in calculator HTML`);
+      if (!tag) throw new Error(`Missing required calculator element #${id}`);
       const hasNativeDisabled = tag.attrs.has("disabled");
       const ariaDisabledVal = tag.attrs.get("aria-disabled") ?? null;
       initialControlStates.set(id, { hasNativeDisabled, ariaDisabledVal });
@@ -466,18 +553,34 @@ function makeCalcHarness(htmlOverride?: string, clipboardImpl?: (t: string) => P
       if (ariaDisabledVal !== null) attrs["aria-disabled"] = ariaDisabledVal;
       byId.set(id, new MockEl(attrs));
     } else {
+      const tag = tags.find((t) => t.attrs.get("id") === id);
+      if (!tag) throw new Error(`Missing required calculator element #${id}`);
       byId.set(id, new MockEl({ id }));
     }
   }
+  const dataTag = findStartTagById(tags, "script", "xishi-calc-data");
+  if (!dataTag) throw new Error("Missing required calculator element #xishi-calc-data");
   const dataEl = new MockEl({ id: "xishi-calc-data" });
   dataEl.textContent = dataMatch[1];
   byId.set("xishi-calc-data", dataEl);
 
-  const countySelectTag = findStartTagById(tags, "select", "xc-county");
-  if (!countySelectTag) throw new Error("Missing <select id=\"xc-county\"> in calculator HTML");
-  const selectClose = html.indexOf("</select>", countySelectTag.end);
-  if (selectClose < 0) throw new Error("Unclosed <select id=\"xc-county\"> in calculator HTML");
-  const countyOpts = scanHtmlStartTags(html.slice(countySelectTag.end, selectClose)).filter((t) => t.tagName === "option");
+  const countySelectIdx = tokens.findIndex(
+    (t) => t.kind === "start" && t.tagName === "select" && t.attrs.get("id") === "xc-county"
+  );
+  if (countySelectIdx < 0) throw new Error('Missing <select id="xc-county"> in calculator HTML');
+  const countyOpts: HtmlStartTag[] = [];
+  let foundSelectEnd = false;
+  for (let k = countySelectIdx + 1; k < tokens.length; k++) {
+    const tok = tokens[k]!;
+    if (tok.kind === "end" && tok.tagName === "select") {
+      foundSelectEnd = true;
+      break;
+    }
+    if (tok.kind === "start" && tok.tagName === "option") {
+      countyOpts.push(tok);
+    }
+  }
+  if (!foundSelectEnd) throw new Error('Unclosed <select id="xc-county"> in calculator HTML');
   const selectedCountyOpt = countyOpts.find((t) => t.attrs.has("selected")) ?? countyOpts[0];
   const defaultCounty = selectedCountyOpt?.attrs.get("value") ?? "";
   if (!defaultCounty) throw new Error("Unable to parse default #xc-county option from calculator HTML");
@@ -1135,5 +1238,50 @@ describe("2026-12-20 洗事上門 Wave 1 SEO / AEO / GEO / GA4 整合與突變�
     expect(auditXishiHtml("shoe-pickup-price-and-package-calculator.html", mutTrailingBool)).toEqual([]);
     const hTrailing = makeCalcHarness(mutTrailingBool);
     expect(hTrailing.initialControlStates.get("xc-select-btn")).toEqual({ hasNativeDisabled: true, ariaDisabledVal: "true" });
+
+    // Mutation 15: Wrap #xc-select-btn inside <textarea> (RCDATA) -> must be ignored by tokenizer
+    const mutInTextarea = calc.replace(
+      '<button type="button" id="xc-select-btn" class="btn-ghost" disabled aria-disabled="true">手動全選草稿</button>',
+      '<textarea><button id="xc-select-btn" disabled aria-disabled="true"></button></textarea>'
+    );
+    expect(mutInTextarea).not.toBe(calc);
+    expect(auditXishiHtml("shoe-pickup-price-and-package-calculator.html", mutInTextarea).some((e) => e.includes("#xc-select-btn"))).toBe(true);
+    expect(() => makeCalcHarness(mutInTextarea)).toThrow(/#xc-select-btn/u);
+
+    // Mutation 16: Rename id="xc-select-btn" to data-id and append unclosed tag with unclosed quote at EOF -> must discard
+    const mutEofUnclosed =
+      calc.replace(
+        '<button type="button" id="xc-select-btn" class="btn-ghost" disabled aria-disabled="true">',
+        '<button type="button" data-id="xc-select-btn" class="btn-ghost" disabled aria-disabled="true">'
+      ) + '<button id="xc-select-btn" disabled aria-disabled="true" title="';
+    expect(auditXishiHtml("shoe-pickup-price-and-package-calculator.html", mutEofUnclosed).some((e) => e.includes("#xc-select-btn"))).toBe(true);
+    expect(() => makeCalcHarness(mutEofUnclosed)).toThrow(/#xc-select-btn/u);
+
+    // Mutation 17: Entity-encoded class token "o&#107;" must decode to "ok" and fail static pill guard
+    const mutEntityOk = calc.replace(
+      '<div id="xc-status-pill" class="status-pill warn"',
+      '<div id="xc-status-pill" class="status-pill warn o&#107;"'
+    );
+    expect(mutEntityOk).not.toBe(calc);
+    expect(
+      auditXishiHtml("shoe-pickup-price-and-package-calculator.html", mutEntityOk).some((e) => e.includes("#xc-status-pill"))
+    ).toBe(true);
+
+    // Mutation 18: Rename id="xc-draft" to data-id="xc-draft" -> makeCalcHarness must throw (no fake MockEl for any byId entry)
+    const mutMissingDraft = calc.replace('id="xc-draft"', 'data-id="xc-draft"');
+    expect(mutMissingDraft).not.toBe(calc);
+    expect(() => makeCalcHarness(mutMissingDraft)).toThrow(/#xc-draft/u);
+
+    // Mutation 19 (positive boundary): Commented </select> inside #xc-county + uppercase </SELECT> must still parse options cleanly
+    const mutCountyCommentAndUpper = calc.replace(
+      '<select id="xc-county" class="xc-select">',
+      '<select id="xc-county" class="xc-select"><!-- </select> -->'
+    ).replace(
+      /(<select id="xc-county"[^>]*>[\s\S]*?)<\/select>/u,
+      "$1</SELECT>"
+    );
+    expect(mutCountyCommentAndUpper).not.toBe(calc);
+    const hCountyEdge = makeCalcHarness(mutCountyCommentAndUpper);
+    expect(hCountyEdge.byId.get("xc-county")!.value).toBe("台北市");
   });
 });

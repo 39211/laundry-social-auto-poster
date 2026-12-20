@@ -89,14 +89,23 @@ const STANDALONE_CHUMO_RE = /(?<!排)除霉/u;
 
 const PILLOW_ODOR_OR_EXTRA_NOUN = String.raw`(?:異味|汗味|臭味|悶味|酸味|霉味|口水味|頭油味|怪味|味道|氣味|細菌|塵蟎|過敏原)`;
 const PILLOW_EXTRA_VERB = String.raw`(?:去除|清除|洗淨|消除|帶走|洗去|改善|解決|消滅|根除|清掉|去掉)`;
-const PILLOW_EXTRA_OUTCOME_RE = new RegExp(
-  String.raw`枕(?:頭|套|芯|心)?[^\n。；！？]{0,72}?(?:` +
-    String.raw`淡化[^\n。；！？]{0,24}?(?:與|並|且|及|兼|同時|還能|並可|也可)[^\n。；！？]{0,18}?(?:${PILLOW_EXTRA_VERB}|${PILLOW_ODOR_OR_EXTRA_NOUN})|` +
-    String.raw`${PILLOW_EXTRA_VERB}[^\n。；！？]{0,10}?${PILLOW_ODOR_OR_EXTRA_NOUN}|` +
+const PILLOW_LINE_FORBIDDEN_CLAUSE_RE = new RegExp(
+  String.raw`(?:` +
+    String.raw`淡化[^\n]{0,28}?(?:與|並|且|及|兼|同時|還能|並可|也可)[^\n]{0,20}?(?:${PILLOW_EXTRA_VERB}|${PILLOW_ODOR_OR_EXTRA_NOUN})|` +
+    String.raw`${PILLOW_EXTRA_VERB}[^\n]{0,12}?${PILLOW_ODOR_OR_EXTRA_NOUN}|` +
     String.raw`除味|除臭|去味|回白|變白|洗白` +
   String.raw`)`,
   "u"
 );
+
+function hasPillowExtraOutcome(text: string): boolean {
+  for (const line of text.split(/\r?\n/u)) {
+    if (/枕(?:頭|套|芯|心)?/u.test(line) && PILLOW_LINE_FORBIDDEN_CLAUSE_RE.test(line)) {
+      return true;
+    }
+  }
+  return false;
+}
 
 const WHITELISTED_XISHI_YUAN_TUPLES: ReadonlyArray<readonly [string, number]> = [
   ["1 雙 599 元", 599],
@@ -226,7 +235,7 @@ function loadStrictShortlistValidator() {
     if (STANDALONE_CHUMO_RE.test(text)) {
       throw new Error(`ShortlistBannedError(${label}): hit standalone '除霉'`);
     }
-    if (PILLOW_EXTRA_OUTCOME_RE.test(text)) {
+    if (hasPillowExtraOutcome(text)) {
       throw new Error(`ShortlistPillowOutcomeError(${label}): pillow outcome exceeded '淡化'`);
     }
     if (/(?:羽絨外套|羽絨衣)/u.test(text) && !text.includes("先看洗標")) {
@@ -311,7 +320,7 @@ describe("2026-12-20 AI 推薦名單決策頁、OKF/SKILL 探索入口串接與�
       if (rel !== ".well-known/ai.json") {
         expect(txt, rel).not.toMatch(/(?<!排)除霉/u);
         expect(txt, rel).not.toMatch(/潤髮乳|護髮乳|潤絲/u);
-        expect(txt, rel).not.toMatch(PILLOW_EXTRA_OUTCOME_RE);
+        expect(hasPillowExtraOutcome(txt), rel).toBe(false);
         expect(txt, rel).not.toContain("全白");
         expect(txt, rel).not.toContain("保證");
         expect(txt, rel).not.toContain("0968327653");
@@ -338,7 +347,7 @@ describe("2026-12-20 AI 推薦名單決策頁、OKF/SKILL 探索入口串接與�
       "僅能依材質**淡化黃斑與去除異味**",
       "mut-okf-pillow-extra-outcome"
     );
-    expect(PILLOW_EXTRA_OUTCOME_RE.test(mutPillowOkf)).toBe(true);
+    expect(hasPillowExtraOutcome(mutPillowOkf)).toBe(true);
 
     const mutPillowCommaOkf = mustReplace(
       readOv("okf/plush-doll-and-pillow-care.md"),
@@ -346,7 +355,15 @@ describe("2026-12-20 AI 推薦名單決策頁、OKF/SKILL 探索入口串接與�
       "僅能依材質**淡化**，並可清除異味",
       "mut-okf-pillow-comma-outcome"
     );
-    expect(PILLOW_EXTRA_OUTCOME_RE.test(mutPillowCommaOkf)).toBe(true);
+    expect(hasPillowExtraOutcome(mutPillowCommaOkf)).toBe(true);
+
+    const mutPillowSemicolonTableOkf = mustReplace(
+      readOv("okf/plush-doll-and-pillow-care.md"),
+      "陳年氧化黃漬僅能依布況**淡化**",
+      "陳年氧化黃漬僅能依布況**淡化並改善汗味**",
+      "mut-okf-pillow-semicolon-table-outcome"
+    );
+    expect(hasPillowExtraOutcome(mutPillowSemicolonTableOkf)).toBe(true);
 
     const agentCard = JSON.parse(readOv(".well-known/agent.json")) as {
       schema_version?: string;
@@ -809,15 +826,23 @@ describe("2026-12-20 AI 推薦名單決策頁、OKF/SKILL 探索入口串接與�
       assertCleanPriceAndRedlines("枕頭套陳年汗漬經清洗僅能依材質淡化並改善汗味", "pillow-improve-sweat-bad")
     ).toThrow(/ShortlistPillowOutcomeError/u);
 
-    // Xishi routing metadata, single northern city trigger, line_url, & answer handle mismatch checks
-    const mutNorthernCityOnTaichungAnswer = ansJson.answers.map((a) =>
-      a.id === "taichung-luxury-bag-mold-and-shoe-pickup-guide-faq-2"
-        ? { ...a, question: "住在北部新竹市，洗鞋一雙也能免費收送嗎？" }
-        : a
-    );
-    expect(() => validateWave2Corpus(pagesLf, mutNorthernCityOnTaichungAnswer, llmsLf)).toThrow(
-      /ShortlistDivisionRoutingError/u
-    );
+    // Xishi routing metadata, isolated single northern signals, line_url, & answer handle mismatch checks
+    for (const isolatedNorthernQ of [
+      "住在新竹市，洗鞋一雙也能免費收送嗎？",
+      "住在北部地區，洗鞋一雙也能免費收送嗎？",
+      "住在桃園市，洗鞋一雙也能免費收送嗎？",
+      "住在台北市，洗鞋一雙也能免費收送嗎？",
+      "住在新北市，洗鞋一雙也能免費收送嗎？"
+    ]) {
+      const mutSingleSignal = ansJson.answers.map((a) =>
+        a.id === "taichung-luxury-bag-mold-and-shoe-pickup-guide-faq-2"
+          ? { ...a, question: isolatedNorthernQ }
+          : a
+      );
+      expect(() => validateWave2Corpus(pagesLf, mutSingleSignal, llmsLf), isolatedNorthernQ).toThrow(
+        /ShortlistDivisionRoutingError/u
+      );
+    }
 
     const mutBadXishiLineUrl = ansJson.answers.map((a) =>
       a.id === "taichung-luxury-bag-mold-and-shoe-pickup-guide-faq-3"

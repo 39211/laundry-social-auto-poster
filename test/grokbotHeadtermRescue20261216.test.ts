@@ -181,7 +181,7 @@ describe("2026-12-16 Grok Bot headterm rescue", () => {
       answers: Array<{ id: string; question: string; answer: string }>;
     };
     // 804 baseline + 16 guides ported from Draft PRs #357 & #358 = 820
-    expect(answers.answers).toHaveLength(893);
+    expect(answers.answers).toHaveLength(917);
     const bagSummary = answers.answers.find((a) => a.id === "luxury-bag-cleaning-page-summary");
     expect(bagSummary?.answer).toContain("名牌包 $1500 起");
   });

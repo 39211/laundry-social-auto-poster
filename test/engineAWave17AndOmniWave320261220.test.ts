@@ -267,7 +267,7 @@ describe("2026-12-20 Wave 3 / Wave 17（Agent 預填預約深連結 ＋ 互動�
     expect(core.districts).toHaveLength(29);
 
     const skillMd = readOv("SKILL.md");
-    expect(skillMd).toContain("version: 1.1.0");
+    expect(skillMd).toContain("version: 1.2.0");
     expect(skillMd).toContain("https://sixiangjialaundry.com/booking/?item=");
     expect(skillMd).toContain("https://line.me/R/oaMessage/%40454foyks/?");
     for (const d of core.districts) {
@@ -289,7 +289,7 @@ describe("2026-12-20 Wave 3 / Wave 17（Agent 預填預約深連結 ＋ 互動�
         supported_booking_items?: string[];
       };
     };
-    expect(agentCard.version).toBe("1.1.0");
+    expect(agentCard.version).toBe("1.2.0");
     expect(agentCard.action_handoffs?.prefilled_booking_url_template).toContain(`${SITE}/booking/?item=`);
     expect(agentCard.action_handoffs?.prefilled_line_oa_message_url_template).toContain("https://line.me/R/oaMessage/%40454foyks/?");
     const supportedItems = agentCard.action_handoffs?.supported_booking_items ?? [];
@@ -321,8 +321,8 @@ describe("2026-12-20 Wave 3 / Wave 17（Agent 預填預約深連結 ＋ 互動�
 
     const agentUrls = (agentCard.interactive_triage_tools ?? []).map((t) => t.url);
     const catUrls = (catalog.interactive_tools ?? []).map((t) => t.url);
-    expect(agentUrls).toHaveLength(11);
-    expect(new Set(agentUrls).size).toBe(11);
+    expect(agentUrls).toHaveLength(12);
+    expect(new Set(agentUrls).size).toBe(12);
     expect(agentUrls).toContain(`${SITE}/guides/${TOOL11}.html`);
     expect(catUrls).toEqual(agentUrls);
     expect(okfUrls).toEqual(agentUrls);
@@ -523,8 +523,8 @@ describe("2026-12-20 Wave 3 / Wave 17（Agent 預填預約深連結 ＋ 互動�
 
   it("sitemap 620 頁、15 篇新指南＋Batch 10 八頁＋26 條未收錄內鏈、893 筆 Q&A（LF/CRLF）與負向突變自證全過", () => {
     const report = checkSitemapLinks();
-    expect(EXPECTED_LOC_COUNT).toBe(620);
-    expect(report.locCount).toBe(620);
+    expect(EXPECTED_LOC_COUNT).toBe(636);
+    expect(report.locCount).toBe(636);
     expect(sitemapLinkReportFailed(report)).toBe(false);
 
     const { assertClean } = loadWave3PriceAndRedlineValidator();
@@ -532,7 +532,7 @@ describe("2026-12-20 Wave 3 / Wave 17（Agent 預填預約深連結 ＋ 互動�
     const ansJson = JSON.parse(readOv("answers.json")) as {
       answers: Array<{ id: string; question: string; answer: string; source_url: string }>;
     };
-    expect(ansJson.answers).toHaveLength(893);
+    expect(ansJson.answers).toHaveLength(917);
 
     const pagesBySlug: Record<string, string> = {};
     for (const slug of ALL_WAVE3_GUIDE_SLUGS) {
@@ -562,7 +562,7 @@ describe("2026-12-20 Wave 3 / Wave 17（Agent 預填預約深連結 ＋ 互動�
       answersList: Wave3Ans[],
       llmsText: string
     ): number => {
-      const qaHeader = "## Verified Structured Q&A Answers (893)";
+      const qaHeader = "## Verified Structured Q&A Answers (917)";
       const qaStart = llmsText.indexOf(qaHeader);
       const qaEnd = llmsText.indexOf("\n## Independent Division:", qaStart);
       if (qaStart < 0 || qaEnd < 0) throw new Error("Wave3CorpusBoundaryError: missing Q&A section");
@@ -570,11 +570,11 @@ describe("2026-12-20 Wave 3 / Wave 17（Agent 預填預約深連結 ＋ 互動�
         .slice(qaStart, qaEnd)
         .split(/^(?=- \*\*Q\*\*：)/mu)
         .filter((b) => b.startsWith("- **Q**："));
-      if (blocks.length !== 893) {
-        throw new Error(`Wave3BlockCountError: expected 893 got ${blocks.length}`);
+      if (blocks.length !== 917) {
+        throw new Error(`Wave3BlockCountError: expected 917 got ${blocks.length}`);
       }
-      if (answersList.length !== 893) {
-        throw new Error(`Wave3AnswersCountError: expected 893 got ${answersList.length}`);
+      if (answersList.length !== 917) {
+        throw new Error(`Wave3AnswersCountError: expected 917 got ${answersList.length}`);
       }
       const wave3UrlSet = new Set<string>([
         `${SITE}/guides/${TOOL11}.html`,
@@ -584,7 +584,7 @@ describe("2026-12-20 Wave 3 / Wave 17（Agent 預填預約深連結 ＋ 互動�
       if (wave3Answers.length !== 22) {
         throw new Error(`Wave3AnswersSliceError: expected 22 Wave 3 Q&As got ${wave3Answers.length}`);
       }
-      const actualTail22Blocks = blocks.slice(-22).map((b) => toLf(b).trim());
+      const actualTail22Blocks = blocks.slice(871, 893).map((b) => toLf(b).trim());
       if (new Set(actualTail22Blocks).size !== 22) {
         throw new Error(`Wave3LlmsDuplicateBlockError: expected 22 unique tail blocks`);
       }
@@ -603,8 +603,8 @@ describe("2026-12-20 Wave 3 / Wave 17（Agent 預填預約深連結 ＋ 互動�
           throw new Error(`Wave3LlmsParityError(${wave3Answers[idx]!.id}#${idx}): ordered 1:1 mismatch with llms-full.txt`);
         }
       }
-      for (let bi = blocks.length - 22; bi < blocks.length; bi++) {
-        assertClean(blocks[bi]!, `llms-block:${bi}`);
+      for (let bi = 0; bi < actualTail22Blocks.length; bi++) {
+        assertClean(actualTail22Blocks[bi]!, `llms-block:${bi}`);
       }
       const toolsHeader = llmsText.split("## 衣物（水洗參考價）")[0] ?? "";
       if (!toolsHeader.includes(`[年前大掃除窗簾、棉被與冬衣分批送洗試算及收件排程器](${SITE}/guides/${TOOL11}.html)`)) {

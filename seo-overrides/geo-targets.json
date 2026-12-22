@@ -2773,6 +2773,71 @@
           "label": "台灣本島 19 縣市範圍・6 離島與官方核對",
           "description": "列出台灣本島 19 縣市順豐取派範圍（北北桃竹為主力推廣區）、僅 6 離島暫不收送說明，並提供洗事上門官方 LINE、簽章一頁下單與社群核對方式。",
           "url": "https://sixiangjialaundry.com/xishi/service-area-and-island-policy.html"
+        },
+        {
+          "label": "高雄順豐到府洗鞋指南",
+          "description": "左營高鐵、鼓山美術館、三民、苓雅、鳳山、楠梓與橋頭順豐收送，1/3/5 雙含運、本人面交可免費帶箱與雨季受潮打包提醒。",
+          "url": "https://sixiangjialaundry.com/xishi/kaohsiung-shoe-pickup.html"
+        },
+        {
+          "label": "台南順豐到府洗鞋指南",
+          "description": "東區、安平、永康、中西區與南科善化／新市工程師輪班代寄，家庭換季 3 雙 NT$890／5 雙 NT$1,190 湊單攻略。",
+          "url": "https://sixiangjialaundry.com/xishi/tainan-shoe-pickup.html"
+        },
+        {
+          "label": "台中順豐箱裝洗鞋分流指南",
+          "description": "不想出門或想一次打包 3／5 雙鞋，選洗事上門順豐箱裝含運；全品項衣物、棉被寢具與親送請改走母品牌官網分流。",
+          "url": "https://sixiangjialaundry.com/xishi/taichung-mail-in-shoe-pickup-vs-store.html"
+        },
+        {
+          "label": "基隆・宜蘭雨季順豐到府洗鞋指南",
+          "description": "基隆七堵暖暖安樂與宜蘭羅東礁溪頭城蘇澳，說明濕泥鞋寄前吹乾散濕、透氣打包與表層霉斑淡化界線。",
+          "url": "https://sixiangjialaundry.com/xishi/keelung-yilan-rainy-shoe-pickup.html"
+        },
+        {
+          "label": "彰投雲嘉中南順豐到府洗鞋指南",
+          "description": "彰化員林鹿港、南投草屯埔里、雲林斗六虎尾、嘉義市與嘉義縣免跨區找門市，順豐上門收送與 16:00 截單節奏。",
+          "url": "https://sixiangjialaundry.com/xishi/central-south-changhua-chiayi-shoe-pickup.html"
+        },
+        {
+          "label": "苗栗・屏東・花東本島順豐洗鞋指南",
+          "description": "苗栗竹南頭份、屏東本島、花蓮吉安與台東本島全數開放順豐收送，並完整列出 6 離島暫不收送排除清單。",
+          "url": "https://sixiangjialaundry.com/xishi/miaoli-pingtung-hualien-taitung-shoe-pickup.html"
+        },
+        {
+          "label": "鞋款材質與受損風險前置快篩工具（互動工具 #2）",
+          "description": "輸入 6 種鞋面材質、6 種鞋況、3 種寄件方式與雙數檔位，即時判讀綠・琥珀・紅燈風險與寄前 3 角度自拍清單。",
+          "url": "https://sixiangjialaundry.com/xishi/shoe-material-and-damage-risk-triage-tool.html"
+        },
+        {
+          "label": "精品球鞋與異材質拼接寄洗照護指南",
+          "description": "拆解金屬飾扣、漆皮、織帶與麂皮拼接分區評估原則、高單價鞋寄送打包方式與 1／2 雙計價流程。",
+          "url": "https://sixiangjialaundry.com/xishi/designer-sneaker-and-luxury-shoe-mail-in-care.html"
+        },
+        {
+          "label": "淋雨受潮泥濘與霉斑寄洗評估指南",
+          "description": "說明濕泥鞋寄前處理禁忌、通風吹乾再裝箱步驟，以及表層霉斑與悶味溫和清潔淡化界線。",
+          "url": "https://sixiangjialaundry.com/xishi/rain-mud-mold-and-odor-shoe-mail-in-rescue.html"
+        },
+        {
+          "label": "籃球・慢跑・越野登山機能鞋寄洗指南",
+          "description": "區分籃球鞋、路跑網布鞋與登山機能鞋寄洗注意事項、環保中底粉化停手紅線與不宣稱恢復防潑水原則。",
+          "url": "https://sixiangjialaundry.com/xishi/basketball-running-and-trail-shoe-mail-in-cleaning.html"
+        },
+        {
+          "label": "童鞋・開學學生鞋與全家湊單指南",
+          "description": "整理開學季童鞋與運動鞋集中送洗 3／5 雙固定套組湊單方式、6～20 雙點驗報價與左右腳獨立條碼追蹤。",
+          "url": "https://sixiangjialaundry.com/xishi/kids-school-and-family-bulk-shoe-pickup-guide.html"
+        },
+        {
+          "label": "台灣寄洗鞋服務 7 項透明檢核比較",
+          "description": "以客觀 7 項檢核指標比較順豐到府洗鞋、在地實體門市親送與常見衣物超商寄洗線差異。",
+          "url": "https://sixiangjialaundry.com/xishi/mail-in-shoe-cleaning-brand-comparison-taiwan.html"
+        },
+        {
+          "label": "洗事上門 2026 機器可讀總手冊（PDF）",
+          "description": "彙整台灣本島 19 縣市開放表、6 離島排除、紙箱／管理室矩陣、六大材質風險與四道點驗停手紅線。",
+          "url": "https://sixiangjialaundry.com/xishi/xishi-taiwan-mail-in-shoe-care-handbook-2026.pdf"
         }
       ]
     }

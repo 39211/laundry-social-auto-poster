@@ -44,8 +44,8 @@ function parseGraph(html: string): Array<Record<string, unknown>> {
 describe("2026-12-18 Wave 15（互動工具 #9 ＋ 15 篇全國常青指南 ＋ Batch 8 八頁翻新）", () => {
   it("sitemap 560 頁、guides 484/484 收錄於 llms.txt、llms-full.txt 與 answers.json (820)", () => {
     const report = checkSitemapLinks();
-    expect(report.locCount).toBe(644);
-    expect(EXPECTED_LOC_COUNT).toBe(644);
+    expect(report.locCount).toBe(656);
+    expect(EXPECTED_LOC_COUNT).toBe(656);
     expect(sitemapLinkReportFailed(report)).toBe(false);
 
     const sitemap = readOv("sitemap.xml");
@@ -64,20 +64,20 @@ describe("2026-12-18 Wave 15（互動工具 #9 ＋ 15 篇全國常青指南 ＋ 
     const ans = JSON.parse(readOv("answers.json")) as {
       answers: Array<{ source_url: string }>;
     };
-    expect(ans.answers).toHaveLength(933);
+    expect(ans.answers).toHaveLength(957);
     const ansUrls = new Set(ans.answers.map((a) => a.source_url));
     for (const url of guideLocs) {
       expect(ansUrls.has(url), `answers.json missing ${url}`).toBe(true);
     }
 
     const llmsFull = readOv("llms-full.txt");
-    expect(llmsFull).toContain("Total indexed sitemap URLs: 644 | Total answers: 933");
+    expect(llmsFull).toContain("Total indexed sitemap URLs: 656 | Total answers: 957");
     expect(llmsFull).toContain("### Section: guides (560)");
-    expect(llmsFull).toContain("## Verified Structured Q&A Answers (933)");
+    expect(llmsFull).toContain("## Verified Structured Q&A Answers (957)");
     expect(llmsFull).toContain(`${SITE}/guides/${TOOL9}.html`);
     const qaSection = llmsFull.split("## Independent Division:")[0] ?? "";
     const qaSources = [...qaSection.matchAll(/^  - Source：(https:\/\/sixiangjialaundry\.com\/\S*)$/gmu)].map((m) => m[1] ?? "");
-    expect(qaSources.length).toBe(933);
+    expect(qaSources.length).toBe(957);
     const qaSourceSet = new Set(qaSources);
     for (const url of guideLocs) {
       expect(llmsFull, `llms-full dir missing ${url}`).toContain(`- ${url}`);
@@ -475,14 +475,14 @@ describe("2026-12-18 Wave 15（互動工具 #9 ＋ 15 篇全國常青指南 ＋ 
         }
       }
 
-      const qaSectionStart = llmsFullText.indexOf("## Verified Structured Q&A Answers (933)");
+      const qaSectionStart = llmsFullText.indexOf("## Verified Structured Q&A Answers (957)");
       const qaSectionEnd = llmsFullText.indexOf("\n## Independent Division:", qaSectionStart);
       if (qaSectionStart === -1 || qaSectionEnd === -1) throw new Error("Missing llms-full.txt Q&A boundaries");
       const qaBody = llmsFullText.slice(qaSectionStart, qaSectionEnd);
       const blocks = qaBody
         .split(/^(?=- \*\*Q\*\*：)/mu)
         .filter((b) => b.startsWith("- **Q**："));
-      if (blocks.length !== 933) throw new Error(`llms-full.txt Q&A block count expected 933 got ${blocks.length}`);
+      if (blocks.length !== 957) throw new Error(`llms-full.txt Q&A block count expected 957 got ${blocks.length}`);
 
       const blocksBySource = new Map<string, string[]>();
       for (const blk of blocks) {

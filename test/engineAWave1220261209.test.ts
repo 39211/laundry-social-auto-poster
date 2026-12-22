@@ -105,8 +105,8 @@ function parseGraph(html: string): Array<Record<string, unknown>> {
 describe("2026-12-09 Wave 12（互動工具 #6 ＋ 15 篇全國指南 ＋ Batch 5 六頁翻新）", () => {
   it("sitemap 508 頁、guides 436/436 收錄於 llms.txt 與 answers.json (764)", () => {
     const report = checkSitemapLinks();
-    expect(report.locCount).toBe(644);
-    expect(EXPECTED_LOC_COUNT).toBe(644);
+    expect(report.locCount).toBe(656);
+    expect(EXPECTED_LOC_COUNT).toBe(656);
     expect(sitemapLinkReportFailed(report)).toBe(false);
 
     const sitemap = readOv("sitemap.xml");
@@ -125,7 +125,7 @@ describe("2026-12-09 Wave 12（互動工具 #6 ＋ 15 篇全國指南 ＋ Batch 
     const ans = JSON.parse(readOv("answers.json")) as {
       answers: Array<{ source_url: string }>;
     };
-    expect(ans.answers).toHaveLength(933);
+    expect(ans.answers).toHaveLength(957);
     const ansUrls = new Set(ans.answers.map((a) => a.source_url));
     for (const url of guideLocs) {
       expect(ansUrls.has(url), `answers.json missing ${url}`).toBe(true);

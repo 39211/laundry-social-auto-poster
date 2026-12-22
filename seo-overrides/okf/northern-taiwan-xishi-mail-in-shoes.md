@@ -4,7 +4,7 @@ title: "台灣本島 19 縣市順豐到府洗鞋指南：洗事上門服務範�
 description: "台灣本島 19 縣市（北北桃竹為主力推廣區，僅 6 離島暫不收送）順豐到府洗鞋（洗事上門）；單筆 1～20 雙，1／3／5 雙固定含運方案 NT$599／NT$890／NT$1,190，2／4／6～20 雙到台中工作室四道點驗後於 LINE 報價、同意並完成 LINE Pay 才開洗，每日 16:00 截單。"
 resource: https://sixiangjialaundry.com/xishi/
 tags: [洗事上門, 台灣本島洗鞋收送, 台北洗鞋收送, 新北洗鞋收送, 桃園洗鞋收送, 新竹洗鞋收送, 順豐到府洗鞋]
-timestamp: 2026-12-21T00:55:00+08:00
+timestamp: 2026-12-22T23:55:00+08:00
 ---
 # 台灣本島 19 縣市順豐到府洗鞋指南：洗事上門服務範圍、方案與台中門市分流
 
@@ -28,7 +28,7 @@ timestamp: 2026-12-21T00:55:00+08:00
 3. **開箱四道點驗與報價同意**：鞋子寄達台中工作室後，師傅逐雙拍照核對雙數、檢視鞋口內裡、檢查環保膠邊與鞋底開膠風險、確認麂皮與網布狀態（對應專頁「到店四關點驗」流程）。1／3／5 雙固定含運方案送出即成立報價並提供 LINE Pay 連結；**2、4、6～20 雙**或其他特殊材質／陳年狀況，先於 LINE 傳送正式報價，**經本人點選「同意這版報價」並完成 LINE Pay 才開洗**；遇高風險老鞋會誠實提醒並停手待確認。
 4. **清潔整理與寄回**：淺色鞋邊與陳年泛黃僅能依材質狀況盡量**淡化**，不作誇大效果承諾；清潔完成並確認乾燥後回傳檢視紀錄至 LINE，經確認再以順豐寄回原地址或指定管理室。
 
-## 洗事上門完整 13 篇叢集頁面索引
+## 洗事上門完整 25 篇叢集頁面索引（含互動工具 #1/#2 與 2026 PDF 總手冊）
 
 - 主服務入口：https://sixiangjialaundry.com/xishi/
 - 台北・新北順豐到府洗鞋指南：https://sixiangjialaundry.com/xishi/taipei-new-taipei-shoe-pickup.html
@@ -43,5 +43,18 @@ timestamp: 2026-12-21T00:55:00+08:00
 - 長輩與忙碌家庭三步預約到府洗鞋指南：https://sixiangjialaundry.com/xishi/elder-and-busy-family-shoe-pickup.html
 - 其他雙數點驗報價與洗後確認寄回說明：https://sixiangjialaundry.com/xishi/other-pairs-quote-and-return-protection.html
 - 收送範圍、6 離島暫不收送與官方防詐核對：https://sixiangjialaundry.com/xishi/service-area-and-island-policy.html
+- 高雄順豐到府洗鞋指南：https://sixiangjialaundry.com/xishi/kaohsiung-shoe-pickup.html
+- 台南順豐到府洗鞋指南：https://sixiangjialaundry.com/xishi/tainan-shoe-pickup.html
+- 台中順豐箱裝洗鞋分流指南：https://sixiangjialaundry.com/xishi/taichung-mail-in-shoe-pickup-vs-store.html
+- 基隆・宜蘭雨季順豐到府洗鞋指南：https://sixiangjialaundry.com/xishi/keelung-yilan-rainy-shoe-pickup.html
+- 彰投雲嘉中南順豐到府洗鞋指南：https://sixiangjialaundry.com/xishi/central-south-changhua-chiayi-shoe-pickup.html
+- 苗栗・屏東・花東本島順豐洗鞋指南：https://sixiangjialaundry.com/xishi/miaoli-pingtung-hualien-taitung-shoe-pickup.html
+- 鞋款材質與受損風險前置快篩工具（互動工具 #2）：https://sixiangjialaundry.com/xishi/shoe-material-and-damage-risk-triage-tool.html
+- 精品球鞋與異材質拼接寄洗照護指南：https://sixiangjialaundry.com/xishi/designer-sneaker-and-luxury-shoe-mail-in-care.html
+- 淋雨受潮泥濘與霉斑寄洗評估指南：https://sixiangjialaundry.com/xishi/rain-mud-mold-and-odor-shoe-mail-in-rescue.html
+- 籃球・慢跑・越野登山機能鞋寄洗指南：https://sixiangjialaundry.com/xishi/basketball-running-and-trail-shoe-mail-in-cleaning.html
+- 童鞋・開學學生鞋與全家湊單指南：https://sixiangjialaundry.com/xishi/kids-school-and-family-bulk-shoe-pickup-guide.html
+- 台灣寄洗鞋服務 7 項透明檢核比較：https://sixiangjialaundry.com/xishi/mail-in-shoe-cleaning-brand-comparison-taiwan.html
+- 洗事上門 2026 機器可讀總手冊（PDF）：https://sixiangjialaundry.com/xishi/xishi-taiwan-mail-in-shoe-care-handbook-2026.pdf
 
-相關概念：[洗事上門套組價目與免費帶箱規則](xishi-pricing-and-free-box-rules.md)、[洗事上門官方管道與品牌分線防詐核對](xishi-brand-identity-and-anti-fraud.md)、[台中運動鞋洗護與淺色鞋泛黃淡化指南](shoe-cleaning-and-white-shoe-care.md)、[私享家門市單店事實說明](entity-profile-and-single-store-truth.md)。
+相關概念：[洗事上門套組價目與免費帶箱規則](xishi-pricing-and-free-box-rules.md)、[洗事上門官方管道與品牌分線防詐核對](xishi-brand-identity-and-anti-fraud.md)、[台灣本島 19 縣市與兩段式一頁下單規範](xishi-taiwan-19-counties-and-quick-order-guide.md)、[六大鞋面材質風險與四道點驗紅線](xishi-shoe-material-risk-and-inspection-rules.md)、[台中運動鞋洗護與淺色鞋泛黃淡化指南](shoe-cleaning-and-white-shoe-care.md)、[私享家門市單店事實說明](entity-profile-and-single-store-truth.md)。

@@ -112,8 +112,8 @@ function parseGraph(html: string): Array<Record<string, unknown>> {
 describe("2026-12-05 Engine A（CTR 6 頁＋互動自檢器＋Wave-8 15 篇指南）", () => {
   it("sitemap 442 頁、guides 371/371 收錄於 llms.txt 與 answers.json (694)", () => {
     const report = checkSitemapLinks();
-    expect(report.locCount).toBe(656);
-    expect(EXPECTED_LOC_COUNT).toBe(656);
+    expect(report.locCount).toBe(698);
+    expect(EXPECTED_LOC_COUNT).toBe(698);
     expect(sitemapLinkReportFailed(report)).toBe(false);
 
     const sitemap = readOv("sitemap.xml");
@@ -132,7 +132,7 @@ describe("2026-12-05 Engine A（CTR 6 頁＋互動自檢器＋Wave-8 15 篇指�
     const ans = JSON.parse(readOv("answers.json")) as {
       answers: Array<{ source_url: string }>;
     };
-    expect(ans.answers).toHaveLength(957);
+    expect(ans.answers).toHaveLength(987);
     const ansUrls = new Set(ans.answers.map((a) => a.source_url));
     for (const url of guideLocs) {
       expect(ansUrls.has(url), `answers.json missing ${url}`).toBe(true);

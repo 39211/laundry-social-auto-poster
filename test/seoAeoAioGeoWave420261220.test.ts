@@ -265,7 +265,7 @@ describe("2026-12-20 Wave 4 / Wave 18（GEO PDF 技術白皮書 ＋ 互動工具
 
     const skillMd = readOv("SKILL.md");
     expect(skillMd).toContain("version: 1.2.0");
-    expect(skillMd).toContain("957+ 題真實洗護問答庫");
+    expect(skillMd).toContain("987+ 題真實洗護問答庫");
     expect(skillMd.split(PDF_HANDBOOK_URL).length - 1).toBe(1);
     expect(skillMd.split("care-label-text-cheatsheet.pdf").length - 1).toBe(1);
     expect(skillMd).toContain(`${SITE}/guides/${TOOL12}.html`);
@@ -313,7 +313,7 @@ describe("2026-12-20 Wave 4 / Wave 18（GEO PDF 技術白皮書 ＋ 互動工具
     expect(skillUrls).toEqual(agentUrls);
 
     const llmsLite = readOv("llms-lite.txt");
-    expect(llmsLite).toContain("Answers JSON (957+ Q&A)");
+    expect(llmsLite).toContain("Answers JSON (987+ Q&A)");
     expect(llmsLite).not.toContain("852 Q&A");
     expect(llmsLite).toContain(PDF_HANDBOOK_URL);
     for (const u of agentUrls) {
@@ -678,10 +678,10 @@ describe("2026-12-20 Wave 4 / Wave 18（GEO PDF 技術白皮書 ＋ 互動工具
     expect(els["sxj-pe-copy-msg"]!.textContent).toContain("已複製試算明細與詢問草稿");
   });
 
-  it("sitemap 656 頁、15 篇新指南＋Batch 11 八頁短標題翻新＋24 條低內鏈頁導流、957 筆 Q&A（LF/CRLF）與負向突變自證全過", () => {
+  it("sitemap 698 頁、15 篇新指南＋Batch 11 八頁短標題翻新＋24 條低內鏈頁導流、987 筆 Q&A（LF/CRLF）與負向突變自證全過", () => {
     const report = checkSitemapLinks();
-    expect(EXPECTED_LOC_COUNT).toBe(656);
-    expect(report.locCount).toBe(656);
+    expect(EXPECTED_LOC_COUNT).toBe(698);
+    expect(report.locCount).toBe(698);
     expect(sitemapLinkReportFailed(report)).toBe(false);
 
     const { assertClean } = loadWave4Validator();
@@ -689,7 +689,7 @@ describe("2026-12-20 Wave 4 / Wave 18（GEO PDF 技術白皮書 ＋ 互動工具
     const ansJson = JSON.parse(readOv("answers.json")) as {
       answers: Array<{ id: string; question: string; answer: string; source_url: string }>;
     };
-    expect(ansJson.answers).toHaveLength(957);
+    expect(ansJson.answers).toHaveLength(987);
     const llmsFullRaw = readOv("llms-full.txt");
     const llmsTxt = readOv("llms.txt");
     expect(llmsTxt).toBe(readOv(".well-known/llms.txt"));
@@ -716,7 +716,7 @@ describe("2026-12-20 Wave 4 / Wave 18（GEO PDF 技術白皮書 ＋ 互動工具
       answersList: Wave4Ans[],
       llmsText: string
     ): number => {
-      const qaHeader = "## Verified Structured Q&A Answers (957)";
+      const qaHeader = "## Verified Structured Q&A Answers (987)";
       const qaStart = llmsText.indexOf(qaHeader);
       const qaEnd = llmsText.indexOf("\n## Independent Division:", qaStart);
       if (qaStart < 0 || qaEnd < 0) throw new Error("Wave4CorpusBoundaryError: missing Q&A section");
@@ -724,11 +724,11 @@ describe("2026-12-20 Wave 4 / Wave 18（GEO PDF 技術白皮書 ＋ 互動工具
         .slice(qaStart, qaEnd)
         .split(/^(?=- \*\*Q\*\*：)/mu)
         .filter((b) => b.startsWith("- **Q**："));
-      if (blocks.length !== 957) {
-        throw new Error(`Wave4BlockCountError: expected 957 got ${blocks.length}`);
+      if (blocks.length !== 987) {
+        throw new Error(`Wave4BlockCountError: expected 987 got ${blocks.length}`);
       }
-      if (answersList.length !== 957) {
-        throw new Error(`Wave4AnswersCountError: expected 957 got ${answersList.length}`);
+      if (answersList.length !== 987) {
+        throw new Error(`Wave4AnswersCountError: expected 987 got ${answersList.length}`);
       }
 
       const wave4UrlSet = new Set<string>([

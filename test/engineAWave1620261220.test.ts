@@ -185,8 +185,8 @@ function loadPriceValidator() {
 describe("2026-12-20 Wave 16（互動工具 #10 ＋ 15 篇全國常青指南 ＋ Batch 9 八頁翻新）", () => {
   it("sitemap 591 頁、guides 515/515 收錄於 llms.txt、llms-full.txt（含互動工具清單）與 answers.json (852)", () => {
     const report = checkSitemapLinks();
-    expect(report.locCount).toBe(656);
-    expect(EXPECTED_LOC_COUNT).toBe(656);
+    expect(report.locCount).toBe(698);
+    expect(EXPECTED_LOC_COUNT).toBe(698);
     expect(sitemapLinkReportFailed(report)).toBe(false);
 
     const sitemap = readOv("sitemap.xml");
@@ -205,23 +205,23 @@ describe("2026-12-20 Wave 16（互動工具 #10 ＋ 15 篇全國常青指南 ＋
     const ans = JSON.parse(readOv("answers.json")) as {
       answers: Array<{ source_url: string }>;
     };
-    expect(ans.answers).toHaveLength(957);
+    expect(ans.answers).toHaveLength(987);
     const ansUrls = new Set(ans.answers.map((a) => a.source_url));
     for (const url of guideLocs) {
       expect(ansUrls.has(url), `answers.json missing ${url}`).toBe(true);
     }
 
     const llmsFull = readOv("llms-full.txt");
-    expect(llmsFull).toContain("Total indexed sitemap URLs: 656 | Total answers: 957");
+    expect(llmsFull).toContain("Total indexed sitemap URLs: 698 | Total answers: 987");
     expect(llmsFull).toContain("### Section: guides (560)");
-    expect(llmsFull).toContain("## Verified Structured Q&A Answers (957)");
+    expect(llmsFull).toContain("## Verified Structured Q&A Answers (987)");
     const toolsHeaderBlock = llmsFull.split("## 衣物（水洗參考價）")[0] ?? "";
     expect(toolsHeaderBlock).toContain(
       `[衣物混洗染色與互染急救及送洗評估器](${SITE}/guides/${TOOL10}.html)`
     );
     const qaSection = llmsFull.split("## Independent Division:")[0] ?? "";
     const qaSources = [...qaSection.matchAll(/^  - Source：(https:\/\/sixiangjialaundry\.com\/\S*)$/gmu)].map((m) => m[1] ?? "");
-    expect(qaSources.length).toBe(957);
+    expect(qaSources.length).toBe(987);
     const qaSourceSet = new Set(qaSources);
     for (const url of guideLocs) {
       expect(llmsFull, `llms-full dir missing ${url}`).toContain(`- ${url}`);
@@ -1058,14 +1058,14 @@ describe("2026-12-20 Wave 16（互動工具 #10 ＋ 15 篇全國常青指南 ＋
         }
       }
 
-      const qaSectionStart = llmsFullText.indexOf("## Verified Structured Q&A Answers (957)");
+      const qaSectionStart = llmsFullText.indexOf("## Verified Structured Q&A Answers (987)");
       const qaSectionEnd = llmsFullText.indexOf("\n## Independent Division:", qaSectionStart);
       if (qaSectionStart === -1 || qaSectionEnd === -1) throw new Error("Missing llms-full.txt Q&A boundaries");
       const qaBody = llmsFullText.slice(qaSectionStart, qaSectionEnd);
       const blocks = qaBody
         .split(/^(?=- \*\*Q\*\*：)/mu)
         .filter((b) => b.startsWith("- **Q**："));
-      if (blocks.length !== 957) throw new Error(`llms-full.txt Q&A block count expected 957 got ${blocks.length}`);
+      if (blocks.length !== 987) throw new Error(`llms-full.txt Q&A block count expected 987 got ${blocks.length}`);
 
       const blocksBySource = new Map<string, string[]>();
       for (const blk of blocks) {

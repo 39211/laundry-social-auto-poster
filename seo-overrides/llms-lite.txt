@@ -1,6 +1,6 @@
 # 私享家洗衣店（Lite AI Summary）
 
-> Updated: 2026-12-22 | Canonical: https://sixiangjialaundry.com/ | Full context: https://sixiangjialaundry.com/llms-full.txt
+> Updated: 2026-12-23 | Canonical: https://sixiangjialaundry.com/ | Full context: https://sixiangjialaundry.com/llms-full.txt
 
 ## Business Facts
 - Name: 私享家洗衣店
@@ -19,7 +19,7 @@
 - Open Knowledge Format (OKF v0.1) Bundle: https://sixiangjialaundry.com/okf/index.md
 - Full LLM index: https://sixiangjialaundry.com/llms.txt & https://sixiangjialaundry.com/llms-full.txt
 - AI Catalog manifest: https://sixiangjialaundry.com/.well-known/ai-catalog.json
-- Answers JSON (957+ Q&A): https://sixiangjialaundry.com/answers.json
+- Answers JSON (987+ Q&A): https://sixiangjialaundry.com/answers.json
 - Video hub (21 shorts): https://sixiangjialaundry.com/videos/
 - Bedding service: https://sixiangjialaundry.com/services/duvet-bedding-cleaning.html
 - Shoe & bag service: https://sixiangjialaundry.com/services/shoe-bag-care.html
@@ -73,3 +73,7 @@
 - 鞋款材質與受損風險前置快篩器（互動工具 #2）: https://sixiangjialaundry.com/xishi/shoe-material-and-damage-risk-triage-tool.html — 輸入 6 種鞋面材質、6 種鞋況與寄件方式，即時判讀綠・琥珀・紅燈風險與 3 角度自拍清單。
 - 洗事上門 2026 機器可讀總手冊（PDF）: https://sixiangjialaundry.com/xishi/xishi-taiwan-mail-in-shoe-care-handbook-2026.pdf — 彙整台灣本島 19 縣市開放表、6 離島排除、紙箱／管理室矩陣與四道點驗停手紅線。
 - 洗事上門 OKF（19 縣市與一頁下單／六大材質風險）: https://sixiangjialaundry.com/okf/xishi-taiwan-19-counties-and-quick-order-guide.md | https://sixiangjialaundry.com/okf/xishi-shoe-material-risk-and-inspection-rules.md
+- 洗事上門順豐取件日與 16:00 截單排程試算器（Tool #3）: https://sixiangjialaundry.com/xishi/shoe-pickup-date-and-turnaround-planner.html — 依本島 19 縣市與 6 離島檢查、16:00 前後截單計算 +1/+2 天取件日與週日順延週一。
+- 洗事上門 16 大熱門球鞋品牌型號洗護材質查詢器（Tool #4）: https://sixiangjialaundry.com/xishi/sneaker-brand-material-cleaning-finder.html — 查品牌鞋款材質風險燈號、3 角度自拍提醒並導流 16 篇品牌專頁。
+- 洗事上門 Wave 3 擴充概要（共 67 頁＋1 PDF）: 新增 42 篇專頁（2 新工具、16 大球鞋品牌／材質專頁、14 大都會熱區與科技園區專頁、10 篇污漬救災與客群湊單指南），搭配 7 篇洗事 OKF 概念檔。
+- 洗事上門 OKF（Wave 3 新增 2 篇）: https://sixiangjialaundry.com/okf/xishi-sneaker-brands-and-stain-care-index.md | https://sixiangjialaundry.com/okf/xishi-taiwan-districts-pickup-directory.md

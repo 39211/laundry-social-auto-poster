@@ -4,7 +4,7 @@ title: "台灣本島 19 縣市順豐到府洗鞋指南：洗事上門服務範�
 description: "台灣本島 19 縣市（北北桃竹為主力推廣區，僅 6 離島暫不收送）順豐到府洗鞋（洗事上門）；單筆 1～20 雙，1／3／5 雙固定含運方案 NT$599／NT$890／NT$1,190，2／4／6～20 雙到台中工作室四道點驗後於 LINE 報價、同意並完成 LINE Pay 才開洗，每日 16:00 截單。"
 resource: https://sixiangjialaundry.com/xishi/
 tags: [洗事上門, 台灣本島洗鞋收送, 台北洗鞋收送, 新北洗鞋收送, 桃園洗鞋收送, 新竹洗鞋收送, 順豐到府洗鞋]
-timestamp: 2026-12-22T23:55:00+08:00
+timestamp: 2026-12-23T00:05:00+08:00
 ---
 # 台灣本島 19 縣市順豐到府洗鞋指南：洗事上門服務範圍、方案與台中門市分流
 
@@ -28,7 +28,7 @@ timestamp: 2026-12-22T23:55:00+08:00
 3. **開箱四道點驗與報價同意**：鞋子寄達台中工作室後，師傅逐雙拍照核對雙數、檢視鞋口內裡、檢查環保膠邊與鞋底開膠風險、確認麂皮與網布狀態（對應專頁「到店四關點驗」流程）。1／3／5 雙固定含運方案送出即成立報價並提供 LINE Pay 連結；**2、4、6～20 雙**或其他特殊材質／陳年狀況，先於 LINE 傳送正式報價，**經本人點選「同意這版報價」並完成 LINE Pay 才開洗**；遇高風險老鞋會誠實提醒並停手待確認。
 4. **清潔整理與寄回**：淺色鞋邊與陳年泛黃僅能依材質狀況盡量**淡化**，不作誇大效果承諾；清潔完成並確認乾燥後回傳檢視紀錄至 LINE，經確認再以順豐寄回原地址或指定管理室。
 
-## 洗事上門完整 25 篇叢集頁面索引（含互動工具 #1/#2 與 2026 PDF 總手冊）
+## 洗事上門完整 67 篇叢集頁面索引（含互動工具 #1～#4、7 篇洗事 OKF 與 2026 PDF 總手冊）
 
 - 主服務入口：https://sixiangjialaundry.com/xishi/
 - 台北・新北順豐到府洗鞋指南：https://sixiangjialaundry.com/xishi/taipei-new-taipei-shoe-pickup.html
@@ -55,6 +55,48 @@ timestamp: 2026-12-22T23:55:00+08:00
 - 籃球・慢跑・越野登山機能鞋寄洗指南：https://sixiangjialaundry.com/xishi/basketball-running-and-trail-shoe-mail-in-cleaning.html
 - 童鞋・開學學生鞋與全家湊單指南：https://sixiangjialaundry.com/xishi/kids-school-and-family-bulk-shoe-pickup-guide.html
 - 台灣寄洗鞋服務 7 項透明檢核比較：https://sixiangjialaundry.com/xishi/mail-in-shoe-cleaning-brand-comparison-taiwan.html
+- 順豐取件日與 16:00 截單排程試算器（互動工具 #3）：https://sixiangjialaundry.com/xishi/shoe-pickup-date-and-turnaround-planner.html
+- 16 大熱門球鞋品牌型號洗護材質查詢器（互動工具 #4）：https://sixiangjialaundry.com/xishi/sneaker-brand-material-cleaning-finder.html
+- NB 2002R／990／996 麂皮網布復古跑鞋寄洗指南：https://sixiangjialaundry.com/xishi/new-balance-2002r-990-suede-mesh-mail-in-care.html
+- NB 530／327／1906R 網布淺色拼接鞋寄洗指南：https://sixiangjialaundry.com/xishi/new-balance-530-327-knit-mesh-mail-in-care.html
+- Adidas Samba／Gazelle／Spezial 麂皮 T 字頭與生膠底寄洗指南：https://sixiangjialaundry.com/xishi/adidas-samba-gazelle-spezial-suede-mail-in-care.html
+- Adidas Stan Smith／Superstar／Ultraboost 皮革貝殼頭與編織鞋寄洗指南：https://sixiangjialaundry.com/xishi/adidas-stan-smith-superstar-ultraboost-mail-in-care.html
+- Nike Air Force 1／Dunk 皮革鞋面摺痕與縫線寄洗指南：https://sixiangjialaundry.com/xishi/nike-air-force-1-dunk-leather-mail-in-care.html
+- Nike Air Max／Vomero 5／Jordan 氣墊與多材質拼接寄洗指南：https://sixiangjialaundry.com/xishi/nike-air-max-vomero-jordan-mail-in-care.html
+- Salomon XT-6／機能越野鞋快速鞋帶與覆膜鞋面寄洗指南：https://sixiangjialaundry.com/xishi/salomon-xt6-gore-tex-trail-shoe-mail-in-care.html
+- Hoka Clifton／Bondi／Tor 厚底緩震跑鞋寄洗評估指南：https://sixiangjialaundry.com/xishi/hoka-clifton-bondi-thick-sole-mail-in-care.html
+- On Cloud 5／Cloudmonster 中空鞋底泥沙與網布寄洗指南：https://sixiangjialaundry.com/xishi/on-cloud-running-shoe-mail-in-care.html
+- Asics Kayano 14／GEL-NYC 復古金屬網布跑鞋寄洗指南：https://sixiangjialaundry.com/xishi/asics-kayano-gel-nyc-retro-runner-mail-in-care.html
+- Converse 1970s 帆布鞋膠邊與淺色帆布溢黃淡化寄洗指南：https://sixiangjialaundry.com/xishi/converse-1970s-canvas-foxing-mail-in-care.html
+- Vans Old Skool／Authentic 麂皮拼接帆布防移染寄洗指南：https://sixiangjialaundry.com/xishi/vans-old-skool-suede-canvas-mail-in-care.html
+- Timberland 黃靴牛巴戈與水漬泥污寄洗指南：https://sixiangjialaundry.com/xishi/timberland-yellow-boot-nubuck-mail-in-care.html
+- Dr. Martens 馬汀皮靴皮革與雨淋鹽霜寄洗指南：https://sixiangjialaundry.com/xishi/dr-martens-leather-boot-mail-in-care.html
+- UGG 雪靴翻毛羊皮水痕與表層霉斑淡化寄洗指南：https://sixiangjialaundry.com/xishi/ugg-sheepskin-snow-boot-mail-in-care.html
+- Birkenstock 勃肯軟木鞋床與麂皮鞋面寄洗指南：https://sixiangjialaundry.com/xishi/birkenstock-cork-suede-sandal-mail-in-care.html
+- 台北信義・大安上班族與社區住戶：商辦收發也能順豐箱裝洗鞋：https://sixiangjialaundry.com/xishi/taipei-xinyi-daan-shoe-pickup.html
+- 台北內科・南港軟體園區：工程師與上班族免繞路廠辦順豐洗鞋：https://sixiangjialaundry.com/xishi/taipei-neihu-nangang-tech-park-shoe-pickup.html
+- 台北中山・松山・士林天母・北投：商辦、靜巷公寓與家庭社區順豐洗鞋：https://sixiangjialaundry.com/xishi/taipei-zhongshan-songshan-shilin-tianmu-shoe-pickup.html
+- 新北板橋・中和・永和：千戶大型社區代寄與雙北跨河通勤族洗鞋：https://sixiangjialaundry.com/xishi/new-taipei-banqiao-zhonghe-yonghe-shoe-pickup.html
+- 新北新店・新莊副都心・三重・蘆洲：重劃區大型管理室與家庭順豐洗鞋：https://sixiangjialaundry.com/xishi/new-taipei-xindian-xinzhuang-sanchong-luzhou-shoe-pickup.html
+- 林口・淡水・汐止・三峽潮濕社區洗鞋免出門，順豐到府收送含來回運費。：https://sixiangjialaundry.com/xishi/new-taipei-linkou-tamsui-xizhi-sanxia-shoe-pickup.html
+- 青埔洗鞋價格透明含運，中壢・青埔高鐵特區免出門順豐到府收送。：https://sixiangjialaundry.com/xishi/taoyuan-zhongli-qingpu-hsr-shoe-pickup.html
+- 桃園藝文・八德・龜山 A7・平鎮・龍潭洗鞋免跑市區，一單湊齊順豐到府收。：https://sixiangjialaundry.com/xishi/taoyuan-district-bade-guishan-pingzhen-shoe-pickup.html
+- 竹北高鐵特區與竹科工程師洗鞋，封箱配順豐運單就能交給收發室。：https://sixiangjialaundry.com/xishi/hsinchu-zhubei-hsr-science-park-shoe-pickup.html
+- 新竹東區・北區・香山與竹東洗鞋免進鬧區，順豐到府收送含來回運費。：https://sixiangjialaundry.com/xishi/hsinchu-city-east-north-zhudong-shoe-pickup.html
+- 高雄左營高鐵・鼓山美術館・農十六順豐到府洗鞋：https://sixiangjialaundry.com/xishi/kaohsiung-zuoying-gushan-museum-shoe-pickup.html
+- 高雄鳳山・三民・苓雅・前鎮・楠梓順豐到府洗鞋：https://sixiangjialaundry.com/xishi/kaohsiung-fengshan-sanmin-lingya-qianzhen-shoe-pickup.html
+- 台南東區・安平・永康・中西區順豐到府洗鞋：https://sixiangjialaundry.com/xishi/tainan-east-anping-yongkang-shoe-pickup.html
+- 台南南科・善化・新市工程師與重劃區順豐洗鞋：https://sixiangjialaundry.com/xishi/tainan-stsp-shanhua-xinshi-shoe-pickup.html
+- 咖啡・茶漬・火鍋油湯滴到球鞋怎麼寄洗？止損與淡化邊界：https://sixiangjialaundry.com/xishi/coffee-tea-oil-hotpot-stain-on-sneakers-mail-in.html
+- 牛仔褲染色到淺色運動鞋・麂皮怎麼辦？移染淡化評估：https://sixiangjialaundry.com/xishi/jeans-indigo-dye-transfer-on-suede-sneakers-mail-in.html
+- 草漬・紅土・泥濘・柏油點鞋子寄洗前處理與淡化界線：https://sixiangjialaundry.com/xishi/grass-mud-red-clay-asphalt-stain-shoe-mail-in.html
+- 久放球鞋中底水解粉化與脫膠自檢：寄洗前先做停手判斷：https://sixiangjialaundry.com/xishi/midsole-hydrolysis-and-aged-glue-self-check-guide.html
+- 婚禮皮鞋・面試商務皮鞋・樂福鞋・高跟鞋寄洗時程與保養：https://sixiangjialaundry.com/xishi/wedding-interview-dress-shoes-loafers-mail-in.html
+- 馬拉松完賽・露營登山多雙鞋 3／5 雙順豐整批寄洗攻略：https://sixiangjialaundry.com/xishi/marathon-camping-outdoor-batch-shoe-pickup.html
+- 健身房訓練鞋・羽球鞋・網球鞋生膠底與鞋墊寄洗指南：https://sixiangjialaundry.com/xishi/gym-badminton-tennis-indoor-court-shoe-mail-in.html
+- 大學生宿舍與租屋族 3 雙 NT$890 室友湊單順豐洗鞋攻略：https://sixiangjialaundry.com/xishi/college-dorm-renter-3-pair-shoe-pickup-guide.html
+- 企業團隊・運動社團 6～20 雙批次寄洗與超 20 雙找真人說明：https://sixiangjialaundry.com/xishi/corporate-team-club-bulk-6-to-20-pairs-shoe-pickup.html
+- 二手古著與久放收藏鞋收貨先做四道點驗寄洗指南：https://sixiangjialaundry.com/xishi/vintage-secondhand-sneaker-first-clean-mail-in.html
 - 洗事上門 2026 機器可讀總手冊（PDF）：https://sixiangjialaundry.com/xishi/xishi-taiwan-mail-in-shoe-care-handbook-2026.pdf
 
-相關概念：[洗事上門套組價目與免費帶箱規則](xishi-pricing-and-free-box-rules.md)、[洗事上門官方管道與品牌分線防詐核對](xishi-brand-identity-and-anti-fraud.md)、[台灣本島 19 縣市與兩段式一頁下單規範](xishi-taiwan-19-counties-and-quick-order-guide.md)、[六大鞋面材質風險與四道點驗紅線](xishi-shoe-material-risk-and-inspection-rules.md)、[台中運動鞋洗護與淺色鞋泛黃淡化指南](shoe-cleaning-and-white-shoe-care.md)、[私享家門市單店事實說明](entity-profile-and-single-store-truth.md)。
+相關概念：[洗事上門套組價目與免費帶箱規則](xishi-pricing-and-free-box-rules.md)、[洗事上門官方管道與品牌分線防詐核對](xishi-brand-identity-and-anti-fraud.md)、[台灣本島 19 縣市與兩段式一頁下單規範](xishi-taiwan-19-counties-and-quick-order-guide.md)、[六大鞋面材質風險與四道點驗紅線](xishi-shoe-material-risk-and-inspection-rules.md)、[16 大球鞋品牌材質與 10 大污漬情境索引](xishi-sneaker-brands-and-stain-care-index.md)、[台灣本島 14 大都會熱區與科技園區目錄](xishi-taiwan-districts-pickup-directory.md)、[台中運動鞋洗護與淺色鞋泛黃淡化指南](shoe-cleaning-and-white-shoe-care.md)、[私享家門市單店事實說明](entity-profile-and-single-store-truth.md)。

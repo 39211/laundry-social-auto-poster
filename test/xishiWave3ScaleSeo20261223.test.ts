@@ -1,0 +1,853 @@
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { symlink, unlink } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import vm from "node:vm";
+import { describe, expect, it, onTestFinished } from "vitest";
+import { checkSitemapLinks, EXPECTED_LOC_COUNT, sitemapLinkReportFailed } from "../scripts/check-sitemap-links";
+import { generatePublicSite, XISHI_LLMS_JSONL_RECORDS } from "../src/generatePublicSite";
+
+const ROOT = resolve(import.meta.dirname, "..");
+const SITE = "https://sixiangjialaundry.com";
+const OA_MESSAGE_URL = "oaMessage/%40873axiro/?%E6%88%91%E8%A6%81%E6%B4%97%E9%9E%8B";
+const HANDBOOK_PDF_NAME = "xishi-taiwan-mail-in-shoe-care-handbook-2026.pdf";
+const SHARED_CSS_REL = "seo-overrides/assets/xishi/xishi-page.css";
+const TOOL3_FILE = "shoe-pickup-date-and-turnaround-planner.html";
+const TOOL4_FILE = "sneaker-brand-material-cleaning-finder.html";
+
+const WAVE1_13_FILES = [
+  "index.html",
+  "taipei-new-taipei-shoe-pickup.html",
+  "taoyuan-shoe-pickup.html",
+  "hsinchu-zhubei-concierge-shoe-pickup.html",
+  "inspection-quote-and-free-box-guide.html",
+  "shoe-pickup-price-and-package-calculator.html",
+  "courier-shoe-cleaning-vs-local-shop.html",
+  "suede-mesh-leather-sneaker-mail-in-care.html",
+  "no-box-packaging-and-sf-pickup-guide.html",
+  "shoe-yellowing-and-sole-oxidation-limit.html",
+  "elder-and-busy-family-shoe-pickup.html",
+  "other-pairs-quote-and-return-protection.html",
+  "service-area-and-island-policy.html"
+] as const;
+
+const WAVE2_12_FILES = [
+  "kaohsiung-shoe-pickup.html",
+  "tainan-shoe-pickup.html",
+  "taichung-mail-in-shoe-pickup-vs-store.html",
+  "keelung-yilan-rainy-shoe-pickup.html",
+  "central-south-changhua-chiayi-shoe-pickup.html",
+  "miaoli-pingtung-hualien-taitung-shoe-pickup.html",
+  "shoe-material-and-damage-risk-triage-tool.html",
+  "designer-sneaker-and-luxury-shoe-mail-in-care.html",
+  "rain-mud-mold-and-odor-shoe-mail-in-rescue.html",
+  "basketball-running-and-trail-shoe-mail-in-cleaning.html",
+  "kids-school-and-family-bulk-shoe-pickup-guide.html",
+  "mail-in-shoe-cleaning-brand-comparison-taiwan.html"
+] as const;
+
+const WAVE3_NEW_42_FILES = [
+  "adidas-samba-gazelle-spezial-suede-mail-in-care.html",
+  "adidas-stan-smith-superstar-ultraboost-mail-in-care.html",
+  "asics-kayano-gel-nyc-retro-runner-mail-in-care.html",
+  "birkenstock-cork-suede-sandal-mail-in-care.html",
+  "coffee-tea-oil-hotpot-stain-on-sneakers-mail-in.html",
+  "college-dorm-renter-3-pair-shoe-pickup-guide.html",
+  "converse-1970s-canvas-foxing-mail-in-care.html",
+  "corporate-team-club-bulk-6-to-20-pairs-shoe-pickup.html",
+  "dr-martens-leather-boot-mail-in-care.html",
+  "grass-mud-red-clay-asphalt-stain-shoe-mail-in.html",
+  "gym-badminton-tennis-indoor-court-shoe-mail-in.html",
+  "hoka-clifton-bondi-thick-sole-mail-in-care.html",
+  "hsinchu-city-east-north-zhudong-shoe-pickup.html",
+  "hsinchu-zhubei-hsr-science-park-shoe-pickup.html",
+  "jeans-indigo-dye-transfer-on-suede-sneakers-mail-in.html",
+  "kaohsiung-fengshan-sanmin-lingya-qianzhen-shoe-pickup.html",
+  "kaohsiung-zuoying-gushan-museum-shoe-pickup.html",
+  "marathon-camping-outdoor-batch-shoe-pickup.html",
+  "midsole-hydrolysis-and-aged-glue-self-check-guide.html",
+  "new-balance-2002r-990-suede-mesh-mail-in-care.html",
+  "new-balance-530-327-knit-mesh-mail-in-care.html",
+  "new-taipei-banqiao-zhonghe-yonghe-shoe-pickup.html",
+  "new-taipei-linkou-tamsui-xizhi-sanxia-shoe-pickup.html",
+  "new-taipei-xindian-xinzhuang-sanchong-luzhou-shoe-pickup.html",
+  "nike-air-force-1-dunk-leather-mail-in-care.html",
+  "nike-air-max-vomero-jordan-mail-in-care.html",
+  "on-cloud-running-shoe-mail-in-care.html",
+  "salomon-xt6-gore-tex-trail-shoe-mail-in-care.html",
+  TOOL3_FILE,
+  TOOL4_FILE,
+  "tainan-east-anping-yongkang-shoe-pickup.html",
+  "tainan-stsp-shanhua-xinshi-shoe-pickup.html",
+  "taipei-neihu-nangang-tech-park-shoe-pickup.html",
+  "taipei-xinyi-daan-shoe-pickup.html",
+  "taipei-zhongshan-songshan-shilin-tianmu-shoe-pickup.html",
+  "taoyuan-district-bade-guishan-pingzhen-shoe-pickup.html",
+  "taoyuan-zhongli-qingpu-hsr-shoe-pickup.html",
+  "timberland-yellow-boot-nubuck-mail-in-care.html",
+  "ugg-sheepskin-snow-boot-mail-in-care.html",
+  "vans-old-skool-suede-canvas-mail-in-care.html",
+  "vintage-secondhand-sneaker-first-clean-mail-in.html",
+  "wedding-interview-dress-shoes-loafers-mail-in.html"
+] as const;
+
+const ALL_67_XISHI_FILES = [...WAVE1_13_FILES, ...WAVE2_12_FILES, ...WAVE3_NEW_42_FILES] as const;
+
+const NEW_OKF_FILES = [
+  "seo-overrides/okf/xishi-sneaker-brands-and-stain-care-index.md",
+  "seo-overrides/okf/xishi-taiwan-districts-pickup-directory.md"
+] as const;
+
+const MAINLAND_19_COUNTIES = [
+  "台北市", "新北市", "基隆市", "桃園市", "新竹市", "新竹縣", "苗栗縣",
+  "台中市", "彰化縣", "南投縣", "雲林縣", "嘉義市", "嘉義縣",
+  "台南市", "高雄市", "屏東縣", "宜蘭縣", "花蓮縣", "台東縣"
+] as const;
+
+const EXCLUDED_6_ISLAND_CODES = [
+  "澎湖縣", "金門縣", "連江縣", "屏東縣琉球鄉", "台東縣綠島鄉", "台東縣蘭嶼鄉"
+] as const;
+
+const EXPECTED_16_MODEL_KEYS = [
+  "nb-2002r-990",
+  "nb-530-327",
+  "adidas-samba-gazelle",
+  "adidas-stan-ultraboost",
+  "nike-af1-dunk",
+  "nike-airmax-vomero-jordan",
+  "salomon-xt6",
+  "hoka-clifton-bondi",
+  "on-cloud",
+  "asics-kayano-gel-nyc",
+  "converse-1970s",
+  "vans-old-skool",
+  "timberland-yellow-boot",
+  "dr-martens",
+  "ugg-snow-boot",
+  "birkenstock"
+] as const;
+
+const BANNED_48 = [
+  "保證", "變全新", "恢復原色", "除臭", "殺菌", "滅菌", "除蟎", "防水", "賠",
+  "退單", "不下水", "如新", "陰乾", "除霉", "上色覆蓋", "只補", "白鞋", "小白鞋",
+  "不保證", "全新", "回白", "全白", "像新的", "像新的一樣", "煥然一新", "100%",
+  "第一", "最好", "唯一", "最大", "最小", "最新", "最終", "洗乾淨", "洗掉",
+  "除掉", "完全去除", "除味", "退費", "補償", "負責", "永久", "免費到府",
+  "本頁", "這頁", "本店實拍", "潤髮", "潤絲"
+] as const;
+
+const WAVE4_EXTENDED_BANNED = [
+  "台中全市", "4m-rA6hxf6", "social-fa-", "social_fa",
+  "潤髮乳", "護髮乳", "潤絲精", "39211.github.io", "符合CNS", "符合 CNS"
+] as const;
+
+const ALL_BANNED = [...BANNED_48, ...WAVE4_EXTENDED_BANNED] as const;
+
+const ISOLATION_TOKENS = [
+  "@454foyks", "04-2452-7411", "0968327653", "0968-327-653", "/go/line.html", "lin.ee/w8qGVqM"
+] as const;
+
+function readRel(rel: string): string {
+  return readFileSync(join(ROOT, rel), "utf8");
+}
+
+function readBuf(rel: string): Buffer {
+  return readFileSync(join(ROOT, rel));
+}
+
+function toLf(text: string): string {
+  return text.replace(/\r\n/gu, "\n");
+}
+
+function stripStyle(html: string): string {
+  return html.replace(/<style\b[^>]*>[\s\S]*?<\/style>/giu, "");
+}
+
+function stripStyleAndScript(html: string): string {
+  return stripStyle(html).replace(/<script\b[^>]*>[\s\S]*?<\/script>/giu, "");
+}
+
+function decodeHtmlEntities(input: string): string {
+  return input
+    .replace(/&amp;/gu, "&")
+    .replace(/&lt;/gu, "<")
+    .replace(/&gt;/gu, ">")
+    .replace(/&quot;/gu, '"')
+    .replace(/&#39;/gu, "'")
+    .replace(/&nbsp;/gu, " ")
+    .replace(/&#(\d+);/gu, (_, dec: string) => String.fromCodePoint(Number(dec)))
+    .replace(/&#x([0-9a-fA-F]+);/gu, (_, hex: string) => String.fromCodePoint(Number.parseInt(hex, 16)));
+}
+
+function normalizeInlineText(fragment: string): string {
+  return decodeHtmlEntities(fragment.replace(/<[^>]+>/gu, "")).replace(/\s+/gu, " ").trim();
+}
+
+function extractJsonLdGraph(html: string): Array<Record<string, unknown>> {
+  const match = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/u);
+  if (!match?.[1]) throw new Error("Missing application/ld+json block");
+  const parsed = JSON.parse(match[1]) as { "@graph"?: Array<Record<string, unknown>> };
+  if (!Array.isArray(parsed["@graph"])) throw new Error("Missing JSON-LD @graph");
+  return parsed["@graph"];
+}
+
+function checkTextCompliance(text: string, label: string): string[] {
+  const errors: string[] = [];
+  for (const tok of ISOLATION_TOKENS) {
+    if (text.includes(tok)) errors.push(`${label}: isolation token ${tok}`);
+  }
+  if (text.includes("青海路")) {
+    errors.push(`${label}: isolation token 青海路`);
+  }
+  for (const w of ALL_BANNED) {
+    if (text.includes(w)) errors.push(`${label}: banned word ${w}`);
+  }
+  return errors;
+}
+
+function extractAnchors(html: string): Array<{ href: string; cta: string | null }> {
+  const noStyleScript = stripStyleAndScript(html);
+  const out: Array<{ href: string; cta: string | null }> = [];
+  for (const m of noStyleScript.matchAll(/<a\b([^>]*)>/giu)) {
+    const attrs = m[1] ?? "";
+    const hrefMatch = attrs.match(/\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/iu);
+    const ctaMatch = attrs.match(/\bdata-xishi-cta\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/iu);
+    out.push({
+      href: decodeHtmlEntities(hrefMatch?.[1] ?? hrefMatch?.[2] ?? hrefMatch?.[3] ?? ""),
+      cta: ctaMatch ? decodeHtmlEntities(ctaMatch[1] ?? ctaMatch[2] ?? ctaMatch[3] ?? "") : null
+    });
+  }
+  return out;
+}
+
+function auditAnchorAndHidden(html: string, label: string, requireOaMessage: boolean): string[] {
+  const errors: string[] = [];
+  const noStyleScript = stripStyleAndScript(html);
+
+  const hiddenTagMatch = noStyleScript.match(/<[a-zA-Z][^>]*\shidden(?:\s|=|>|\/)/u);
+  if (hiddenTagMatch) {
+    errors.push(`${label}: unexpected standalone hidden attribute: ${hiddenTagMatch[0]}`);
+  }
+
+  for (const a of extractAnchors(html)) {
+    if (/\/quick-order(?:\b|\/|\?|#|$)/iu.test(a.href)) {
+      errors.push(`${label}: forbidden unsigned /quick-order link: ${a.href}`);
+    }
+    if (a.href.includes("@873axiro") || a.href.toLowerCase().includes("%40873axiro")) {
+      if (!a.cta) {
+        errors.push(`${label}: @873axiro link missing data-xishi-cta: ${a.href}`);
+      }
+      if (requireOaMessage && !a.href.includes(OA_MESSAGE_URL)) {
+        errors.push(`${label}: @873axiro link missing oaMessage URL: ${a.href}`);
+      }
+    }
+  }
+  return errors;
+}
+
+function extractDomFaqs(html: string): Array<{ index: string; question: string; answer: string }> {
+  const out: Array<{ index: string; question: string; answer: string }> = [];
+  const noStyleScript = stripStyleAndScript(html);
+  for (const m of noStyleScript.matchAll(
+    /<article\b[^>]*class="[^"]*\bfaq-item\b[^"]*"[^>]*data-aeo-faq="(\d+)"[^>]*>([\s\S]*?)<\/article>/giu
+  )) {
+    const body = m[2] ?? "";
+    const h3 = body.match(/<h3\b[^>]*>([\s\S]*?)<\/h3>/iu);
+    const p = body.match(/<p\b[^>]*>([\s\S]*?)<\/p>/iu);
+    out.push({
+      index: m[1] ?? "",
+      question: h3?.[1] ? normalizeInlineText(h3[1]) : "",
+      answer: p?.[1] ? normalizeInlineText(p[1]) : ""
+    });
+  }
+  return out;
+}
+
+interface MockElement {
+  id: string;
+  tagName: string;
+  value: string;
+  textContent: string;
+  className: string;
+  disabled: boolean;
+  attrs: Map<string, string>;
+  children: MockElement[];
+  listeners: Map<string, Array<() => void>>;
+  focused: boolean;
+  selected: boolean;
+  selectionRange: [number, number] | null;
+  addEventListener: (type: string, fn: () => void) => void;
+  dispatch: (type: string) => void;
+  setAttribute: (name: string, val: string) => void;
+  removeAttribute: (name: string) => void;
+  getAttribute: (name: string) => string | undefined;
+  replaceChildren: () => void;
+  appendChild: (child: MockElement) => void;
+  focus: () => void;
+  select: () => void;
+  setSelectionRange: (start: number, end: number) => void;
+}
+
+function makeMockEl(id: string, tagName = "div", value = "", textContent = ""): MockElement {
+  const el: MockElement = {
+    id,
+    tagName,
+    value,
+    textContent,
+    className: "",
+    disabled: false,
+    attrs: new Map<string, string>(),
+    children: [],
+    listeners: new Map<string, Array<() => void>>(),
+    focused: false,
+    selected: false,
+    selectionRange: null,
+    addEventListener(type, fn) {
+      const list = el.listeners.get(type) ?? [];
+      list.push(fn);
+      el.listeners.set(type, list);
+    },
+    dispatch(type) {
+      for (const fn of el.listeners.get(type) ?? []) fn();
+    },
+    setAttribute(name, val) {
+      el.attrs.set(name, val);
+    },
+    removeAttribute(name) {
+      el.attrs.delete(name);
+      if (name === "disabled") el.disabled = false;
+    },
+    getAttribute(name) {
+      return el.attrs.get(name);
+    },
+    replaceChildren() {
+      el.children = [];
+      el.textContent = "";
+    },
+    appendChild(child) {
+      el.children.push(child);
+    },
+    focus() {
+      el.focused = true;
+    },
+    select() {
+      el.selected = true;
+    },
+    setSelectionRange(start, end) {
+      el.selectionRange = [start, end];
+    }
+  };
+  return el;
+}
+
+function createVmEnv(els: Record<string, MockElement>) {
+  const tracked: Array<{ event: string; payload: Record<string, unknown> }> = [];
+  const copiedTexts: string[] = [];
+  const win: Record<string, unknown> = {
+    __xishiTrack(event: string, payload: Record<string, unknown>) {
+      tracked.push({ event, payload });
+    }
+  };
+  const doc = {
+    getElementById(id: string) {
+      return els[id] ?? null;
+    },
+    createElement(tag: string) {
+      return makeMockEl("", tag);
+    }
+  };
+  const nav = {
+    clipboard: {
+      writeText(text: string) {
+        copiedTexts.push(text);
+        return Promise.resolve();
+      }
+    }
+  };
+  return { win, doc, nav, tracked, copiedTexts };
+}
+
+function mountTool3Runtime(html: string) {
+  const dataMatch = html.match(/<script\b[^>]*\bid="xp-planner-data"[^>]*>([\s\S]*?)<\/script>/u);
+  if (!dataMatch?.[1]) throw new Error("Missing #xp-planner-data JSON script");
+  const inlineJs = [...html.matchAll(/<script>([\s\S]*?)<\/script>/gu)].at(-1)?.[1];
+  if (!inlineJs || !inlineJs.includes("xp-planner-data")) {
+    throw new Error("Missing Tool #3 inline runtime script");
+  }
+
+  const els: Record<string, MockElement> = {
+    "xp-planner-data": makeMockEl("xp-planner-data", "script", "", dataMatch[1]),
+    "xp-fieldset": makeMockEl("xp-fieldset", "fieldset"),
+    "xp-county": makeMockEl("xp-county", "select", "台北市"),
+    "xp-date": makeMockEl("xp-date", "input", "2026-12-23"),
+    "xp-cutoff": makeMockEl("xp-cutoff", "select", "before"),
+    "xp-window": makeMockEl("xp-window", "select", "any"),
+    "xp-pickup": makeMockEl("xp-pickup", "select", "hand_box"),
+    "xp-county-hint": makeMockEl("xp-county-hint", "p"),
+    "xp-date-hint": makeMockEl("xp-date-hint", "p"),
+    "xp-cutoff-hint": makeMockEl("xp-cutoff-hint", "p"),
+    "xp-window-hint": makeMockEl("xp-window-hint", "p"),
+    "xp-pickup-hint": makeMockEl("xp-pickup-hint", "p"),
+    "xp-status-pill": makeMockEl("xp-status-pill", "div"),
+    "xp-verdict-box": makeMockEl("xp-verdict-box", "div"),
+    "xp-result-title": makeMockEl("xp-result-title", "h3"),
+    "xp-result-desc": makeMockEl("xp-result-desc", "p"),
+    "xp-earliest-date": makeMockEl("xp-earliest-date", "div"),
+    "xp-earliest-sub": makeMockEl("xp-earliest-sub", "p"),
+    "xp-dates-box": makeMockEl("xp-dates-box", "div"),
+    "xp-dates-note": makeMockEl("xp-dates-note", "p"),
+    "xp-dates-list": makeMockEl("xp-dates-list", "ul"),
+    "xp-prep-box": makeMockEl("xp-prep-box", "div"),
+    "xp-prep-list": makeMockEl("xp-prep-list", "ul"),
+    "xp-draft": makeMockEl("xp-draft", "textarea"),
+    "xp-copy-btn": makeMockEl("xp-copy-btn", "button"),
+    "xp-select-btn": makeMockEl("xp-select-btn", "button"),
+    "xp-copy-msg": makeMockEl("xp-copy-msg", "p")
+  };
+  for (const id of ["xp-fieldset", "xp-copy-btn", "xp-select-btn"]) {
+    els[id]!.disabled = true;
+    els[id]!.attrs.set("disabled", "");
+    els[id]!.attrs.set("aria-disabled", "true");
+  }
+  els["xp-status-pill"]!.className = "status-pill warn";
+
+  const { win, doc, nav, tracked, copiedTexts } = createVmEnv(els);
+  vm.runInNewContext(inlineJs, { window: win, document: doc, navigator: nav, console });
+  return { els, tracked, copiedTexts };
+}
+
+function mountTool4Runtime(html: string) {
+  const dataMatch = html.match(/<script\b[^>]*\bid="xb-brand-data"[^>]*>([\s\S]*?)<\/script>/u);
+  if (!dataMatch?.[1]) throw new Error("Missing #xb-brand-data JSON script");
+  const inlineJs = [...html.matchAll(/<script>([\s\S]*?)<\/script>/gu)].at(-1)?.[1];
+  if (!inlineJs || !inlineJs.includes("xb-brand-data")) {
+    throw new Error("Missing Tool #4 inline runtime script");
+  }
+
+  const els: Record<string, MockElement> = {
+    "xb-brand-data": makeMockEl("xb-brand-data", "script", "", dataMatch[1]),
+    "xb-fieldset": makeMockEl("xb-fieldset", "fieldset"),
+    "xb-model": makeMockEl("xb-model", "select", "nb-2002r-990"),
+    "xb-pairs": makeMockEl("xb-pairs", "select", "3"),
+    "xb-aged": makeMockEl("xb-aged", "select", "no"),
+    "xb-model-hint": makeMockEl("xb-model-hint", "p"),
+    "xb-pairs-hint": makeMockEl("xb-pairs-hint", "p"),
+    "xb-aged-hint": makeMockEl("xb-aged-hint", "p"),
+    "xb-status-pill": makeMockEl("xb-status-pill", "div"),
+    "xb-verdict-box": makeMockEl("xb-verdict-box", "div"),
+    "xb-result-title": makeMockEl("xb-result-title", "h3"),
+    "xb-result-desc": makeMockEl("xb-result-desc", "p"),
+    "xb-material-box": makeMockEl("xb-material-box", "div"),
+    "xb-material-text": makeMockEl("xb-material-text", "p"),
+    "xb-guide-link": makeMockEl("xb-guide-link", "a"),
+    "xb-shots-list": makeMockEl("xb-shots-list", "ol"),
+    "xb-price-box": makeMockEl("xb-price-box", "div"),
+    "xb-price-main": makeMockEl("xb-price-main", "div"),
+    "xb-price-sub": makeMockEl("xb-price-sub", "p"),
+    "xb-draft": makeMockEl("xb-draft", "textarea"),
+    "xb-copy-btn": makeMockEl("xb-copy-btn", "button"),
+    "xb-select-btn": makeMockEl("xb-select-btn", "button"),
+    "xb-copy-msg": makeMockEl("xb-copy-msg", "p")
+  };
+  for (const id of ["xb-fieldset", "xb-copy-btn", "xb-select-btn"]) {
+    els[id]!.disabled = true;
+    els[id]!.attrs.set("disabled", "");
+    els[id]!.attrs.set("aria-disabled", "true");
+  }
+  els["xb-status-pill"]!.className = "status-pill warn";
+
+  const { win, doc, nav, tracked, copiedTexts } = createVmEnv(els);
+  vm.runInNewContext(inlineJs, { window: win, document: doc, navigator: nav, console });
+  return { els, tracked, copiedTexts };
+}
+
+describe("洗事上門 Wave 3 規模化 SEO／AEO／GEO／Tool #3 & #4／共用 CSS 驗證（2026-12-23）", () => {
+  it("共用樣式表 seo-overrides/assets/xishi/xishi-page.css 存在、>2KB、含 --brand、0 禁詞與隔離詞", () => {
+    const cssPath = join(ROOT, SHARED_CSS_REL);
+    expect(existsSync(cssPath)).toBe(true);
+    expect(statSync(cssPath).size).toBeGreaterThan(2048);
+    const css = readRel(SHARED_CSS_REL);
+    expect(css).toContain("--brand");
+    expect(checkTextCompliance(css, SHARED_CSS_REL)).toEqual([]);
+  });
+
+  it("全部 42 篇新 /xishi/*.html 符合共用 CSS、追蹤、AI <link>、禁詞／隔離 0 命中、JSON-LD 與 5/5 DOM FAQ 同步，且全 67 頁 0 重複 title／CTA／內部斷鏈", () => {
+    expect(WAVE3_NEW_42_FILES).toHaveLength(42);
+    expect(ALL_67_XISHI_FILES).toHaveLength(67);
+
+    const requiredAiLinks = [
+      'rel="ai-catalog"',
+      'pricing.md',
+      'okf/northern-taiwan-xishi-mail-in-shoes.md',
+      'answers.json',
+      'llms.txt'
+    ] as const;
+
+    for (const file of WAVE3_NEW_42_FILES) {
+      const html = readRel(`seo-overrides/xishi/${file}`);
+      expect(html, `${file} css`).toContain("/assets/xishi/xishi-page.css");
+      expect(html, `${file} GA4`).toContain("G-ZKHW4MTBZJ");
+      expect(html, `${file} analytics`).toContain("/assets/xishi/xishi-analytics.js");
+      expect(html, `${file} picture`).toContain("<picture>");
+      expect(html, `${file} webp logo`).toContain("/assets/xishi/xishi-logo.webp");
+
+      const head = html.split("</head>")[0] ?? "";
+      for (const token of requiredAiLinks) {
+        expect(head, `${file} missing AI <link> ${token}`).toContain(token);
+      }
+
+      expect(checkTextCompliance(stripStyle(html), file), file).toEqual([]);
+      expect(auditAnchorAndHidden(html, file, true), file).toEqual([]);
+
+      const graph = extractJsonLdGraph(html);
+      const types = graph.map((n) => n["@type"]);
+      for (const reqType of ["Service", "WebPage", "HowTo", "FAQPage", "BreadcrumbList"]) {
+        expect(types, `${file} missing JSON-LD ${reqType}`).toContain(reqType);
+      }
+
+      const webPage = graph.find((n) => n["@type"] === "WebPage")!;
+      expect(webPage.author, `${file} WebPage.author`).toBeTruthy();
+      expect(webPage.publisher, `${file} WebPage.publisher`).toBeTruthy();
+      expect(webPage.dateModified, `${file} WebPage.dateModified`).toBe("2026-12-23");
+      expect((webPage.speakable as { "@type"?: string } | undefined)?.["@type"], `${file} SpeakableSpecification`).toBe(
+        "SpeakableSpecification"
+      );
+
+      const howTo = graph.find((n) => n["@type"] === "HowTo")!;
+      expect(Array.isArray(howTo.step) ? howTo.step : [], `${file} HowTo steps`).toHaveLength(3);
+
+      const faqLd = graph.find((n) => n["@type"] === "FAQPage")!;
+      const ldItems = faqLd.mainEntity as Array<{ name: string; acceptedAnswer: { text: string } }>;
+      expect(ldItems, `${file} JSON-LD FAQ count`).toHaveLength(5);
+
+      const domFaqs = extractDomFaqs(html);
+      expect(domFaqs, `${file} DOM FAQ count`).toHaveLength(5);
+      expect(domFaqs.map((f) => f.index), `${file} data-aeo-faq 1..5`).toEqual(["1", "2", "3", "4", "5"]);
+      for (let i = 0; i < 5; i++) {
+        expect(domFaqs[i]!.question, `${file} FAQ#${i + 1} question`).toBe(ldItems[i]!.name.trim());
+        expect(domFaqs[i]!.answer, `${file} FAQ#${i + 1} answer`).toBe(ldItems[i]!.acceptedAnswer.text.trim());
+      }
+    }
+
+    // Cross-67-page uniqueness and internal /xishi/ link integrity
+    const seenTitles = new Map<string, string>();
+    const seenCtas = new Map<string, string>();
+    const brokenInternalLinks: string[] = [];
+
+    for (const file of ALL_67_XISHI_FILES) {
+      const html = readRel(`seo-overrides/xishi/${file}`);
+      const title = html.match(/<title>([\s\S]*?)<\/title>/iu)?.[1]?.trim() ?? "";
+      expect(title, `${file} empty <title>`).toBeTruthy();
+      expect(seenTitles.has(title), `Duplicate <title> "${title}" in ${file} and ${seenTitles.get(title)}`).toBe(false);
+      seenTitles.set(title, file);
+
+      for (const a of extractAnchors(html)) {
+        if (a.cta) {
+          expect(
+            seenCtas.has(a.cta),
+            `Duplicate data-xishi-cta "${a.cta}" in ${file} and ${seenCtas.get(a.cta)}`
+          ).toBe(false);
+          seenCtas.set(a.cta, file);
+        }
+
+        const rawHref = a.href.trim();
+        if (!rawHref || rawHref.startsWith("#") || rawHref.startsWith("mailto:") || rawHref.startsWith("tel:")) continue;
+        let xishiRel: string | null = null;
+        if (rawHref.startsWith(`${SITE}/xishi/`)) {
+          xishiRel = rawHref.slice(`${SITE}/xishi/`.length);
+        } else if (rawHref.startsWith("/xishi/")) {
+          xishiRel = rawHref.slice("/xishi/".length);
+        } else if (!/^[a-zA-Z][a-zA-Z0-9+.-]*:/u.test(rawHref) && !rawHref.startsWith("/")) {
+          xishiRel = rawHref;
+        }
+        if (xishiRel === null) continue;
+        const cleanRel = xishiRel.split("#")[0]!.split("?")[0]!;
+        const targetFile = cleanRel === "" ? "index.html" : cleanRel;
+        if (!existsSync(join(ROOT, "seo-overrides/xishi", targetFile))) {
+          brokenInternalLinks.push(`${file} -> ${rawHref} (resolved ${targetFile})`);
+        }
+      }
+    }
+    expect(brokenInternalLinks).toEqual([]);
+  });
+
+  it("Tool #3（順豐取件日排程試算器）no-JS fail-closed 與 VM 實跑 19 縣市／6 離島／16:00／週日順延／代寄／事件追蹤全過", async () => {
+    const html = readRel(`seo-overrides/xishi/${TOOL3_FILE}`);
+    const graph = extractJsonLdGraph(html);
+    expect(graph.map((n) => n["@type"])).toContain("SoftwareApplication");
+
+    for (const [label, tag] of [
+      ["#xp-fieldset", html.match(/<fieldset\b[^>]*id="xp-fieldset"[^>]*>/u)?.[0] ?? ""],
+      ["#xp-copy-btn", html.match(/<button\b[^>]*id="xp-copy-btn"[^>]*>/u)?.[0] ?? ""],
+      ["#xp-select-btn", html.match(/<button\b[^>]*id="xp-select-btn"[^>]*>/u)?.[0] ?? ""]
+    ] as const) {
+      expect(tag, `${label} missing`).toBeTruthy();
+      expect(tag, `${label} disabled`).toMatch(/\bdisabled\b/u);
+      expect(tag, `${label} aria-disabled`).toContain('aria-disabled="true"');
+    }
+    expect(html.match(/<button\b[^>]*id="xp-copy-btn"[^>]*>/u)?.[0] ?? "").not.toContain("data-xishi-cta");
+    const pillTag = html.match(/<div\b[^>]*id="xp-status-pill"[^>]*>/u)?.[0] ?? "";
+    expect(pillTag).toContain("warn");
+    expect(pillTag).not.toMatch(/\bok\b/u);
+
+    const { els, tracked, copiedTexts } = mountTool3Runtime(html);
+    expect(els["xp-fieldset"]!.disabled).toBe(false);
+    expect(els["xp-copy-btn"]!.disabled).toBe(false);
+    expect(els["xp-select-btn"]!.disabled).toBe(false);
+    expect(tracked).toHaveLength(0);
+
+    // 19 mainland counties -> ok
+    for (const county of MAINLAND_19_COUNTIES) {
+      els["xp-county"]!.value = county;
+      els["xp-date"]!.value = "2026-12-23";
+      els["xp-cutoff"]!.value = "before";
+      els["xp-county"]!.dispatch("change");
+      expect(els["xp-status-pill"]!.className, county).toContain("ok");
+      expect(els["xp-earliest-date"]!.textContent, county).toContain("2026-12-24");
+    }
+
+    // 6 excluded islands -> stop
+    for (const island of EXCLUDED_6_ISLAND_CODES) {
+      els["xp-county"]!.value = island;
+      els["xp-county"]!.dispatch("change");
+      expect(els["xp-status-pill"]!.className, island).toContain("stop");
+      expect(els["xp-earliest-date"]!.textContent, island).toContain("暫不開放");
+    }
+
+    // 16:00 after cutoff (+2 days) & Sunday shift (2026-12-26 Sat + 1 = Sun 12-27 -> Mon 12-28; 2026-12-25 Fri + 2 = Sun 12-27 -> Mon 12-28)
+    els["xp-county"]!.value = "台北市";
+    els["xp-date"]!.value = "2026-12-23";
+    els["xp-cutoff"]!.value = "after";
+    els["xp-cutoff"]!.dispatch("change");
+    expect(els["xp-earliest-date"]!.textContent).toContain("2026-12-25");
+
+    els["xp-date"]!.value = "2026-12-25"; // Friday
+    els["xp-cutoff"]!.value = "after"; // +2 -> Sunday 2026-12-27 -> shifted Monday 2026-12-28
+    els["xp-date"]!.dispatch("change");
+    expect(els["xp-status-pill"]!.textContent).toContain("順延週一");
+    expect(els["xp-earliest-date"]!.textContent).toContain("2026-12-28");
+    expect(tracked.at(-1)?.event).toBe("xishi_planner_use");
+    expect(tracked.at(-1)?.payload.sunday_shifted).toBe(true);
+
+    // Concierge pickup reminder
+    els["xp-pickup"]!.value = "concierge";
+    els["xp-pickup"]!.dispatch("change");
+    expect(els["xp-prep-box"]!.className).toContain("warn");
+    expect(els["xp-result-desc"]!.textContent).toContain("管理室代寄");
+    expect(els["xp-result-desc"]!.textContent).toContain("自備");
+    expect(els["xp-draft"]!.value).toContain("管理室／收發室代寄");
+
+    // Copy event
+    els["xp-copy-btn"]!.dispatch("click");
+    await Promise.resolve();
+    expect(copiedTexts).toHaveLength(1);
+    expect(copiedTexts[0]).toContain("2026-12-28");
+    expect(tracked.filter((e) => e.event === "xishi_planner_copy")).toHaveLength(1);
+  });
+
+  it("Tool #4（16 大品牌材質快查器）no-JS fail-closed 與 VM 實跑 16 型號／other & over20 琥珀／aged 紅燈／事件追蹤全過", async () => {
+    const html = readRel(`seo-overrides/xishi/${TOOL4_FILE}`);
+    const graph = extractJsonLdGraph(html);
+    expect(graph.map((n) => n["@type"])).toContain("SoftwareApplication");
+
+    for (const [label, tag] of [
+      ["#xb-fieldset", html.match(/<fieldset\b[^>]*id="xb-fieldset"[^>]*>/u)?.[0] ?? ""],
+      ["#xb-copy-btn", html.match(/<button\b[^>]*id="xb-copy-btn"[^>]*>/u)?.[0] ?? ""],
+      ["#xb-select-btn", html.match(/<button\b[^>]*id="xb-select-btn"[^>]*>/u)?.[0] ?? ""]
+    ] as const) {
+      expect(tag, `${label} missing`).toBeTruthy();
+      expect(tag, `${label} disabled`).toMatch(/\bdisabled\b/u);
+      expect(tag, `${label} aria-disabled`).toContain('aria-disabled="true"');
+    }
+    expect(html.match(/<button\b[^>]*id="xb-copy-btn"[^>]*>/u)?.[0] ?? "").not.toContain("data-xishi-cta");
+    const pillTag = html.match(/<div\b[^>]*id="xb-status-pill"[^>]*>/u)?.[0] ?? "";
+    expect(pillTag).toContain("warn");
+    expect(pillTag).not.toMatch(/\bok\b/u);
+
+    const { els, tracked, copiedTexts } = mountTool4Runtime(html);
+    expect(els["xb-fieldset"]!.disabled).toBe(false);
+    expect(els["xb-copy-btn"]!.disabled).toBe(false);
+    expect(els["xb-select-btn"]!.disabled).toBe(false);
+    expect(tracked).toHaveLength(0);
+
+    const tool4Data = JSON.parse(
+      html.match(/<script\b[^>]*\bid="xb-brand-data"[^>]*>([\s\S]*?)<\/script>/u)![1]!
+    ) as { models: Array<{ key: string; risk: string; slug: string }> };
+    expect(tool4Data.models).toHaveLength(16);
+    expect(tool4Data.models.map((m) => m.key)).toEqual([...EXPECTED_16_MODEL_KEYS]);
+
+    // Sweep all 16 models
+    for (const m of tool4Data.models) {
+      els["xb-model"]!.value = m.key;
+      els["xb-pairs"]!.value = "3";
+      els["xb-aged"]!.value = "no";
+      els["xb-model"]!.dispatch("change");
+      expect(els["xb-status-pill"]!.className, m.key).toContain(m.risk);
+      expect(els["xb-guide-link"]!.getAttribute("href"), m.key).toBe(m.slug);
+    }
+
+    // other & over20 on an "ok" base model -> amber (warn)
+    els["xb-model"]!.value = "nb-530-327";
+    els["xb-aged"]!.value = "no";
+    els["xb-pairs"]!.value = "other";
+    els["xb-pairs"]!.dispatch("change");
+    expect(els["xb-status-pill"]!.className).toContain("warn");
+
+    els["xb-pairs"]!.value = "over20";
+    els["xb-pairs"]!.dispatch("change");
+    expect(els["xb-status-pill"]!.className).toContain("warn");
+    expect(els["xb-draft"]!.value).toContain("找真人");
+
+    // aged="yes" -> red (stop)
+    els["xb-aged"]!.value = "yes";
+    els["xb-aged"]!.dispatch("change");
+    expect(els["xb-status-pill"]!.className).toContain("stop");
+    expect(els["xb-status-pill"]!.textContent).toContain("紅燈");
+    expect(tracked.at(-1)?.event).toBe("xishi_brand_finder_use");
+    expect(tracked.at(-1)?.payload.final_level).toBe("stop");
+
+    // Copy event
+    els["xb-copy-btn"]!.dispatch("click");
+    await Promise.resolve();
+    expect(copiedTexts).toHaveLength(1);
+    expect(copiedTexts[0]).toContain("3 角度");
+    expect(tracked.filter((e) => e.event === "xishi_brand_finder_copy")).toHaveLength(1);
+  });
+
+  it("2 篇新 OKF、30 筆新 Q&A [957..986]（LF/CRLF 雙向對齊）、64 筆 JSONL、ai/llms 位元組相等與主站 12 工具 4 路 1:1 未動", () => {
+    for (const okfRel of NEW_OKF_FILES) {
+      const okfTxt = readRel(okfRel);
+      expect(okfTxt.length, okfRel).toBeGreaterThan(200);
+      expect(checkTextCompliance(okfTxt, okfRel), okfRel).toEqual([]);
+    }
+
+    const ansJson = JSON.parse(readRel("seo-overrides/answers.json")) as {
+      answers: Array<{ id: string; question: string; answer: string; source_url: string; store?: Record<string, unknown> }>;
+    };
+    expect(ansJson.answers).toHaveLength(987);
+    const refStore = ansJson.answers[871]?.store;
+    expect(refStore).toBeDefined();
+
+    const tail30 = ansJson.answers.slice(957, 987);
+    expect(tail30).toHaveLength(30);
+    expect(new Set(tail30.map((a) => a.id)).size).toBe(30);
+    for (const a of tail30) {
+      expect(a.id.startsWith("xishi-wave3-"), a.id).toBe(true);
+      expect(a.store, `${a.id} store mismatch with answers[871]`).toEqual(refStore);
+      expect(checkTextCompliance(JSON.stringify(a), `answers:${a.id}`), a.id).toEqual([]);
+    }
+
+    const llmsFullRaw = readRel("seo-overrides/llms-full.txt");
+    for (const variant of [toLf(llmsFullRaw), toLf(llmsFullRaw).replace(/\n/gu, "\r\n")]) {
+      const qaHeader = "## Verified Structured Q&A Answers (987)";
+      const qaStart = variant.indexOf(qaHeader);
+      const qaEnd = variant.indexOf("\n## Independent Division:", qaStart);
+      expect(qaStart).toBeGreaterThanOrEqual(0);
+      expect(qaEnd).toBeGreaterThan(qaStart);
+      const blocks = variant
+        .slice(qaStart, qaEnd)
+        .split(/^(?=- \*\*Q\*\*：)/mu)
+        .filter((b) => b.startsWith("- **Q**："));
+      expect(blocks).toHaveLength(987);
+      const actualTail30 = blocks.slice(957, 987).map((b) => toLf(b).trim());
+      const expectedTail30 = tail30.map(
+        (a) => `- **Q**：${a.question}\n  - A：${a.answer}\n  - Source：${a.source_url}`
+      );
+      expect(actualTail30).toEqual(expectedTail30);
+    }
+
+    expect(XISHI_LLMS_JSONL_RECORDS).toHaveLength(64);
+    const ids = XISHI_LLMS_JSONL_RECORDS.map((r) => String(r.id ?? ""));
+    expect(ids.every((id) => id.length > 0)).toBe(true);
+    expect(new Set(ids).size).toBe(64);
+    for (const rec of XISHI_LLMS_JSONL_RECORDS) {
+      expect(checkTextCompliance(JSON.stringify(rec), `jsonl:${String(rec.id)}`)).toEqual([]);
+    }
+
+    expect(readBuf("seo-overrides/.well-known/ai.json").equals(readBuf("seo-overrides/ai-discovery.json"))).toBe(true);
+    expect(readBuf("seo-overrides/llms.txt").equals(readBuf("seo-overrides/.well-known/llms.txt"))).toBe(true);
+
+    // Main-site 12 interactive tools remain 1:1 identical across 4 registries
+    const agent = JSON.parse(readRel("seo-overrides/.well-known/agent.json")) as {
+      interactive_triage_tools?: Array<{ url: string }>;
+    };
+    const catalog = JSON.parse(readRel("seo-overrides/.well-known/ai-catalog.json")) as {
+      interactive_tools?: Array<{ url: string }>;
+    };
+    const okfUrls = readRel("seo-overrides/okf/interactive-laundry-triage-tools.md")
+      .split(/\r?\n/u)
+      .filter((line) => /^\|\s*\d+\.\s+/u.test(line.trim()))
+      .map((line) => line.trim().replace(/^\|/u, "").replace(/\|$/u, "").split("|").map((c) => c.trim())[2] ?? "");
+    const skillUrls = readRel("seo-overrides/SKILL.md")
+      .split(/\r?\n/u)
+      .filter((line) => /^\d+\.\s+.*https:\/\/sixiangjialaundry\.com\/guides\/[a-z0-9-]+\.html$/u.test(line.trim()))
+      .map((line) => line.match(/(https:\/\/sixiangjialaundry\.com\/guides\/[a-z0-9-]+\.html)/u)?.[1] ?? "");
+
+    const agentUrls = (agent.interactive_triage_tools ?? []).map((t) => t.url);
+    const catalogUrls = (catalog.interactive_tools ?? []).map((t) => t.url);
+    expect(agentUrls).toHaveLength(12);
+    expect(new Set(agentUrls).size).toBe(12);
+    expect(catalogUrls).toEqual(agentUrls);
+    expect(okfUrls).toEqual(agentUrls);
+    expect(skillUrls).toEqual(agentUrls);
+
+    // Non-vacuous local validator self-checks
+    expect(auditAnchorAndHidden('<div hidden>x</div>', "mut-hidden", true)).not.toEqual([]);
+    expect(auditAnchorAndHidden('<span aria-hidden="true">1</span>', "allow-aria-hidden", true)).toEqual([]);
+    expect(auditAnchorAndHidden('<a href="https://line.me/R/ti/p/@873axiro">x</a>', "mut-cta", true)).not.toEqual([]);
+    expect(checkTextCompliance("保證洗乾淨", "mut-banned")).not.toEqual([]);
+  });
+
+  it("隔離建置 generatePublicSite 產出全部 67 篇 /xishi/*.html、xishi-page.css、2026 PDF 與 sitemap.xml(698 override / 702 built)", async () => {
+    const report = checkSitemapLinks(ROOT);
+    expect(EXPECTED_LOC_COUNT).toBe(698);
+    expect(report.locCount).toBe(698);
+    expect(sitemapLinkReportFailed(report)).toBe(false);
+
+    const tempRoot = mkdtempSync(join(tmpdir(), "xishi-wave3-build-"));
+    mkdirSync(join(tempRoot, "data"), { recursive: true });
+    writeFileSync(join(tempRoot, "data", "business-profile.json"), readRel("data/business-profile.json"), "utf8");
+    const tempOverrides = join(tempRoot, "seo-overrides");
+    await symlink(join(ROOT, "seo-overrides"), tempOverrides, "junction");
+    onTestFinished(async () => {
+      await unlink(tempOverrides).catch(() => undefined);
+      rmSync(tempRoot, { recursive: true, force: true });
+    });
+
+    await generatePublicSite({
+      root: tempRoot,
+      baseUrl: SITE,
+      now: "2026-12-23T08:00:00.000Z"
+    });
+
+    const overrideSitemapLocs = [...readRel("seo-overrides/sitemap.xml").matchAll(/<loc>([^<]+)<\/loc>/gu)].map(
+      (m) => m[1] ?? ""
+    );
+    expect(overrideSitemapLocs).toHaveLength(698);
+
+    const builtSitemap = readFileSync(join(tempRoot, "docs/sitemap.xml"), "utf8");
+    const builtSitemapLocs = [...builtSitemap.matchAll(/<loc>([^<]+)<\/loc>/gu)].map((m) => m[1] ?? "");
+    expect(builtSitemapLocs.length).toBeGreaterThanOrEqual(698);
+    expect(builtSitemapLocs).toHaveLength(702);
+
+    for (const file of ALL_67_XISHI_FILES) {
+      expect(existsSync(join(tempRoot, "docs/xishi", file)), `missing built ${file}`).toBe(true);
+      const expectedUrl = file === "index.html" ? `${SITE}/xishi/` : `${SITE}/xishi/${file}`;
+      expect(builtSitemap, `sitemap missing ${expectedUrl}`).toContain(`<loc>${expectedUrl}</loc>`);
+    }
+
+    const builtCssPath = join(tempRoot, "docs/assets/xishi/xishi-page.css");
+    expect(existsSync(builtCssPath), "missing built xishi-page.css").toBe(true);
+    expect(statSync(builtCssPath).size).toBe(statSync(join(ROOT, SHARED_CSS_REL)).size);
+
+    const builtPdfPath = join(tempRoot, "docs/xishi", HANDBOOK_PDF_NAME);
+    expect(existsSync(builtPdfPath), "missing built handbook PDF").toBe(true);
+    expect(statSync(builtPdfPath).size).toBe(statSync(join(ROOT, "seo-overrides/xishi", HANDBOOK_PDF_NAME)).size);
+
+    const builtXishiJsonl = readFileSync(join(tempRoot, "docs/llms.jsonl"), "utf8")
+      .split(/\r?\n/u)
+      .filter((l) => l.trim().length > 0)
+      .filter((l) => (JSON.parse(l) as Record<string, unknown>).division === "xishi");
+    expect(builtXishiJsonl).toHaveLength(64);
+  }, 60_000);
+});

@@ -383,7 +383,7 @@ describe("洗事上門 Wave 2 SEO／AEO／GEO／Tool #2／PDF／OKF 驗證（202
     const indexHtml = readRel("seo-overrides/xishi/index.html");
     const indexGraph = extractJsonLdGraph(indexHtml);
     const indexWebPage = indexGraph.find((n) => n["@type"] === "WebPage")!;
-    expect(indexWebPage.dateModified).toBe("2026-12-22");
+    expect(indexWebPage.dateModified).toBe("2026-12-23");
 
     for (const sub of ALL_24_SUBPAGES) {
       expect(indexHtml, `xishi/index.html missing link to ${sub}`).toContain(sub);
@@ -527,7 +527,7 @@ describe("洗事上門 Wave 2 SEO／AEO／GEO／Tool #2／PDF／OKF 驗證（202
     const ansJson = JSON.parse(readRel("seo-overrides/answers.json")) as {
       answers: Array<{ id: string; question: string; answer: string; source_url: string }>;
     };
-    expect(ansJson.answers).toHaveLength(957);
+    expect(ansJson.answers).toHaveLength(987);
     const tail24 = ansJson.answers.slice(933, 957);
     expect(tail24).toHaveLength(24);
     expect(new Set(tail24.map((a) => a.id)).size).toBe(24);
@@ -538,7 +538,7 @@ describe("洗事上門 Wave 2 SEO／AEO／GEO／Tool #2／PDF／OKF 驗證（202
 
     const llmsFullRaw = readRel("seo-overrides/llms-full.txt");
     for (const variant of [toLf(llmsFullRaw), toLf(llmsFullRaw).replace(/\n/gu, "\r\n")]) {
-      const qaHeader = "## Verified Structured Q&A Answers (957)";
+      const qaHeader = "## Verified Structured Q&A Answers (987)";
       const qaStart = variant.indexOf(qaHeader);
       const qaEnd = variant.indexOf("\n## Independent Division:", qaStart);
       expect(qaStart).toBeGreaterThanOrEqual(0);
@@ -547,7 +547,7 @@ describe("洗事上門 Wave 2 SEO／AEO／GEO／Tool #2／PDF／OKF 驗證（202
         .slice(qaStart, qaEnd)
         .split(/^(?=- \*\*Q\*\*：)/mu)
         .filter((b) => b.startsWith("- **Q**："));
-      expect(blocks).toHaveLength(957);
+      expect(blocks).toHaveLength(987);
       const actualTail24 = blocks.slice(933, 957).map((b) => toLf(b).trim());
       const expectedTail24 = tail24.map(
         (a) => `- **Q**：${a.question}\n  - A：${a.answer}\n  - Source：${a.source_url}`
@@ -555,11 +555,11 @@ describe("洗事上門 Wave 2 SEO／AEO／GEO／Tool #2／PDF／OKF 驗證（202
       expect(actualTail24).toEqual(expectedTail24);
     }
 
-    // 40 XISHI_LLMS_JSONL_RECORDS uniqueness & compliance
-    expect(XISHI_LLMS_JSONL_RECORDS).toHaveLength(40);
+    // 64 XISHI_LLMS_JSONL_RECORDS uniqueness & compliance
+    expect(XISHI_LLMS_JSONL_RECORDS).toHaveLength(64);
     const ids = XISHI_LLMS_JSONL_RECORDS.map((r) => String(r.id ?? ""));
     expect(ids.every((id) => id.length > 0)).toBe(true);
-    expect(new Set(ids).size).toBe(40);
+    expect(new Set(ids).size).toBe(64);
     for (const rec of XISHI_LLMS_JSONL_RECORDS) {
       expect(checkTextCompliance(JSON.stringify(rec), `jsonl:${String(rec.id)}`)).toEqual([]);
     }
@@ -578,10 +578,10 @@ describe("洗事上門 Wave 2 SEO／AEO／GEO／Tool #2／PDF／OKF 驗證（202
     expect(checkTextCompliance("https://lin.ee/w8qGVqM", "mut-line-leak")).not.toEqual([]);
   });
 
-  it("隔離建置 generatePublicSite 產出全部 25 篇 /xishi/*.html、PDF 與 sitemap.xml(656 override / 660 built)", async () => {
+  it("隔離建置 generatePublicSite 產出全部 25 篇 /xishi/*.html、PDF 與 sitemap.xml(698 override / 702 built)", async () => {
     const report = checkSitemapLinks(ROOT);
-    expect(EXPECTED_LOC_COUNT).toBe(656);
-    expect(report.locCount).toBe(656);
+    expect(EXPECTED_LOC_COUNT).toBe(698);
+    expect(report.locCount).toBe(698);
     expect(sitemapLinkReportFailed(report)).toBe(false);
 
     const tempRoot = mkdtempSync(join(tmpdir(), "xishi-wave2-build-"));
@@ -603,12 +603,12 @@ describe("洗事上門 Wave 2 SEO／AEO／GEO／Tool #2／PDF／OKF 驗證（202
     const overrideSitemapLocs = [...readRel("seo-overrides/sitemap.xml").matchAll(/<loc>([^<]+)<\/loc>/gu)].map(
       (m) => m[1] ?? ""
     );
-    expect(overrideSitemapLocs).toHaveLength(656);
+    expect(overrideSitemapLocs).toHaveLength(698);
 
     const builtSitemap = readFileSync(join(tempRoot, "docs/sitemap.xml"), "utf8");
     const builtSitemapLocs = [...builtSitemap.matchAll(/<loc>([^<]+)<\/loc>/gu)].map((m) => m[1] ?? "");
-    expect(builtSitemapLocs.length).toBeGreaterThanOrEqual(656);
-    expect(builtSitemapLocs).toHaveLength(660);
+    expect(builtSitemapLocs.length).toBeGreaterThanOrEqual(698);
+    expect(builtSitemapLocs).toHaveLength(702);
 
     for (const file of ALL_25_XISHI_FILES) {
       expect(existsSync(join(tempRoot, "docs/xishi", file)), `missing built ${file}`).toBe(true);
@@ -624,6 +624,6 @@ describe("洗事上門 Wave 2 SEO／AEO／GEO／Tool #2／PDF／OKF 驗證（202
       .split(/\r?\n/u)
       .filter((l) => l.trim().length > 0)
       .filter((l) => (JSON.parse(l) as Record<string, unknown>).division === "xishi");
-    expect(builtXishiJsonl).toHaveLength(40);
+    expect(builtXishiJsonl).toHaveLength(64);
   }, 60_000);
 });

@@ -1234,7 +1234,7 @@ describe("2026-12-20 洗事上門 Wave 1 SEO / AEO / GEO / GA4 整合與突變�
     expect(hf.byId.get("xc-copy-msg")!.textContent).toContain("自動複製失敗");
   });
 
-  it("全套 AI 探索檔同步更新：pricing.md 無漏 $、llms 雙檔同位元組、656 sitemap、957 answers、ai-catalog 含 OKF/SKILL/agent", () => {
+  it("全套 AI 探索檔同步更新：pricing.md 無漏 $、llms 雙檔同位元組、698 sitemap、987 answers、ai-catalog 含 OKF/SKILL/agent", () => {
     const pricing = readRel("seo-overrides/pricing.md");
     const llmsFull = readRel("seo-overrides/llms-full.txt");
     for (const [label, txt] of [["pricing.md", pricing], ["llms-full.txt", llmsFull]] as const) {
@@ -1254,17 +1254,17 @@ describe("2026-12-20 洗事上門 Wave 1 SEO / AEO / GEO / GA4 整合與突變�
     expect(llmsText).toContain("round-trip Taiwan main island SF Express shipping included");
     expect(llmsText).toContain("四道點驗後於 LINE 提供正式報價");
     const llmsLite = readRel("seo-overrides/llms-lite.txt");
-    expect(llmsLite).toContain("957+ Q&A");
+    expect(llmsLite).toContain("987+ Q&A");
     expect(llmsLite).toContain("/okf/index.md");
     expect(llmsLite).toContain("/SKILL.md");
     expect(llmsLite).toContain("/.well-known/agent.json");
 
-    expect(llmsFull).toContain("Total indexed sitemap URLs: 656 | Total answers: 957");
-    expect(llmsFull).toContain("### Section: xishi (25)");
-    expect(llmsFull).toContain("## Verified Structured Q&A Answers (957)");
+    expect(llmsFull).toContain("Total indexed sitemap URLs: 698 | Total answers: 987");
+    expect(llmsFull).toContain("### Section: xishi (67)");
+    expect(llmsFull).toContain("## Verified Structured Q&A Answers (987)");
     const qaSection = llmsFull.split("## Independent Division:")[0] ?? "";
     const qaSources = [...qaSection.matchAll(/^  - Source：(https:\/\/sixiangjialaundry\.com\/\S*)$/gmu)];
-    expect(qaSources).toHaveLength(957);
+    expect(qaSources).toHaveLength(987);
 
     const aiCat = JSON.parse(readRel("seo-overrides/.well-known/ai-catalog.json")) as {
       discovery_resources: Record<string, string>;
@@ -1274,10 +1274,10 @@ describe("2026-12-20 洗事上門 Wave 1 SEO / AEO / GEO / GA4 整合與突變�
     for (const k of ["skill_md", "okf_index_md", "well_known_agent_json", "well_known_ai_json"]) {
       expect(aiCat.discovery_resources[k], k).toBeTruthy();
     }
-    expect(aiCat.okf_bundle.concept_files).toHaveLength(16);
+    expect(aiCat.okf_bundle.concept_files).toHaveLength(18);
     expect(aiCat.okf_bundle.concept_files).toContain(`${SITE}/okf/xishi-brand-identity-and-anti-fraud.md`);
     expect(aiCat.okf_bundle.concept_files).toContain(`${SITE}/okf/xishi-pricing-and-free-box-rules.md`);
-    expect(aiCat.independent_divisions[0]?.cluster_pages).toHaveLength(24);
+    expect(aiCat.independent_divisions[0]?.cluster_pages).toHaveLength(66);
     expect(aiCat.independent_divisions[0]?.interactive_tool).toContain("shoe-pickup-price-and-package-calculator.html");
     expect(aiCat.independent_divisions[0]?.description).toContain("含台灣本島順豐來回運費");
     expect(aiCat.independent_divisions[0]?.other_pairs_policy).toContain("台灣本島來回運費由門市負擔");
@@ -1308,7 +1308,9 @@ describe("2026-12-20 洗事上門 Wave 1 SEO / AEO / GEO / GA4 整合與突變�
       `${SITE}/okf/xishi-pricing-and-free-box-rules.md`,
       `${SITE}/okf/xishi-brand-identity-and-anti-fraud.md`,
       `${SITE}/okf/xishi-taiwan-19-counties-and-quick-order-guide.md`,
-      `${SITE}/okf/xishi-shoe-material-risk-and-inspection-rules.md`
+      `${SITE}/okf/xishi-shoe-material-risk-and-inspection-rules.md`,
+      `${SITE}/okf/xishi-sneaker-brands-and-stain-care-index.md`,
+      `${SITE}/okf/xishi-taiwan-districts-pickup-directory.md`
     ]);
 
     for (const okfRel of [
@@ -1339,7 +1341,7 @@ describe("2026-12-20 洗事上門 Wave 1 SEO / AEO / GEO / GA4 整合與突變�
     const svc = JSON.parse(readRel("seo-overrides/services.json")) as {
       independent_divisions: Array<{ description: string; other_pairs_policy: string; cluster_pages: string[] }>;
     };
-    expect(svc.independent_divisions[0]?.cluster_pages).toHaveLength(24);
+    expect(svc.independent_divisions[0]?.cluster_pages).toHaveLength(66);
     expect(svc.independent_divisions[0]?.description).toContain("含台灣本島順豐來回運費");
     expect(svc.independent_divisions[0]?.other_pairs_policy).toContain("台灣本島來回運費由門市負擔");
 
@@ -1348,7 +1350,7 @@ describe("2026-12-20 洗事上門 Wave 1 SEO / AEO / GEO / GA4 整合與突變�
     expect(bpObj.independent_divisions[0]?.other_pairs_policy).toContain("台灣本島來回運費由門市負擔");
 
     const gt = JSON.parse(readRel("seo-overrides/geo-targets.json")) as { discovery_groups: Array<{ heading: string; items: unknown[] }> };
-    expect(gt.discovery_groups.at(-1)?.items).toHaveLength(22);
+    expect(gt.discovery_groups.at(-1)?.items).toHaveLength(64);
     expect(gt.discovery_groups.at(-1)?.heading).toContain("1/3/5 雙固定套組含順豐來回運費；其他雙數點驗報價確認");
 
     const elderHtml = readRel("seo-overrides/xishi/elder-and-busy-family-shoe-pickup.html");
@@ -1372,7 +1374,7 @@ describe("2026-12-20 洗事上門 Wave 1 SEO / AEO / GEO / GA4 整合與突變�
     }
 
     const ans = JSON.parse(readRel("seo-overrides/answers.json")) as { answers: Array<Record<string, unknown>> };
-    expect(ans.answers).toHaveLength(957);
+    expect(ans.answers).toHaveLength(987);
     const wave1 = ans.answers.filter((a) => String(a.id ?? "").startsWith("xishi-wave1-"));
     expect(wave1).toHaveLength(16);
     for (const rec of wave1) {
@@ -1392,12 +1394,12 @@ describe("2026-12-20 洗事上門 Wave 1 SEO / AEO / GEO / GA4 整合與突變�
     }
 
     const report = checkSitemapLinks(ROOT);
-    expect(EXPECTED_LOC_COUNT).toBe(656);
-    expect(report.locCount).toBe(656);
+    expect(EXPECTED_LOC_COUNT).toBe(698);
+    expect(report.locCount).toBe(698);
     expect(sitemapLinkReportFailed(report)).toBe(false);
   });
 
-  it("隔離建置 generatePublicSite 產出全部 13 篇 /xishi/*.html、xishi-analytics.js、sitemap(656) 與 ai-sitemap 含全部 13 頁且修正尾斜線 lastmod", async () => {
+  it("隔離建置 generatePublicSite 產出全部 13 篇 /xishi/*.html、xishi-analytics.js、sitemap(698) 與 ai-sitemap 含全部 13 頁且修正尾斜線 lastmod", async () => {
     const tempRoot = mkdtempSync(join(tmpdir(), "xishi-wave1-build-"));
     mkdirSync(join(tempRoot, "data"), { recursive: true });
     writeFileSync(join(tempRoot, "data", "business-profile.json"), readRel("data/business-profile.json"), "utf8");
@@ -1422,16 +1424,16 @@ describe("2026-12-20 洗事上門 Wave 1 SEO / AEO / GEO / GA4 整合與突變�
     const overrideSitemapLocs = [...readRel("seo-overrides/sitemap.xml").matchAll(/<loc>([^<]+)<\/loc>/gu)].map(
       (m) => m[1] ?? ""
     );
-    expect(overrideSitemapLocs).toHaveLength(656);
+    expect(overrideSitemapLocs).toHaveLength(698);
     // generatePublicSite unions seo-overrides/sitemap.xml with non-noindex override HTML files;
     // pre-existing 4 baseline pages exist in seo-overrides/ HTML but not yet in seo-overrides/sitemap.xml:
     // washing-machine-tub-clean-black-flakes, curtain-carpet-cleaning, down-jacket-cleaning, plush-doll-cleaning.
     expect(overrideSitemapLocs.filter((u) => !sitemapLocSet.has(u))).toEqual([]);
-    expect(sitemapLocs.length).toBeGreaterThanOrEqual(656);
-    expect(sitemapLocs).toHaveLength(660);
+    expect(sitemapLocs.length).toBeGreaterThanOrEqual(698);
+    expect(sitemapLocs).toHaveLength(702);
     expect(sitemap).not.toContain(`<loc>${SITE}/xishi/index.html</loc>`);
-    expect(sitemap).toContain(`<loc>${SITE}/xishi/</loc><lastmod>2026-12-22</lastmod>`);
-    expect(aiSitemap).toContain(`<loc>${SITE}/xishi/</loc><lastmod>2026-12-22</lastmod>`);
+    expect(sitemap).toContain(`<loc>${SITE}/xishi/</loc><lastmod>2026-12-23</lastmod>`);
+    expect(aiSitemap).toContain(`<loc>${SITE}/xishi/</loc><lastmod>2026-12-23</lastmod>`);
 
     for (const file of ALL_13_FILES) {
       expect(existsSync(join(tempRoot, "docs/xishi", file)), file).toBe(true);
@@ -1447,8 +1449,8 @@ describe("2026-12-20 洗事上門 Wave 1 SEO / AEO / GEO / GA4 整合與突變�
       const r = JSON.parse(l) as Record<string, unknown>;
       return r.division === "xishi";
     });
-    expect(XISHI_LLMS_JSONL_RECORDS).toHaveLength(40);
-    expect(xishiLines).toHaveLength(40);
+    expect(XISHI_LLMS_JSONL_RECORDS).toHaveLength(64);
+    expect(xishiLines).toHaveLength(64);
     expect(xishiLines).toEqual(XISHI_LLMS_JSONL_RECORDS.map((r) => JSON.stringify(r)));
     for (const line of xishiLines) {
       const rec = JSON.parse(line) as Record<string, unknown>;

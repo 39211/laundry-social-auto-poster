@@ -23804,6 +23804,276 @@
           "週日公休"
         ]
       }
+    },
+    {
+      "id": "do-not-wash-clothes-already-washed-page-summary",
+      "type": "guide_summary",
+      "question": "不能水洗的衣服水洗了怎麼辦？先停手，不要再洗第二次",
+      "answer": "洗標寫不可水洗的衣服已經下水，先停手，不要再洗、不要立刻高溫烘。拍洗標和變形處傳 LINE。痕跡只能盡量處理。看過實品再報價。",
+      "source_url": "https://sixiangjialaundry.com/guides/do-not-wash-clothes-already-washed.html",
+      "local_intent": "台中市全區免費收送",
+      "keywords": [
+        "不能水洗的衣服水洗了怎麼辦",
+        "不可水洗卻洗了",
+        "衣服誤洗怎麼辦"
+      ],
+      "store": {
+        "name": "私享家洗衣店",
+        "branch": "西屯門市",
+        "address": "台中市西屯區青海路二段365號（至善國中對面）",
+        "phone": "04-2452-7411",
+        "line_url": "https://lin.ee/w8qGVqM",
+        "line_id": "0968327653",
+        "line_official_id": "@454foyks",
+        "hours": [
+          "週一至週五 10:00-20:00",
+          "週六 12:00-18:00",
+          "週日公休"
+        ]
+      }
+    },
+    {
+      "id": "wash-label-do-not-dry-clean-meaning-page-summary",
+      "type": "guide_summary",
+      "question": "洗標寫不可乾洗是什麼意思？圓圈加叉不是不能送洗",
+      "answer": "圓圈加叉是不可乾洗。水盆沒有叉，仍要看水盆。兩個都叉另看。一律先看洗標，照洗標做。看過實品再報價。",
+      "source_url": "https://sixiangjialaundry.com/guides/wash-label-do-not-dry-clean-meaning.html",
+      "local_intent": "台中市全區免費收送",
+      "keywords": [
+        "不可乾洗意思",
+        "不可乾洗",
+        "洗標不可乾洗"
+      ],
+      "store": {
+        "name": "私享家洗衣店",
+        "branch": "西屯門市",
+        "address": "台中市西屯區青海路二段365號（至善國中對面）",
+        "phone": "04-2452-7411",
+        "line_url": "https://lin.ee/w8qGVqM",
+        "line_id": "0968327653",
+        "line_official_id": "@454foyks",
+        "hours": [
+          "週一至週五 10:00-20:00",
+          "週六 12:00-18:00",
+          "週日公休"
+        ]
+      }
+    },
+    {
+      "id": "wool-sweater-jacket-tumble-dry-page-summary",
+      "type": "guide_summary",
+      "question": "羊毛衣、羊毛毛衣可以烘乾嗎？不要套用羊毛被的做法",
+      "answer": "羊毛衣不要自己高溫烘。洗標不能烘乾的，送洗用店內除溼技術快速乾燥。長大衣 $300、厚外套 $180，參考價，看過實品再報價。",
+      "source_url": "https://sixiangjialaundry.com/guides/wool-sweater-jacket-tumble-dry.html",
+      "local_intent": "台中市全區免費收送",
+      "keywords": [
+        "羊毛可以烘乾嗎",
+        "羊毛衣可以烘嗎",
+        "羊毛毛衣可以烘乾嗎"
+      ],
+      "store": {
+        "name": "私享家洗衣店",
+        "branch": "西屯門市",
+        "address": "台中市西屯區青海路二段365號（至善國中對面）",
+        "phone": "04-2452-7411",
+        "line_url": "https://lin.ee/w8qGVqM",
+        "line_id": "0968327653",
+        "line_official_id": "@454foyks",
+        "hours": [
+          "週一至週五 10:00-20:00",
+          "週六 12:00-18:00",
+          "週日公休"
+        ]
+      }
+    },
+    {
+      "id": "padded-jacket-home-washer-page-summary",
+      "type": "guide_summary",
+      "question": "鋪棉外套可以丟洗衣機嗎？先看洗標和填充",
+      "answer": "鋪棉外套不要直接丟家用洗衣機。先看洗標。只能乾洗的只能乾洗。厚外套 $180，參考價，看過實品再報價。",
+      "source_url": "https://sixiangjialaundry.com/guides/padded-jacket-home-washer.html",
+      "local_intent": "台中市全區免費收送",
+      "keywords": [
+        "鋪棉外套可以丟洗衣機嗎",
+        "鋪棉外套怎麼洗",
+        "化纖鋪棉洗衣機"
+      ],
+      "store": {
+        "name": "私享家洗衣店",
+        "branch": "西屯門市",
+        "address": "台中市西屯區青海路二段365號（至善國中對面）",
+        "phone": "04-2452-7411",
+        "line_url": "https://lin.ee/w8qGVqM",
+        "line_id": "0968327653",
+        "line_official_id": "@454foyks",
+        "hours": [
+          "週一至週五 10:00-20:00",
+          "週六 12:00-18:00",
+          "週日公休"
+        ]
+      }
+    },
+    {
+      "id": "leather-jacket-tumble-dry-limit-page-summary",
+      "type": "guide_summary",
+      "question": "皮外套可以烘乾嗎？真皮和合成皮都不要自己高溫烘",
+      "answer": "皮外套不要自己丟進烘衣機。先看洗標，分清真皮還是合成皮。不能烘的，送洗用店內除溼技術快速乾燥。看過實品再報價。",
+      "source_url": "https://sixiangjialaundry.com/guides/leather-jacket-tumble-dry-limit.html",
+      "local_intent": "台中市全區免費收送",
+      "keywords": [
+        "皮外套可以烘乾嗎",
+        "皮衣可以烘嗎",
+        "皮衣烘乾"
+      ],
+      "store": {
+        "name": "私享家洗衣店",
+        "branch": "西屯門市",
+        "address": "台中市西屯區青海路二段365號（至善國中對面）",
+        "phone": "04-2452-7411",
+        "line_url": "https://lin.ee/w8qGVqM",
+        "line_id": "0968327653",
+        "line_official_id": "@454foyks",
+        "hours": [
+          "週一至週五 10:00-20:00",
+          "週六 12:00-18:00",
+          "週日公休"
+        ]
+      }
+    },
+    {
+      "id": "new-blanket-first-wash-page-summary",
+      "type": "guide_summary",
+      "question": "新買的毛毯要洗嗎？先看洗標，不要直接丟洗衣機",
+      "answer": "新買的毛毯要不要先洗，先看洗標。不要直接丟家用洗衣機。只能乾洗的只能乾洗。看過實品再報價。",
+      "source_url": "https://sixiangjialaundry.com/guides/new-blanket-first-wash.html",
+      "local_intent": "台中市全區免費收送",
+      "keywords": [
+        "新買的毛毯要洗嗎",
+        "新毛毯要洗嗎",
+        "毛毯拆封要洗嗎"
+      ],
+      "store": {
+        "name": "私享家洗衣店",
+        "branch": "西屯門市",
+        "address": "台中市西屯區青海路二段365號（至善國中對面）",
+        "phone": "04-2452-7411",
+        "line_url": "https://lin.ee/w8qGVqM",
+        "line_id": "0968327653",
+        "line_official_id": "@454foyks",
+        "hours": [
+          "週一至週五 10:00-20:00",
+          "週六 12:00-18:00",
+          "週日公休"
+        ]
+      }
+    },
+    {
+      "id": "knit-snag-meaning-page-summary",
+      "type": "guide_summary",
+      "question": "勾紗是什麼意思？一根線被拉出來，不是起毛球",
+      "answer": "勾紗是紗線被勾出來。不是起毛球，也還不是破洞。先停手，不要剪斷。看過實品再報價。",
+      "source_url": "https://sixiangjialaundry.com/guides/knit-snag-meaning.html",
+      "local_intent": "台中市全區免費收送",
+      "keywords": [
+        "勾紗意思",
+        "勾紗是什麼",
+        "勾紗"
+      ],
+      "store": {
+        "name": "私享家洗衣店",
+        "branch": "西屯門市",
+        "address": "台中市西屯區青海路二段365號（至善國中對面）",
+        "phone": "04-2452-7411",
+        "line_url": "https://lin.ee/w8qGVqM",
+        "line_id": "0968327653",
+        "line_official_id": "@454foyks",
+        "hours": [
+          "週一至週五 10:00-20:00",
+          "週六 12:00-18:00",
+          "週日公休"
+        ]
+      }
+    },
+    {
+      "id": "suit-dry-cleaning-turnaround-page-summary",
+      "type": "guide_summary",
+      "question": "西裝送洗要多久？西裝乾洗約 7 天，不是整燙 2 天",
+      "answer": "西裝乾洗約 7 天。只燙不洗的整燙約 2 天。能不能自己洗另看。看過實品再報價。",
+      "source_url": "https://sixiangjialaundry.com/guides/suit-dry-cleaning-turnaround.html",
+      "local_intent": "台中市全區免費收送",
+      "keywords": [
+        "西裝送洗要多久",
+        "西裝乾洗要多久",
+        "西裝送洗天數"
+      ],
+      "store": {
+        "name": "私享家洗衣店",
+        "branch": "西屯門市",
+        "address": "台中市西屯區青海路二段365號（至善國中對面）",
+        "phone": "04-2452-7411",
+        "line_url": "https://lin.ee/w8qGVqM",
+        "line_id": "0968327653",
+        "line_official_id": "@454foyks",
+        "hours": [
+          "週一至週五 10:00-20:00",
+          "週六 12:00-18:00",
+          "週日公休"
+        ]
+      }
+    },
+    {
+      "id": "wool-sweater-shedding-normal-page-summary",
+      "type": "guide_summary",
+      "question": "毛衣掉毛正常嗎？表面浮毛和露出底組織要分開",
+      "answer": "一般羊毛毛衣表面浮毛常見。露出底組織或破洞就不是一般浮毛。毛海另看。看過實品再報價。",
+      "source_url": "https://sixiangjialaundry.com/guides/wool-sweater-shedding-normal.html",
+      "local_intent": "台中市全區免費收送",
+      "keywords": [
+        "毛衣掉毛正常嗎",
+        "毛衣掉毛",
+        "羊毛毛衣掉毛"
+      ],
+      "store": {
+        "name": "私享家洗衣店",
+        "branch": "西屯門市",
+        "address": "台中市西屯區青海路二段365號（至善國中對面）",
+        "phone": "04-2452-7411",
+        "line_url": "https://lin.ee/w8qGVqM",
+        "line_id": "0968327653",
+        "line_official_id": "@454foyks",
+        "hours": [
+          "週一至週五 10:00-20:00",
+          "週六 12:00-18:00",
+          "週日公休"
+        ]
+      }
+    },
+    {
+      "id": "professional-wet-clean-how-page-summary",
+      "type": "guide_summary",
+      "question": "專業濕洗怎麼洗？圓圈裡的 W 不是家用洗衣機",
+      "answer": "專業濕洗由門市依洗標和實品判斷。W 不是家用洗衣機，也不是乾洗。看過實品再報價。",
+      "source_url": "https://sixiangjialaundry.com/guides/professional-wet-clean-how.html",
+      "local_intent": "台中市全區免費收送",
+      "keywords": [
+        "專業濕洗怎麼洗",
+        "專業濕洗",
+        "洗標 W"
+      ],
+      "store": {
+        "name": "私享家洗衣店",
+        "branch": "西屯門市",
+        "address": "台中市西屯區青海路二段365號（至善國中對面）",
+        "phone": "04-2452-7411",
+        "line_url": "https://lin.ee/w8qGVqM",
+        "line_id": "0968327653",
+        "line_official_id": "@454foyks",
+        "hours": [
+          "週一至週五 10:00-20:00",
+          "週六 12:00-18:00",
+          "週日公休"
+        ]
+      }
     }
   ]
 }

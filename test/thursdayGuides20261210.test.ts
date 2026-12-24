@@ -70,8 +70,8 @@ function mainOf(html: string): string {
 describe("2026-12-10 週四鞋包衣物指南 8 頁", () => {
   it("sitemap 為 559，新頁 lastmod 是 2026-12-10", () => {
     const report = checkSitemapLinks();
-    expect(report.locCount).toBe(644);
-    expect(EXPECTED_LOC_COUNT).toBe(644);
+    expect(report.locCount).toBe(654);
+    expect(EXPECTED_LOC_COUNT).toBe(654);
     expect(sitemapLinkReportFailed(report)).toBe(false);
     const sitemap = readOv("sitemap.xml");
     for (const slug of SLUGS) {
@@ -99,7 +99,7 @@ describe("2026-12-10 週四鞋包衣物指南 8 頁", () => {
     const answers = JSON.parse(readOv("answers.json")) as {
       answers: Array<{ source_url: string; question: string; answer: string }>;
     };
-    expect(answers.answers).toHaveLength(933);
+    expect(answers.answers).toHaveLength(943);
 
     for (const slug of SLUGS) {
       const html = readOv(`guides/${slug}.html`);

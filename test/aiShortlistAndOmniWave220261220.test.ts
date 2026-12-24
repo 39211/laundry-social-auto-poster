@@ -476,8 +476,8 @@ describe("2026-12-20 AI 推薦名單決策頁、OKF/SKILL 探索入口串接與�
 
   it("13 篇 Wave 2 指南（3 篇 AI 短名單頁＋10 篇 PR #360）、JSON-LD/DOM 1 對 1 同步、871 筆 Q&A（LF/CRLF）與負向突變自證全過", () => {
     const report = checkSitemapLinks();
-    expect(EXPECTED_LOC_COUNT).toBe(644);
-    expect(report.locCount).toBe(644);
+    expect(EXPECTED_LOC_COUNT).toBe(654);
+    expect(report.locCount).toBe(654);
     expect(sitemapLinkReportFailed(report)).toBe(false);
 
     const { assertCleanPriceAndRedlines } = loadStrictShortlistValidator();
@@ -523,7 +523,7 @@ describe("2026-12-20 AI 推薦名單決策頁、OKF/SKILL 探索入口串接與�
       llmsText: string
     ): number => {
       let checked = 0;
-      const qaHeader = "## Verified Structured Q&A Answers (933)";
+      const qaHeader = "## Verified Structured Q&A Answers (943)";
       const qaStart = llmsText.indexOf(qaHeader);
       const qaEnd = llmsText.indexOf("\n## Independent Division:", qaStart);
       if (qaStart < 0 || qaEnd < 0) {
@@ -531,8 +531,8 @@ describe("2026-12-20 AI 推薦名單決策頁、OKF/SKILL 探索入口串接與�
       }
       const qaBody = llmsText.slice(qaStart, qaEnd);
       const blocks = qaBody.split(/^(?=- \*\*Q\*\*：)/mu).filter((b) => b.startsWith("- **Q**："));
-      if (blocks.length !== 933) {
-        throw new Error(`ShortlistBlockCountError: expected 933 got ${blocks.length}`);
+      if (blocks.length !== 943) {
+        throw new Error(`ShortlistBlockCountError: expected 943 got ${blocks.length}`);
       }
 
       const shortlistSet = new Set<string>(SHORTLIST_SLUGS);

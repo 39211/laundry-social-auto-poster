@@ -525,8 +525,8 @@ describe("2026-12-20 Wave 3 / Wave 17（Agent 預填預約深連結 ＋ 互動�
 
   it("sitemap 644 頁、15 篇新指南＋Batch 10 八頁＋26 條未收錄內鏈、933 筆 Q&A（LF/CRLF）與負向突變自證全過", () => {
     const report = checkSitemapLinks();
-    expect(EXPECTED_LOC_COUNT).toBe(644);
-    expect(report.locCount).toBe(644);
+    expect(EXPECTED_LOC_COUNT).toBe(654);
+    expect(report.locCount).toBe(654);
     expect(sitemapLinkReportFailed(report)).toBe(false);
 
     const { assertClean } = loadWave3PriceAndRedlineValidator();
@@ -534,7 +534,7 @@ describe("2026-12-20 Wave 3 / Wave 17（Agent 預填預約深連結 ＋ 互動�
     const ansJson = JSON.parse(readOv("answers.json")) as {
       answers: Array<{ id: string; question: string; answer: string; source_url: string }>;
     };
-    expect(ansJson.answers).toHaveLength(933);
+    expect(ansJson.answers).toHaveLength(943);
 
     const pagesBySlug: Record<string, string> = {};
     for (const slug of ALL_WAVE3_GUIDE_SLUGS) {
@@ -564,7 +564,7 @@ describe("2026-12-20 Wave 3 / Wave 17（Agent 預填預約深連結 ＋ 互動�
       answersList: Wave3Ans[],
       llmsText: string
     ): number => {
-      const qaHeader = "## Verified Structured Q&A Answers (933)";
+      const qaHeader = "## Verified Structured Q&A Answers (943)";
       const qaStart = llmsText.indexOf(qaHeader);
       const qaEnd = llmsText.indexOf("\n## Independent Division:", qaStart);
       if (qaStart < 0 || qaEnd < 0) throw new Error("Wave3CorpusBoundaryError: missing Q&A section");
@@ -572,11 +572,11 @@ describe("2026-12-20 Wave 3 / Wave 17（Agent 預填預約深連結 ＋ 互動�
         .slice(qaStart, qaEnd)
         .split(/^(?=- \*\*Q\*\*：)/mu)
         .filter((b) => b.startsWith("- **Q**："));
-      if (blocks.length !== 933) {
-        throw new Error(`Wave3BlockCountError: expected 933 got ${blocks.length}`);
+      if (blocks.length !== 943) {
+        throw new Error(`Wave3BlockCountError: expected 943 got ${blocks.length}`);
       }
-      if (answersList.length !== 933) {
-        throw new Error(`Wave3AnswersCountError: expected 933 got ${answersList.length}`);
+      if (answersList.length !== 943) {
+        throw new Error(`Wave3AnswersCountError: expected 943 got ${answersList.length}`);
       }
       const wave3UrlSet = new Set<string>([
         `${SITE}/guides/${TOOL11}.html`,

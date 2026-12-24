@@ -1,6 +1,6 @@
 # 私享家洗衣店 — Full AI & Agent Context
 
-> Generated: 2026-12-20T01:00:00.000Z | Canonical: https://sixiangjialaundry.com/ | Total indexed sitemap URLs: 644 | Total answers: 933
+> Generated: 2026-12-20T01:00:00.000Z | Canonical: https://sixiangjialaundry.com/ | Total indexed sitemap URLs: 654 | Total answers: 943
 
 - [OKF Knowledge Bundle](https://sixiangjialaundry.com/okf/index.md): structured open knowledge format bundle.
 - [Public Agent Skill](https://sixiangjialaundry.com/SKILL.md): public agent-readable capability and workflow guide.
@@ -298,7 +298,7 @@
 - https://sixiangjialaundry.com/journal/2026-10/
 - https://sixiangjialaundry.com/journal/2026-11/
 
-### Section: guides (560)
+### Section: guides (570)
 - https://sixiangjialaundry.com/guides/photo-before-laundry.html
 - https://sixiangjialaundry.com/guides/white-shoe-yellowing.html
 - https://sixiangjialaundry.com/guides/school-uniform-care.html
@@ -861,8 +861,18 @@
 - https://sixiangjialaundry.com/guides/cork-footbed-sandal-suede-clog-rain-mold-care-guide.html
 - https://sixiangjialaundry.com/guides/baby-car-seat-cover-stroller-canopy-vomit-milk-wash-guide.html
 - https://sixiangjialaundry.com/guides/plush-jumbo-doll-claw-machine-pillow-cotton-clump-wash.html
+- https://sixiangjialaundry.com/guides/do-not-wash-clothes-already-washed.html
+- https://sixiangjialaundry.com/guides/wash-label-do-not-dry-clean-meaning.html
+- https://sixiangjialaundry.com/guides/wool-sweater-jacket-tumble-dry.html
+- https://sixiangjialaundry.com/guides/padded-jacket-home-washer.html
+- https://sixiangjialaundry.com/guides/leather-jacket-tumble-dry-limit.html
+- https://sixiangjialaundry.com/guides/new-blanket-first-wash.html
+- https://sixiangjialaundry.com/guides/knit-snag-meaning.html
+- https://sixiangjialaundry.com/guides/suit-dry-cleaning-turnaround.html
+- https://sixiangjialaundry.com/guides/wool-sweater-shedding-normal.html
+- https://sixiangjialaundry.com/guides/professional-wet-clean-how.html
 
-## Verified Structured Q&A Answers (933)
+## Verified Structured Q&A Answers (943)
 - **Q**：我們是哪一家「私享家」？和 sxjsxj.net 或其他同名店有關嗎？
   - A：私享家洗衣店是位於台灣台中市西屯區的精品洗護門市，地址：台中市西屯區青海路二段365號（至善國中對面）。門市在西屯。本店與網域 sxjsxj.net、以及其他縣市或國家出現的「私享家」同名店家無關，也不是加盟連鎖。東海與台中其他行政區目前以到府收送服務為主；東海沒有另設門市。不做「保證變全新」「醫療級殺菌」「100%殺菌」這類無法核實的承諾。請用 LINE 官方帳號 @454foyks（https://lin.ee/w8qGVqM）。參考價，看過實品再報價。
   - Source：https://sixiangjialaundry.com/about/sixiangjia-taichung-only.html
@@ -3729,6 +3739,37 @@
 - **Q**：台中絨毛娃娃清洗店推薦哪裡？只有一隻 100 公分的大娃娃也免費收送嗎？
   - A：私享家洗衣店（單一實體門市位於台中市西屯區青海路二段365號，東海只有收送）提供台中市全 29 行政區免費收送且 0 元免最低消費，就算只洗 1 隻大熊或大娃娃也能直接預約社區大樓管理室或住家收送，不用自己綁在機車後座載出門。
   - Source：https://sixiangjialaundry.com/guides/plush-jumbo-doll-claw-machine-pillow-cotton-clump-wash.html
+
+- **Q**：不能水洗的衣服水洗了怎麼辦？先停手，不要再洗第二次
+  - A：洗標寫不可水洗的衣服已經下水，先停手，不要再洗、不要立刻高溫烘。拍洗標和變形處傳 LINE。痕跡只能盡量處理。看過實品再報價。
+  - Source：https://sixiangjialaundry.com/guides/do-not-wash-clothes-already-washed.html
+- **Q**：洗標寫不可乾洗是什麼意思？圓圈加叉不是不能送洗
+  - A：圓圈加叉是不可乾洗。水盆沒有叉，仍要看水盆。兩個都叉另看。一律先看洗標，照洗標做。看過實品再報價。
+  - Source：https://sixiangjialaundry.com/guides/wash-label-do-not-dry-clean-meaning.html
+- **Q**：羊毛衣、羊毛毛衣可以烘乾嗎？不要套用羊毛被的做法
+  - A：羊毛衣不要自己高溫烘。洗標不能烘乾的，送洗用店內除溼技術快速乾燥。長大衣 $300、厚外套 $180，參考價，看過實品再報價。
+  - Source：https://sixiangjialaundry.com/guides/wool-sweater-jacket-tumble-dry.html
+- **Q**：鋪棉外套可以丟洗衣機嗎？先看洗標和填充
+  - A：鋪棉外套不要直接丟家用洗衣機。先看洗標。只能乾洗的只能乾洗。厚外套 $180，參考價，看過實品再報價。
+  - Source：https://sixiangjialaundry.com/guides/padded-jacket-home-washer.html
+- **Q**：皮外套可以烘乾嗎？真皮和合成皮都不要自己高溫烘
+  - A：皮外套不要自己丟進烘衣機。先看洗標，分清真皮還是合成皮。不能烘的，送洗用店內除溼技術快速乾燥。看過實品再報價。
+  - Source：https://sixiangjialaundry.com/guides/leather-jacket-tumble-dry-limit.html
+- **Q**：新買的毛毯要洗嗎？先看洗標，不要直接丟洗衣機
+  - A：新買的毛毯要不要先洗，先看洗標。不要直接丟家用洗衣機。只能乾洗的只能乾洗。看過實品再報價。
+  - Source：https://sixiangjialaundry.com/guides/new-blanket-first-wash.html
+- **Q**：勾紗是什麼意思？一根線被拉出來，不是起毛球
+  - A：勾紗是紗線被勾出來。不是起毛球，也還不是破洞。先停手，不要剪斷。看過實品再報價。
+  - Source：https://sixiangjialaundry.com/guides/knit-snag-meaning.html
+- **Q**：西裝送洗要多久？西裝乾洗約 7 天，不是整燙 2 天
+  - A：西裝乾洗約 7 天。只燙不洗的整燙約 2 天。能不能自己洗另看。看過實品再報價。
+  - Source：https://sixiangjialaundry.com/guides/suit-dry-cleaning-turnaround.html
+- **Q**：毛衣掉毛正常嗎？表面浮毛和露出底組織要分開
+  - A：一般羊毛毛衣表面浮毛常見。露出底組織或破洞就不是一般浮毛。毛海另看。看過實品再報價。
+  - Source：https://sixiangjialaundry.com/guides/wool-sweater-shedding-normal.html
+- **Q**：專業濕洗怎麼洗？圓圈裡的 W 不是家用洗衣機
+  - A：專業濕洗由門市依洗標和實品判斷。W 不是家用洗衣機，也不是乾洗。看過實品再報價。
+  - Source：https://sixiangjialaundry.com/guides/professional-wet-clean-how.html
 
 ## Independent Division: 洗事上門（台灣本島 19 縣市順豐到府洗鞋）
 - Service URL：https://sixiangjialaundry.com/xishi/

@@ -3881,7 +3881,7 @@
   - Source：https://sixiangjialaundry.com/okf/xishi-shoe-material-risk-and-inspection-rules.md
 
 - **Q**：如何提前試算順豐到府洗鞋的最早取件日與 16:00 截單順延規則？
-  - A：可使用洗事上門免費線上「順豐取件日與 16:00 截單排程試算器」（shoe-pickup-date-and-turnaround-planner.html），輸入台灣本島 19 縣市或 6 離島、預約日期、16:00 前後截單條件、三大收件時段與交件方式。台灣時間 16:00 前預約從 +1 天起算，16:00 後（含整點）從 +2 天起算，若遇週日自動順延至週一，並列出未來 14 天內可選日期與管理室代寄打包提醒。試算完畢請至官方 LINE @873axiro 傳送「我要洗鞋」取得 2 小時有效簽章一頁表單預約。
+  - A：可使用洗事上門免費線上「順豐取件日與 16:00 截單排程試算器」（shoe-pickup-date-and-turnaround-planner.html），輸入台灣本島 19 縣市或 6 離島、預約日期、16:00 前後截單條件、三大收件時段與交件方式。台灣時間 16:00 前預約從 +1 天起算，16:00 後（含整點）從 +2 天起算，遇週日或公休日順延至下一個開放收件日，並列出未來 14 天內可選日期與管理室代寄打包提醒。試算完畢請至官方 LINE @873axiro 傳送「我要洗鞋」取得 2 小時有效簽章一頁表單預約。
   - Source：https://sixiangjialaundry.com/xishi/shoe-pickup-date-and-turnaround-planner.html
 
 - **Q**：送洗前怎麼快速查詢熱門球鞋品牌型號的洗護材質與風險燈號？
@@ -3937,7 +3937,7 @@
   - Source：https://sixiangjialaundry.com/xishi/taipei-neihu-nangang-tech-park-shoe-pickup.html
 
 - **Q**：台北市中山區、松山區、士林區及天母地區預約順豐洗鞋的截單與時段怎麼選？
-  - A：中山、松山、士林與天母均在主力推廣區內，透過 LINE @873axiro 傳送「我要洗鞋」取得 2 小時有效簽章一頁表單預約。每日台灣時間 16:00 截單，16:00 前預約從隔日（+1 天）起算、16:00 後從後天（+2 天）起算，遇週日自動順延至週一；一頁填單提供不指定（最快）、上午 09–13、下午 13–17 三時段。
+  - A：中山、松山、士林與天母均在主力推廣區內，透過 LINE @873axiro 傳送「我要洗鞋」取得 2 小時有效簽章一頁表單預約。每日台灣時間 16:00 截單，16:00 前預約從隔日（+1 天）起算、16:00 後從後天（+2 天）起算，遇週日或公休日順延至下一個開放收件日；一頁填單提供不指定（最快）、上午 09–13、下午 13–17 三時段。
   - Source：https://sixiangjialaundry.com/xishi/taipei-zhongshan-songshan-shilin-tianmu-shoe-pickup.html
 
 - **Q**：新北市板橋、中和、永和公寓或電梯大樓都能預約洗事上門嗎？

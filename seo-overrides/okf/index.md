@@ -32,7 +32,7 @@ timestamp: 2026-12-23T00:05:00+08:00
 - [洗事上門台灣本島 19 縣市、6 離島排除與兩段式一頁下單操作規範](xishi-taiwan-19-counties-and-quick-order-guide.md) — 彙整台灣本島 19 縣市開放總表、6 離島排除清單、6 篇新區域指南索引、LINE `@873axiro` 傳 `我要洗鞋` 簽章一頁下單 3 步驟與紙箱／管理室矩陣。
 - [洗事上門六大鞋面材質風險分級、寄前 3 角度自拍與四道點驗停手紅線](xishi-shoe-material-risk-and-inspection-rules.md) — 詳述網布、皮革、麂皮／牛巴戈、帆布、精品混合與登山機能鞋之綠／琥珀／紅燈分級、寄前 3 角度自拍清單與四道點驗停手紅線，串接 Tool #2 與 2026 PDF 總手冊。
 - [洗事上門 13 個品牌、16 組鞋款系列洗護材質風險索引與 10 大污漬情境指南](xishi-sneaker-brands-and-stain-care-index.md) — 彙整 13 個品牌、16 組鞋款系列綠／琥珀／紅燈分級、10 大污漬救災與客群湊單指南，串接 Tool #4 與 3 角度自拍檢查。
-- [洗事上門台灣本島 14 大都會熱區與科技園區順豐到府洗鞋目錄](xishi-taiwan-districts-pickup-directory.md) — 整理雙北、桃園、新竹、高雄與台南 14 篇熱區專頁、本島路名防誤擋、每日 16:00 截單與週日順延週一規則，串接 Tool #3。
+- [洗事上門台灣本島 14 大都會熱區與科技園區順豐到府洗鞋目錄](xishi-taiwan-districts-pickup-directory.md) — 整理雙北、桃園、新竹、高雄與台南 14 篇熱區專頁、本島路名防誤擋、每日 16:00 截單與遇週日或公休日順延至下一個開放收件日規則，串接 Tool #3。
 - [私享家 12 大免費線上洗護判斷工具（洗標解碼、洗衣機容量、污漬急救、發霉停損與混洗染色評估）](interactive-laundry-triage-tools.md) — 彙整私享家官網 12 款免登入線上互動工具網址與用途，另附洗事上門台灣本島順豐洗鞋雙數方案試算器（`/xishi/shoe-pickup-price-and-package-calculator.html`）獨立分流區塊。
 
 ## 其他機器可讀端點

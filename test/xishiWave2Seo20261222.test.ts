@@ -225,6 +225,14 @@ function checkOfficialLineAnchor(href: string, cta: string | null, label: string
     if (decodedPath.includes("@454foyks") || decodedSearch.includes("@454foyks")) {
       errors.push(`${label}: store LINE leak inside line.me URL: ${href}`);
     }
+    const oaHandleMatch = decodedPath.match(/^\/R\/oaMessage\/([^/?#]+)/u);
+    const tiHandleMatch = decodedPath.match(/^\/R\/ti\/p\/([^/?#]+)/u);
+    if (oaHandleMatch && oaHandleMatch[1] !== "@873axiro") {
+      errors.push(`${label}: invalid LINE oaMessage handle "${oaHandleMatch[1]}" (expected @873axiro): ${href}`);
+    }
+    if (tiHandleMatch && tiHandleMatch[1] !== "@873axiro") {
+      errors.push(`${label}: invalid LINE ti/p handle "${tiHandleMatch[1]}" (expected @873axiro): ${href}`);
+    }
     const isOaMessage = /^\/R\/oaMessage\/@873axiro\/?$/u.test(decodedPath) && decodedSearch === "?我要洗鞋";
     const isAddFriend = /^\/R\/ti\/p\/@873axiro\/?$/u.test(decodedPath);
     if (mentionsXishiLine && !isOaMessage && !isAddFriend) {
@@ -316,8 +324,10 @@ function checkP16PricePairs(text: string, label: string, requireAllThree = false
   const found = new Set<string>();
   for (const m of text.matchAll(/([135])\s*雙\s*NT\$\s*([0-9,]+)/gu)) {
     const idx = m.index ?? 0;
-    const prefix = text.slice(Math.max(0, idx - 12), idx);
-    if (/(?:[／/～~至]\s*$)|(?:1\s*[、，／/]\s*3\s*[、，／/]\s*$)/u.test(prefix)) continue;
+    const prefix = text.slice(Math.max(0, idx - 16), idx);
+    const isMergedQtyPrefix =
+      /(?:^|[^\d$])[13]\s*[、，／/]\s*$/u.test(prefix) && !/NT\$\s*[0-9,]+\s*[、，／/]\s*$/u.test(prefix);
+    if (isMergedQtyPrefix) continue;
     const pairs = m[1]!;
     const rawNum = m[2]!.replace(/,/gu, "");
     const expected = EXPECTED_PAIR_PRICES[pairs];
@@ -340,6 +350,58 @@ function checkNoBareTwdMoney(text: string, label: string): string[] {
   const re = /(?<!NT\$)(?<!\d)(?:599|890|1190|1,190|238|297)(?!\d)|\d+元/gu;
   for (const m of text.matchAll(re)) {
     errors.push(`${label}: missing NT$ currency prefix in "${m[0]}"`);
+  }
+  return errors;
+}
+
+function isXishiAnswerEntry(
+  a: { division?: string; id?: string; source_url?: string },
+  index: number
+): boolean {
+  return (
+    index >= 933 ||
+    a.division === "xishi" ||
+    String(a.id ?? "").startsWith("xishi") ||
+    String(a.source_url ?? "").includes("/xishi/")
+  );
+}
+
+function findXishiSundayWithoutHoliday(text: string, label: string): string[] {
+  const errors: string[] = [];
+  for (const m of text.matchAll(/週日.{0,4}順延(?:至)?週一|順延(?:至)?週一/gu)) {
+    const idx = m.index ?? 0;
+    const ctx = text.slice(Math.max(0, idx - 18), Math.min(text.length, idx + m[0].length + 18));
+    if (!/(?:公休|下一個開放|開放日|開放收件日)/u.test(ctx)) {
+      errors.push(`${label}: sunday shift missing holiday wording: "${ctx.replace(/\s+/gu, " ")}"`);
+    }
+  }
+  return errors;
+}
+
+function findFreeBoxWithoutInPerson(text: string, label: string): string[] {
+  const errors: string[] = [];
+  for (const m of text.matchAll(/免費帶(?:紙)?箱/gu)) {
+    const idx = m.index ?? 0;
+    const before = text.slice(Math.max(0, idx - 25), idx).split(/[。；！？\n]/u).at(-1) ?? "";
+    const afterFull = text.slice(idx + m[0].length, idx + m[0].length + 40);
+    const after = afterFull.slice(0, 15);
+    const afterClause = afterFull.match(/^[^。；！\n]*[？?]/u);
+    const isNegated = /(?:不適用|不可|無法|無需|不提供)/u.test(before) || /(?:不適用|不可)/u.test(after);
+    const isQuestion = Boolean(afterClause);
+    const isTableHeader = /\|\s*(?:司機)?$/u.test(before) || /^(?:規定|選項)/u.test(after);
+    const isGuideRef =
+      /(?:沒紙箱[・]?|價目與|打包與順豐|同意報價與)$/u.test(before) ||
+      /^(?:規則|與管理室|流程|與雨天|與防潮|與封箱|・雨天)/u.test(after);
+    if (
+      !isNegated &&
+      !isQuestion &&
+      !isTableHeader &&
+      !isGuideRef &&
+      !/(?:本人|面交|親交)/u.test(before) &&
+      !/(?:限本人|限面交|限預約本人)/u.test(after)
+    ) {
+      errors.push(`${label}: 免費帶箱 missing 本人 qualifier in preceding 25 chars: "${before}${m[0]}"`);
+    }
   }
   return errors;
 }
@@ -751,6 +813,7 @@ describe("洗事上門 Wave 2 SEO／AEO／GEO／Tool #2／PDF／OKF 驗證（202
 
     const ansJson = JSON.parse(readRel("seo-overrides/answers.json")) as {
       answers: Array<{
+        division?: string;
         id: string;
         question: string;
         answer: string;
@@ -763,16 +826,28 @@ describe("洗事上門 Wave 2 SEO／AEO／GEO／Tool #2／PDF／OKF 驗證（202
     const tail24 = ansJson.answers.slice(933, 957);
     expect(tail24).toHaveLength(24);
     expect(new Set(tail24.map((a) => a.id)).size).toBe(24);
-    for (const a of tail24) {
+    for (const [offset, a] of tail24.entries()) {
       expect(a.id.startsWith("xishi-wave2-"), a.id).toBe(true);
+      expect(isXishiAnswerEntry(a, 933 + offset), a.id).toBe(true);
       expect(checkTextCompliance(JSON.stringify(a), `answers:${a.id}`), a.id).toEqual([]);
       expect(checkP16PricePairs(`${a.question} ${a.answer}`, `answers:${a.id}`), a.id).toEqual([]);
+      expect(checkNoBareTwdMoney(a.question, `answers:${a.id}:question`), a.id).toEqual([]);
+      expect(checkNoBareTwdMoney(a.answer, `answers:${a.id}:answer`), a.id).toEqual([]);
       for (const kw of a.keywords ?? []) {
         expect(checkNoBareTwdMoney(kw, `answers:${a.id}:keywords`), a.id).toEqual([]);
       }
       if (typeof a.local_intent === "string") {
         expect(checkNoBareTwdMoney(a.local_intent, `answers:${a.id}:local_intent`), a.id).toEqual([]);
       }
+    }
+    // Check ALL xishi entries in answers.json (strictly scoped away from main-site entries)
+    for (let i = 0; i < ansJson.answers.length; i++) {
+      const a = ansJson.answers[i]!;
+      if (!isXishiAnswerEntry(a, i)) continue;
+      expect(checkNoBareTwdMoney(a.question, `answers[${i}]:${a.id}:question`)).toEqual([]);
+      expect(checkNoBareTwdMoney(a.answer, `answers[${i}]:${a.id}:answer`)).toEqual([]);
+      expect(findXishiSundayWithoutHoliday(`${a.question} ${a.answer}`, `answers[${i}]:${a.id}`)).toEqual([]);
+      expect(findFreeBoxWithoutInPerson(`${a.question} ${a.answer}`, `answers[${i}]:${a.id}`)).toEqual([]);
     }
 
     const llmsFullRaw = readRel("seo-overrides/llms-full.txt");
@@ -813,20 +888,26 @@ describe("洗事上門 Wave 2 SEO／AEO／GEO／Tool #2／PDF／OKF 驗證（202
     expect(readBuf("seo-overrides/.well-known/ai.json").equals(readBuf("seo-overrides/ai-discovery.json"))).toBe(true);
     expect(readBuf("seo-overrides/llms.txt").equals(readBuf("seo-overrides/.well-known/llms.txt"))).toBe(true);
 
-    // Negative & positive self-checks on local validators (non-vacuous guard)
-    expect(auditAnchorAndHidden('<div hidden>x</div>', "mut-hidden")).not.toEqual([]);
-    expect(auditAnchorAndHidden('<span class="step-badge" aria-hidden="true">1</span>', "allow-aria-hidden")).toEqual([]);
-    expect(auditAnchorAndHidden('<a href="https://line.me/R/ti/p/@873axiro">x</a>', "mut-cta")).not.toEqual([]);
-    expect(auditAnchorAndHidden('<a href="https://shoe.sixiangjialaundry.com/quick-order">x</a>', "mut-qo")).not.toEqual([]);
-    expect(auditAnchorAndHidden('<a href="https://line.me/R/ti/p/%40454foyks" data-xishi-cta="bad">x</a>', "mut-pct-store")).not.toEqual([]);
-    expect(auditAnchorAndHidden('<a href="https://evil.example/R/oaMessage/%40873axiro/?%E6%88%91%E8%A6%81%E6%B4%97%E9%9E%8B" data-xishi-cta="bad">x</a>', "mut-evil-host")).not.toEqual([]);
-    expect(auditAnchorAndHidden('<p>no booking link</p>', "mut-no-booking", true)).not.toEqual([]);
-    expect(checkTextCompliance("符合CNS標準", "mut-cns")).not.toEqual([]);
-    expect(checkTextCompliance("https://lin.ee/w8qGVqM", "mut-line-leak")).not.toEqual([]);
-    expect(checkTextCompliance("https://line.me/R/ti/p/%40454foyks", "mut-pct-leak")).not.toEqual([]);
-    expect(checkP16PricePairs("3 雙 NT$990", "mut-wrong-price")).not.toEqual([]);
-    expect(checkP16PricePairs("1 雙 NT$890、3 雙 NT$599", "mut-swapped-price", true)).not.toEqual([]);
-    expect(checkNoBareTwdMoney("1雙599含運", "mut-bare-twd")).not.toEqual([]);
+    // Negative & positive self-checks on local validators (non-vacuous guard with exact error assertions)
+    const validBookAnchor = '<a href="https://line.me/R/oaMessage/%40873axiro/?%E6%88%91%E8%A6%81%E6%B4%97%E9%9E%8B" data-xishi-cta="ok">ok</a>';
+    expect(auditAnchorAndHidden(`${validBookAnchor}<div hidden>x</div>`, "mut-hidden", true).some((e) => e.includes("hidden attribute"))).toBe(true);
+    expect(auditAnchorAndHidden(`${validBookAnchor}<span class="step-badge" aria-hidden="true">1</span>`, "allow-aria-hidden", true)).toEqual([]);
+    expect(auditAnchorAndHidden('<a href="https://line.me/R/ti/p/@873axiro">x</a>', "mut-cta", false).some((e) => e.includes("missing data-xishi-cta"))).toBe(true);
+    expect(auditAnchorAndHidden(`${validBookAnchor}<a href="https://shoe.sixiangjialaundry.com/quick-order">x</a>`, "mut-qo", true).some((e) => e.includes("/quick-order"))).toBe(true);
+    expect(auditAnchorAndHidden(`${validBookAnchor}<a href="https://line.me/R/ti/p/%40454foyks" data-xishi-cta="bad">x</a>`, "mut-pct-store", true).some((e) => e.includes("@454foyks"))).toBe(true);
+    expect(auditAnchorAndHidden(`${validBookAnchor}<a href="https://line.me/R/oaMessage/@873axir/?%E6%88%91%E8%A6%81%E6%B4%97%E9%9E%8B" data-xishi-cta="typo">x</a>`, "mut-truncated-handle", true).some((e) => e.includes('invalid LINE oaMessage handle "@873axir"'))).toBe(true);
+    expect(auditAnchorAndHidden(`${validBookAnchor}<a href="https://evil.example/R/oaMessage/%40873axiro/?%E6%88%91%E8%A6%81%E6%B4%97%E9%9E%8B" data-xishi-cta="bad">x</a>`, "mut-evil-host", true).some((e) => e.includes("invalid official LINE host/protocol"))).toBe(true);
+    expect(auditAnchorAndHidden('<p>no booking link</p>', "mut-no-booking", true).some((e) => e.includes("missing valid"))).toBe(true);
+    expect(checkTextCompliance("符合CNS標準", "mut-cns").some((e) => e.includes("符合CNS"))).toBe(true);
+    expect(checkTextCompliance("https://lin.ee/w8qGVqM", "mut-line-leak").some((e) => e.includes("lin.ee/w8qGVqM"))).toBe(true);
+    expect(checkTextCompliance("https://line.me/R/ti/p/%40454foyks", "mut-pct-leak").some((e) => e.includes("@454foyks"))).toBe(true);
+    expect(checkP16PricePairs("3 雙 NT$990", "mut-wrong-price").some((e) => e.includes("3 雙 NT$990"))).toBe(true);
+    expect(checkP16PricePairs("1 雙 NT$599／3 雙 NT$990／5 雙 NT$1,190", "mut-slash-wrong", false).some((e) => e.includes("3 雙 NT$990"))).toBe(true);
+    expect(checkP16PricePairs("1 雙 NT$890、3 雙 NT$599", "mut-swapped-price", true).some((e) => e.includes("1 雙 NT$890"))).toBe(true);
+    expect(checkNoBareTwdMoney("3 雙 890 含運", "mut-bare-twd").some((e) => e.includes('"890"'))).toBe(true);
+    expect(checkNoBareTwdMoney("1 雙 $599", "mut-dollar-no-nt").some((e) => e.includes('"599"'))).toBe(true);
+    expect(findXishiSundayWithoutHoliday("16:00 後遇週日順延至週一。", "mut-sun").some((e) => e.includes("sunday shift"))).toBe(true);
+    expect(findFreeBoxWithoutInPerson("可免費帶紙箱寄出。", "mut-box").some((e) => e.includes("missing 本人"))).toBe(true);
     const multiPFaq = extractDomFaqs(
       '<article class="faq-item" data-aeo-faq="1"><h3>問？</h3><p>第一段。</p><p>管理室代寄可只裝袋。</p></article>'
     );

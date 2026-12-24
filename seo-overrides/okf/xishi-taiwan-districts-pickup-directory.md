@@ -1,7 +1,7 @@
 ---
 type: DistrictDirectory
 title: "洗事上門台灣本島 14 大都會熱區與科技園區順豐到府洗鞋目錄（含 16:00 截單與週日順延）"
-description: "彙整洗事上門 Wave 3 新增 14 篇都會熱區與科技園區順豐到府洗鞋專頁（雙北、桃園、新竹、高雄、台南）、台灣本島 19 縣市開放與僅 6 離島排除規則、本島路名防誤擋、每日 16:00 截單／週日順延週一與 Tool #3 排程試算器。"
+description: "彙整洗事上門 Wave 3 新增 14 篇都會熱區與科技園區順豐到府洗鞋專頁（雙北、桃園、新竹、高雄、台南）、台灣本島 19 縣市開放與僅 6 離島排除規則、本島路名防誤擋、每日 16:00 截單／遇週日或公休日順延至下一個開放收件日與 Tool #3 排程試算器。"
 resource: https://sixiangjialaundry.com/xishi/shoe-pickup-date-and-turnaround-planner.html
 tags: [都會熱區洗鞋, 科技園區代寄, 16點截單, 週日順延週一, 台灣本島19縣市, 6離島排除]
 timestamp: 2026-12-23T00:05:00+08:00
@@ -39,8 +39,8 @@ timestamp: 2026-12-23T00:05:00+08:00
 ## 每日 16:00 截單、週日順延與紙箱／管理室交接矩陣
 
 - **預約截單基準（台灣時間）**：
-  - `16:00` 前完成預約：最快從隔日（`+1` 天）起算取件；若隔日為週日，自動順延至週一。
-  - `16:00` 後（含整點）完成預約：最快從後天（`+2` 天）起算取件；若後天為週日，自動順延至週一。
+  - `16:00` 前完成預約：最快從隔日（`+1` 天）起算取件；若隔日遇週日或公休日，自動順延至下一個開放收件日。
+  - `16:00` 後（含整點）完成預約：最快從後天（`+2` 天）起算取件；若後天遇週日或公休日，自動順延至下一個開放收件日。
   - **週日與門市公休日不收件**；一頁填單支援預約未來 **14 天內**日期，提供 **不指定（最快）／上午 09–13／下午 13–17** 三時段選擇。
 
 | 交件／寄回情境 | 司機免費帶紙箱 | 打包與備註說明 |
@@ -57,7 +57,7 @@ timestamp: 2026-12-23T00:05:00+08:00
 
 - **固定含運方案**：1 雙 NT$599、3 雙 NT$890（均約 NT$297／雙）、5 雙 NT$1,190（均 NT$238／雙）；2、4、6～20 雙依〈送洗服務條款〉台灣本島來回運費由門市負擔，台中工作室四道點驗後於 LINE 報價、同意並完成 LINE Pay 才開洗（超 20 雙請點「找真人」）。
 - **Tool #3｜順豐取件日與 16:00 截單排程試算器**：https://sixiangjialaundry.com/xishi/shoe-pickup-date-and-turnaround-planner.html
-- **Tool #4｜16 大熱門球鞋品牌型號洗護材質查詢與方案配對器**：https://sixiangjialaundry.com/xishi/sneaker-brand-material-cleaning-finder.html
+- **Tool #4｜13 個品牌、16 組鞋款系列洗護材質查詢與方案配對器**：https://sixiangjialaundry.com/xishi/sneaker-brand-material-cleaning-finder.html
 - **進度查詢**：https://shoe.sixiangjialaundry.com/ ｜ **官方社群**：FB `61597538362248`、IG／Threads `@xishi_shangmen`
 
-相關概念：[16 大熱門球鞋品牌型號洗護材質風險索引](xishi-sneaker-brands-and-stain-care-index.md)、[台灣本島 19 縣市、6 離島排除與兩段式一頁下單規範](xishi-taiwan-19-counties-and-quick-order-guide.md)、[洗事上門官方管道核對與防詐聲明](xishi-brand-identity-and-anti-fraud.md)。
+相關概念：[13 個品牌、16 組鞋款系列洗護材質風險索引](xishi-sneaker-brands-and-stain-care-index.md)、[台灣本島 19 縣市、6 離島排除與兩段式一頁下單規範](xishi-taiwan-19-counties-and-quick-order-guide.md)、[洗事上門官方管道核對與防詐聲明](xishi-brand-identity-and-anti-fraud.md)。

@@ -1,16 +1,16 @@
 ---
 type: BrandMaterialDirectory
-title: "洗事上門 16 大熱門球鞋品牌型號洗護材質風險索引與 10 大污漬情境指南"
-description: "彙整洗事上門 Wave 3 全系列 16 大熱門球鞋與靴款品牌材質專頁（NB、Adidas、Nike、Salomon、Hoka、On Cloud、Asics、Converse、Vans、Timberland、Dr. Martens、UGG、Birkenstock）、10 大污漬與客群湊單指南、綠／琥珀／紅燈判讀與 Tool #4 查詢配對器。"
+title: "洗事上門 13 個品牌、16 組鞋款系列洗護材質風險索引與 10 大污漬情境指南"
+description: "彙整洗事上門 Wave 3 全系列 13 個品牌、16 組鞋款系列材質專頁（NB、Adidas、Nike、Salomon、Hoka、On Cloud、Asics、Converse、Vans、Timberland、Dr. Martens、UGG、Birkenstock）、10 大污漬與客群湊單指南、綠／琥珀／紅燈判讀與 Tool #4 查詢配對器。"
 resource: https://sixiangjialaundry.com/xishi/sneaker-brand-material-cleaning-finder.html
 tags: [球鞋品牌洗護, 材質風險燈號, 麂皮牛巴戈, 環保中底粉化, 淺色泛黃淡化, 污漬救災]
 timestamp: 2026-12-23T00:05:00+08:00
 ---
-# 洗事上門 16 大熱門球鞋品牌型號洗護材質風險索引與 10 大污漬情境指南
+# 洗事上門 13 個品牌、16 組鞋款系列洗護材質風險索引與 10 大污漬情境指南
 
 **直接結論**：洗事上門（專屬 LINE **`@873axiro`**）提供台灣本島 19 縣市順豐到府洗鞋服務（僅 6 離島暫不收送），單筆標準受理 **`1～20 雙`**（超過 20 雙請點 LINE「找真人」）。不同品牌鞋款因鞋面吸水性、膠合結構與老化狀態差異甚大：平滑網布、帆布與光面皮革日常髒污多為**綠燈**；麂皮、牛巴戈、雙面羊皮絨、軟木鞋床與機能覆膜鞋款多為**琥珀燈**（建議先拍 3 角度自然光近照對齊期望）；一旦合併**環保中底水解粉化、嚴重脫膠或皮膜龜裂掉屑**，一律列為**紅燈停手紅線**，開箱四道點驗後於碰水前主動拍照通知顧客決定後續安排。
 
-## 16 大熱門品牌／型號材質風險總表
+## 13 個品牌、16 組鞋款系列材質風險總表
 
 | 品牌／型號系列 | 主要材質組成 | 基礎燈號 | 核心洗護邊界與提醒 | 對應專頁連結 |
 | --- | --- | --- | --- | --- |
@@ -55,7 +55,7 @@ timestamp: 2026-12-23T00:05:00+08:00
 
 ## 互動工具與官方管道
 
-- **Tool #4｜16 大熱門球鞋品牌型號洗護材質查詢與方案配對器**：https://sixiangjialaundry.com/xishi/sneaker-brand-material-cleaning-finder.html
+- **Tool #4｜13 個品牌、16 組鞋款系列洗護材質查詢與方案配對器**：https://sixiangjialaundry.com/xishi/sneaker-brand-material-cleaning-finder.html
 - **Tool #3｜順豐取件日與 16:00 截單排程試算器**：https://sixiangjialaundry.com/xishi/shoe-pickup-date-and-turnaround-planner.html
 - **Tool #2｜鞋款材質與受損風險前置快篩工具**：https://sixiangjialaundry.com/xishi/shoe-material-and-damage-risk-triage-tool.html
 - **Tool #1｜到府洗鞋方案試算與鞋況分流器**：https://sixiangjialaundry.com/xishi/shoe-pickup-price-and-package-calculator.html

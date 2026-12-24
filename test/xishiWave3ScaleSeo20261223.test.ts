@@ -191,13 +191,163 @@ function extractJsonLdGraph(html: string): Array<Record<string, unknown>> {
   return parsed["@graph"];
 }
 
+const INDEPENDENT_TOOL4_MODEL_MAP: Record<string, { risk: "ok" | "warn"; slug: string }> = {
+  "nb-2002r-990": { risk: "warn", slug: "/xishi/new-balance-2002r-990-suede-mesh-mail-in-care.html" },
+  "nb-530-327": { risk: "ok", slug: "/xishi/new-balance-530-327-knit-mesh-mail-in-care.html" },
+  "adidas-samba-gazelle": { risk: "warn", slug: "/xishi/adidas-samba-gazelle-spezial-suede-mail-in-care.html" },
+  "adidas-stan-ultraboost": { risk: "ok", slug: "/xishi/adidas-stan-smith-superstar-ultraboost-mail-in-care.html" },
+  "nike-af1-dunk": { risk: "ok", slug: "/xishi/nike-air-force-1-dunk-leather-mail-in-care.html" },
+  "nike-airmax-vomero-jordan": { risk: "warn", slug: "/xishi/nike-air-max-vomero-jordan-mail-in-care.html" },
+  "salomon-xt6": { risk: "warn", slug: "/xishi/salomon-xt6-gore-tex-trail-shoe-mail-in-care.html" },
+  "hoka-clifton-bondi": { risk: "ok", slug: "/xishi/hoka-clifton-bondi-thick-sole-mail-in-care.html" },
+  "on-cloud": { risk: "ok", slug: "/xishi/on-cloud-running-shoe-mail-in-care.html" },
+  "asics-kayano-gel-nyc": { risk: "ok", slug: "/xishi/asics-kayano-gel-nyc-retro-runner-mail-in-care.html" },
+  "converse-1970s": { risk: "ok", slug: "/xishi/converse-1970s-canvas-foxing-mail-in-care.html" },
+  "vans-old-skool": { risk: "warn", slug: "/xishi/vans-old-skool-suede-canvas-mail-in-care.html" },
+  "timberland-yellow-boot": { risk: "warn", slug: "/xishi/timberland-yellow-boot-nubuck-mail-in-care.html" },
+  "dr-martens": { risk: "ok", slug: "/xishi/dr-martens-leather-boot-mail-in-care.html" },
+  "ugg-snow-boot": { risk: "warn", slug: "/xishi/ugg-sheepskin-snow-boot-mail-in-care.html" },
+  "birkenstock": { risk: "warn", slug: "/xishi/birkenstock-cork-suede-sandal-mail-in-care.html" }
+};
+
+function decodePercentSafe(input: string): string {
+  let out = input;
+  for (let i = 0; i < 3; i++) {
+    try {
+      const next = out.replace(/(?:%[0-9a-fA-F]{2})+/gu, (seg) => {
+        try {
+          return decodeURIComponent(seg);
+        } catch {
+          return seg;
+        }
+      });
+      if (next === out) break;
+      out = next;
+    } catch {
+      break;
+    }
+  }
+  return out;
+}
+
+function parseStartTagAttributes(tag: string): Map<string, string | true> {
+  const attrs = new Map<string, string | true>();
+  const start = tag.replace(/^<\s*[a-zA-Z0-9:-]+/u, "").replace(/\/?\s*>$/u, "");
+  let i = 0;
+  while (i < start.length) {
+    while (i < start.length && /\s/u.test(start[i]!)) i++;
+    if (i >= start.length) break;
+    const nameStart = i;
+    while (i < start.length && !/[\s=/>]/u.test(start[i]!)) i++;
+    const name = start.slice(nameStart, i).toLowerCase();
+    if (!name) {
+      i++;
+      continue;
+    }
+    while (i < start.length && /\s/u.test(start[i]!)) i++;
+    if (start[i] !== "=") {
+      attrs.set(name, true);
+      continue;
+    }
+    i++;
+    while (i < start.length && /\s/u.test(start[i]!)) i++;
+    if (i >= start.length) {
+      attrs.set(name, "");
+      break;
+    }
+    const q = start[i];
+    if (q === '"' || q === "'") {
+      i++;
+      const valStart = i;
+      while (i < start.length && start[i] !== q) i++;
+      attrs.set(name, decodeHtmlEntities(start.slice(valStart, i)));
+      if (i < start.length) i++;
+    } else {
+      const valStart = i;
+      while (i < start.length && !/[\s>]/u.test(start[i]!)) i++;
+      attrs.set(name, decodeHtmlEntities(start.slice(valStart, i)));
+    }
+  }
+  return attrs;
+}
+
+function assertFailClosedControl(tag: string, label: string): string[] {
+  const errors: string[] = [];
+  if (!tag) return [`${label}: element tag missing`];
+  const attrs = parseStartTagAttributes(tag);
+  if (!attrs.has("disabled")) errors.push(`${label}: missing native disabled attribute`);
+  if (attrs.get("aria-disabled") !== "true") errors.push(`${label}: missing aria-disabled="true"`);
+  return errors;
+}
+
+function findAffirmativeOfficialAuthClaims(text: string, label: string): string[] {
+  const errors: string[] = [];
+  const plain = stripStyleAndScript(text).replace(/<[^>]+>/gu, " ");
+  const re = /(?:官方|原廠|品牌)(?:維修)?授權/gu;
+  for (const m of plain.matchAll(re)) {
+    const idx = m.index ?? 0;
+    const beforeAll = plain.slice(Math.max(0, idx - 30), idx);
+    const clauseBefore = beforeAll.split(/[。；！？，、\n]/u).at(-1) ?? beforeAll;
+    const afterAll = plain.slice(idx + m[0].length, idx + m[0].length + 20);
+    const isNegated = /(?:非|無|不是|並非|不具|未獲)/u.test(clauseBefore);
+    const isQuestion = /嗎\s*[？?]/u.test(afterAll) && /是/u.test(clauseBefore);
+    if (!isNegated && !isQuestion) {
+      errors.push(`${label}: affirmative official auth claim "${clauseBefore}${m[0]}"`);
+    }
+  }
+  return errors;
+}
+
+const EXPECTED_PAIR_PRICES: Record<string, string> = { "1": "599", "3": "890", "5": "1190" };
+
+function checkP16PricePairs(text: string, label: string, requireAllThree = false): string[] {
+  const errors: string[] = [];
+  const found = new Set<string>();
+  for (const m of text.matchAll(/([135])\s*雙\s*NT\$\s*([0-9,]+)/gu)) {
+    const idx = m.index ?? 0;
+    const prefix = text.slice(Math.max(0, idx - 12), idx);
+    if (/(?:[／/～~至]\s*$)|(?:1\s*[、，／/]\s*3\s*[、，／/]\s*$)/u.test(prefix)) continue;
+    const pairs = m[1]!;
+    const rawNum = m[2]!.replace(/,/gu, "");
+    const expected = EXPECTED_PAIR_PRICES[pairs];
+    if (expected && rawNum !== expected) {
+      errors.push(`${label}: wrong P16.1 price pair "${m[0]}" (expected NT$${expected})`);
+    } else if (expected && rawNum === expected) {
+      found.add(pairs);
+    }
+  }
+  if (requireAllThree) {
+    for (const p of ["1", "3", "5"]) {
+      if (!found.has(p)) errors.push(`${label}: missing required P16.1 price pair for ${p} 雙`);
+    }
+  }
+  return errors;
+}
+
+function checkNoBareTwdMoney(text: string, label: string): string[] {
+  const errors: string[] = [];
+  const re = /(?<!NT\$)(?<!\d)(?:599|890|1190|1,190|238|297)(?!\d)|\d+元/gu;
+  for (const m of text.matchAll(re)) {
+    errors.push(`${label}: missing NT$ currency prefix in "${m[0]}"`);
+  }
+  return errors;
+}
+
 function checkTextCompliance(text: string, label: string): string[] {
   const errors: string[] = [];
-  for (const tok of ISOLATION_TOKENS) {
-    if (text.includes(tok)) errors.push(`${label}: isolation token ${tok}`);
-  }
-  if (text.includes("青海路")) {
-    errors.push(`${label}: isolation token 青海路`);
+  const decoded = decodePercentSafe(text);
+  const candidates = decoded === text ? [text] : [text, decoded];
+  for (const candidate of candidates) {
+    for (const tok of ISOLATION_TOKENS) {
+      if (candidate.includes(tok)) {
+        const msg = `${label}: isolation token ${tok}`;
+        if (!errors.includes(msg)) errors.push(msg);
+      }
+    }
+    if (candidate.includes("青海路")) {
+      const msg = `${label}: isolation token 青海路`;
+      if (!errors.includes(msg)) errors.push(msg);
+    }
   }
   for (const w of ALL_BANNED) {
     if (text.includes(w)) errors.push(`${label}: banned word ${w}`);
@@ -209,12 +359,12 @@ function extractAnchors(html: string): Array<{ href: string; cta: string | null 
   const noStyleScript = stripStyleAndScript(html);
   const out: Array<{ href: string; cta: string | null }> = [];
   for (const m of noStyleScript.matchAll(/<a\b([^>]*)>/giu)) {
-    const attrs = m[1] ?? "";
-    const hrefMatch = attrs.match(/\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/iu);
-    const ctaMatch = attrs.match(/\bdata-xishi-cta\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/iu);
+    const attrs = parseStartTagAttributes(`<a ${m[1] ?? ""}>`);
+    const hrefVal = attrs.get("href");
+    const ctaVal = attrs.get("data-xishi-cta");
     out.push({
-      href: decodeHtmlEntities(hrefMatch?.[1] ?? hrefMatch?.[2] ?? hrefMatch?.[3] ?? ""),
-      cta: ctaMatch ? decodeHtmlEntities(ctaMatch[1] ?? ctaMatch[2] ?? ctaMatch[3] ?? "") : null
+      href: typeof hrefVal === "string" ? hrefVal : "",
+      cta: typeof ctaVal === "string" && ctaVal.trim().length > 0 ? ctaVal : null
     });
   }
   return out;
@@ -229,18 +379,51 @@ function auditAnchorAndHidden(html: string, label: string, requireOaMessage: boo
     errors.push(`${label}: unexpected standalone hidden attribute: ${hiddenTagMatch[0]}`);
   }
 
+  let validBookingCount = 0;
   for (const a of extractAnchors(html)) {
-    if (/\/quick-order(?:\b|\/|\?|#|$)/iu.test(a.href)) {
+    const decodedHref = decodePercentSafe(a.href);
+    for (const tok of ISOLATION_TOKENS) {
+      if (decodedHref.includes(tok)) errors.push(`${label}: decoded isolation token ${tok} in href: ${a.href}`);
+    }
+    if (/\/quick-order(?:\b|\/|\?|#|$)/iu.test(decodedHref)) {
       errors.push(`${label}: forbidden unsigned /quick-order link: ${a.href}`);
     }
-    if (a.href.includes("@873axiro") || a.href.toLowerCase().includes("%40873axiro")) {
-      if (!a.cta) {
-        errors.push(`${label}: @873axiro link missing data-xishi-cta: ${a.href}`);
-      }
-      if (requireOaMessage && !a.href.includes(OA_MESSAGE_URL)) {
-        errors.push(`${label}: @873axiro link missing oaMessage URL: ${a.href}`);
+    const mentionsXishiLine = decodedHref.includes("@873axiro");
+    let parsed: URL | null = null;
+    if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/u.test(a.href)) {
+      try {
+        parsed = new URL(a.href);
+      } catch {
+        if (mentionsXishiLine) errors.push(`${label}: unparseable LINE URL: ${a.href}`);
       }
     }
+    const isLineHost = parsed?.hostname.toLowerCase() === "line.me";
+    if (mentionsXishiLine || isLineHost) {
+      if (!parsed || parsed.protocol !== "https:" || parsed.hostname.toLowerCase() !== "line.me") {
+        errors.push(`${label}: invalid official LINE host/protocol: ${a.href}`);
+        continue;
+      }
+      const decodedPath = decodePercentSafe(parsed.pathname);
+      const decodedSearch = decodePercentSafe(parsed.search);
+      if (decodedPath.includes("@454foyks") || decodedSearch.includes("@454foyks")) {
+        errors.push(`${label}: store LINE leak inside line.me URL: ${a.href}`);
+      }
+      const isOaMessage = /^\/R\/oaMessage\/@873axiro\/?$/u.test(decodedPath) && decodedSearch === "?我要洗鞋";
+      const isAddFriend = /^\/R\/ti\/p\/@873axiro\/?$/u.test(decodedPath);
+      if (mentionsXishiLine && !isOaMessage && !isAddFriend) {
+        errors.push(`${label}: unexpected @873axiro LINE path/query: ${a.href}`);
+      }
+      if (mentionsXishiLine && !a.cta) {
+        errors.push(`${label}: @873axiro link missing data-xishi-cta: ${a.href}`);
+      }
+      if (requireOaMessage && mentionsXishiLine && !isOaMessage) {
+        errors.push(`${label}: @873axiro link missing oaMessage URL: ${a.href}`);
+      }
+      if (isOaMessage) validBookingCount++;
+    }
+  }
+  if (requireOaMessage && validBookingCount === 0) {
+    errors.push(`${label}: missing valid https://line.me/R/oaMessage/@873axiro/?我要洗鞋 booking link`);
   }
   return errors;
 }
@@ -253,11 +436,15 @@ function extractDomFaqs(html: string): Array<{ index: string; question: string; 
   )) {
     const body = m[2] ?? "";
     const h3 = body.match(/<h3\b[^>]*>([\s\S]*?)<\/h3>/iu);
-    const p = body.match(/<p\b[^>]*>([\s\S]*?)<\/p>/iu);
+    const bodyWithoutHeading = body.replace(/<h3\b[^>]*>[\s\S]*?<\/h3>/giu, "");
+    const pTexts = [...bodyWithoutHeading.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/giu)]
+      .map((pm) => normalizeInlineText(pm[1] ?? ""))
+      .filter((t) => t.length > 0);
+    const fallbackText = normalizeInlineText(bodyWithoutHeading);
     out.push({
       index: m[1] ?? "",
       question: h3?.[1] ? normalizeInlineText(h3[1]) : "",
-      answer: p?.[1] ? normalizeInlineText(p[1]) : ""
+      answer: pTexts.length > 0 ? pTexts.join(" ").replace(/\s+/gu, " ").trim() : fallbackText
     });
   }
   return out;
@@ -267,6 +454,7 @@ interface MockElement {
   id: string;
   tagName: string;
   value: string;
+  min?: string;
   textContent: string;
   className: string;
   disabled: boolean;
@@ -340,9 +528,45 @@ function makeMockEl(id: string, tagName = "div", value = "", textContent = ""): 
   return el;
 }
 
-function createVmEnv(els: Record<string, MockElement>) {
+interface Deferred<T> {
+  promise: Promise<T>;
+  resolve: (value: T) => void;
+  reject: (reason?: unknown) => void;
+}
+
+function createDeferred<T>(): Deferred<T> {
+  let resolve!: (value: T) => void;
+  let reject!: (reason?: unknown) => void;
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return { promise, resolve, reject };
+}
+
+function flushMicrotasks(): Promise<void> {
+  return new Promise((resolve) => setImmediate(resolve));
+}
+
+function createFakeDate(fixedIso: string): DateConstructor {
+  const fixedMs = Date.parse(fixedIso);
+  const RealDate = Date;
+  const FakeDate = function (this: Date | void, ...args: unknown[]) {
+    if (args.length === 0) return new RealDate(fixedMs);
+    return Reflect.construct(RealDate, args);
+  } as unknown as DateConstructor;
+  FakeDate.now = () => fixedMs;
+  FakeDate.UTC = RealDate.UTC.bind(RealDate);
+  FakeDate.parse = RealDate.parse.bind(RealDate);
+  Object.setPrototypeOf(FakeDate, RealDate);
+  Object.defineProperty(FakeDate, "prototype", { value: RealDate.prototype });
+  return FakeDate;
+}
+
+function createVmEnv(els: Record<string, MockElement>, useDeferredClipboard = false) {
   const tracked: Array<{ event: string; payload: Record<string, unknown> }> = [];
   const copiedTexts: string[] = [];
+  const clipboardQueue: Array<Deferred<void>> = [];
   const win: Record<string, unknown> = {
     __xishiTrack(event: string, payload: Record<string, unknown>) {
       tracked.push({ event, payload });
@@ -360,14 +584,19 @@ function createVmEnv(els: Record<string, MockElement>) {
     clipboard: {
       writeText(text: string) {
         copiedTexts.push(text);
+        if (useDeferredClipboard) {
+          const d = createDeferred<void>();
+          clipboardQueue.push(d);
+          return d.promise;
+        }
         return Promise.resolve();
       }
     }
   };
-  return { win, doc, nav, tracked, copiedTexts };
+  return { win, doc, nav, tracked, copiedTexts, clipboardQueue };
 }
 
-function mountTool3Runtime(html: string) {
+function mountTool3Runtime(html: string, useDeferredClipboard = false, fixedIso = "2026-12-25T01:00:00.000Z") {
   const dataMatch = html.match(/<script\b[^>]*\bid="xp-planner-data"[^>]*>([\s\S]*?)<\/script>/u);
   if (!dataMatch?.[1]) throw new Error("Missing #xp-planner-data JSON script");
   const inlineJs = [...html.matchAll(/<script>([\s\S]*?)<\/script>/gu)].at(-1)?.[1];
@@ -379,7 +608,7 @@ function mountTool3Runtime(html: string) {
     "xp-planner-data": makeMockEl("xp-planner-data", "script", "", dataMatch[1]),
     "xp-fieldset": makeMockEl("xp-fieldset", "fieldset"),
     "xp-county": makeMockEl("xp-county", "select", "台北市"),
-    "xp-date": makeMockEl("xp-date", "input", "2026-12-23"),
+    "xp-date": makeMockEl("xp-date", "input", "2026-12-25"),
     "xp-cutoff": makeMockEl("xp-cutoff", "select", "before"),
     "xp-window": makeMockEl("xp-window", "select", "any"),
     "xp-pickup": makeMockEl("xp-pickup", "select", "hand_box"),
@@ -411,12 +640,12 @@ function mountTool3Runtime(html: string) {
   }
   els["xp-status-pill"]!.className = "status-pill warn";
 
-  const { win, doc, nav, tracked, copiedTexts } = createVmEnv(els);
-  vm.runInNewContext(inlineJs, { window: win, document: doc, navigator: nav, console });
-  return { els, tracked, copiedTexts };
+  const { win, doc, nav, tracked, copiedTexts, clipboardQueue } = createVmEnv(els, useDeferredClipboard);
+  vm.runInNewContext(inlineJs, { window: win, document: doc, navigator: nav, console, Date: createFakeDate(fixedIso) });
+  return { els, tracked, copiedTexts, clipboardQueue };
 }
 
-function mountTool4Runtime(html: string) {
+function mountTool4Runtime(html: string, useDeferredClipboard = false) {
   const dataMatch = html.match(/<script\b[^>]*\bid="xb-brand-data"[^>]*>([\s\S]*?)<\/script>/u);
   if (!dataMatch?.[1]) throw new Error("Missing #xb-brand-data JSON script");
   const inlineJs = [...html.matchAll(/<script>([\s\S]*?)<\/script>/gu)].at(-1)?.[1];
@@ -456,9 +685,9 @@ function mountTool4Runtime(html: string) {
   }
   els["xb-status-pill"]!.className = "status-pill warn";
 
-  const { win, doc, nav, tracked, copiedTexts } = createVmEnv(els);
+  const { win, doc, nav, tracked, copiedTexts, clipboardQueue } = createVmEnv(els, useDeferredClipboard);
   vm.runInNewContext(inlineJs, { window: win, document: doc, navigator: nav, console });
-  return { els, tracked, copiedTexts };
+  return { els, tracked, copiedTexts, clipboardQueue };
 }
 
 describe("洗事上門 Wave 3 規模化 SEO／AEO／GEO／Tool #3 & #4／共用 CSS 驗證（2026-12-23）", () => {
@@ -483,6 +712,7 @@ describe("洗事上門 Wave 3 規模化 SEO／AEO／GEO／Tool #3 & #4／共用 
       'llms.txt'
     ] as const;
 
+    const brandSlugs = new Set(Object.values(INDEPENDENT_TOOL4_MODEL_MAP).map((m) => m.slug.replace("/xishi/", "")));
     for (const file of WAVE3_NEW_42_FILES) {
       const html = readRel(`seo-overrides/xishi/${file}`);
       expect(html, `${file} css`).toContain("/assets/xishi/xishi-page.css");
@@ -498,6 +728,9 @@ describe("洗事上門 Wave 3 規模化 SEO／AEO／GEO／Tool #3 & #4／共用 
 
       expect(checkTextCompliance(stripStyle(html), file), file).toEqual([]);
       expect(auditAnchorAndHidden(html, file, true), file).toEqual([]);
+      if (brandSlugs.has(file) || file === TOOL4_FILE) {
+        expect(findAffirmativeOfficialAuthClaims(html, file), file).toEqual([]);
+      }
 
       const graph = extractJsonLdGraph(html);
       const types = graph.map((n) => n["@type"]);
@@ -581,29 +814,43 @@ describe("洗事上門 Wave 3 規模化 SEO／AEO／GEO／Tool #3 & #4／共用 
       ["#xp-copy-btn", html.match(/<button\b[^>]*id="xp-copy-btn"[^>]*>/u)?.[0] ?? ""],
       ["#xp-select-btn", html.match(/<button\b[^>]*id="xp-select-btn"[^>]*>/u)?.[0] ?? ""]
     ] as const) {
-      expect(tag, `${label} missing`).toBeTruthy();
-      expect(tag, `${label} disabled`).toMatch(/\bdisabled\b/u);
-      expect(tag, `${label} aria-disabled`).toContain('aria-disabled="true"');
+      expect(assertFailClosedControl(tag, label), label).toEqual([]);
     }
-    expect(html.match(/<button\b[^>]*id="xp-copy-btn"[^>]*>/u)?.[0] ?? "").not.toContain("data-xishi-cta");
+    expect(parseStartTagAttributes(html.match(/<button\b[^>]*id="xp-copy-btn"[^>]*>/u)?.[0] ?? "").has("data-xishi-cta")).toBe(false);
     const pillTag = html.match(/<div\b[^>]*id="xp-status-pill"[^>]*>/u)?.[0] ?? "";
     expect(pillTag).toContain("warn");
     expect(pillTag).not.toMatch(/\bok\b/u);
+    expect(normalizeInlineText(html.match(/<h3\b[^>]*id="xp-result-title"[^>]*>([\s\S]*?)<\/h3>/u)?.[1] ?? "")).toContain("啟用 JavaScript");
 
-    const { els, tracked, copiedTexts } = mountTool3Runtime(html);
+    // Mocked Asia/Taipei now = 2026-12-25 09:00 CST (Friday, before 16:00)
+    const { els, tracked, copiedTexts } = mountTool3Runtime(html, false, "2026-12-25T01:00:00.000Z");
     expect(els["xp-fieldset"]!.disabled).toBe(false);
     expect(els["xp-copy-btn"]!.disabled).toBe(false);
     expect(els["xp-select-btn"]!.disabled).toBe(false);
+    expect(els["xp-date"]!.value).toBe("2026-12-25");
+    expect(els["xp-date"]!.min).toBe("2026-12-25");
     expect(tracked).toHaveLength(0);
 
-    // 19 mainland counties -> ok
+    // Past date MUST be blocked: disable copy/select and do NOT fire xishi_planner_use
+    els["xp-date"]!.value = "2026-12-24";
+    els["xp-date"]!.dispatch("change");
+    expect(els["xp-copy-btn"]!.disabled).toBe(true);
+    expect(els["xp-copy-btn"]!.getAttribute("aria-disabled")).toBe("true");
+    expect(els["xp-select-btn"]!.disabled).toBe(true);
+    expect(els["xp-select-btn"]!.getAttribute("aria-disabled")).toBe("true");
+    expect(els["xp-status-pill"]!.className).toContain("warn");
+    expect(tracked.filter((e) => e.event === "xishi_planner_use")).toHaveLength(0);
+
+    // 19 mainland counties on valid future/current date (2026-12-25 before -> 2026-12-26) -> ok & re-enabled
     for (const county of MAINLAND_19_COUNTIES) {
       els["xp-county"]!.value = county;
-      els["xp-date"]!.value = "2026-12-23";
+      els["xp-date"]!.value = "2026-12-25";
       els["xp-cutoff"]!.value = "before";
       els["xp-county"]!.dispatch("change");
+      expect(els["xp-copy-btn"]!.disabled, county).toBe(false);
+      expect(els["xp-select-btn"]!.disabled, county).toBe(false);
       expect(els["xp-status-pill"]!.className, county).toContain("ok");
-      expect(els["xp-earliest-date"]!.textContent, county).toContain("2026-12-24");
+      expect(els["xp-earliest-date"]!.textContent, county).toContain("2026-12-26");
     }
 
     // 6 excluded islands -> stop
@@ -614,12 +861,12 @@ describe("洗事上門 Wave 3 規模化 SEO／AEO／GEO／Tool #3 & #4／共用 
       expect(els["xp-earliest-date"]!.textContent, island).toContain("暫不開放");
     }
 
-    // 16:00 after cutoff (+2 days) & Sunday shift (2026-12-26 Sat + 1 = Sun 12-27 -> Mon 12-28; 2026-12-25 Fri + 2 = Sun 12-27 -> Mon 12-28)
+    // 16:00 after cutoff (+2 days) & Sunday shift (2026-12-25 Fri + 2 = Sun 12-27 -> Mon 12-28)
     els["xp-county"]!.value = "台北市";
-    els["xp-date"]!.value = "2026-12-23";
-    els["xp-cutoff"]!.value = "after";
+    els["xp-date"]!.value = "2026-12-28"; // Monday
+    els["xp-cutoff"]!.value = "after"; // +2 -> Wed 2026-12-30
     els["xp-cutoff"]!.dispatch("change");
-    expect(els["xp-earliest-date"]!.textContent).toContain("2026-12-25");
+    expect(els["xp-earliest-date"]!.textContent).toContain("2026-12-30");
 
     els["xp-date"]!.value = "2026-12-25"; // Friday
     els["xp-cutoff"]!.value = "after"; // +2 -> Sunday 2026-12-27 -> shifted Monday 2026-12-28
@@ -639,13 +886,41 @@ describe("洗事上門 Wave 3 規模化 SEO／AEO／GEO／Tool #3 & #4／共用 
 
     // Copy event
     els["xp-copy-btn"]!.dispatch("click");
-    await Promise.resolve();
+    await flushMicrotasks();
     expect(copiedTexts).toHaveLength(1);
     expect(copiedTexts[0]).toContain("2026-12-28");
     expect(tracked.filter((e) => e.event === "xishi_planner_copy")).toHaveLength(1);
+
+    // Stale async clipboard guard (deferred resolve/reject after switching county must NOT overwrite or track)
+    const defEnv = mountTool3Runtime(html, true, "2026-12-25T01:00:00.000Z");
+    defEnv.els["xp-county"]!.value = "台北市";
+    defEnv.els["xp-county"]!.dispatch("change");
+    defEnv.els["xp-copy-btn"]!.dispatch("click");
+    const staleOk = defEnv.clipboardQueue[0]!;
+    defEnv.els["xp-county"]!.value = "澎湖縣";
+    defEnv.els["xp-county"]!.dispatch("change");
+    staleOk.resolve();
+    await flushMicrotasks();
+    expect(defEnv.els["xp-copy-msg"]!.textContent).toBe("");
+    expect(defEnv.tracked.filter((e) => e.event === "xishi_planner_copy")).toHaveLength(0);
+
+    defEnv.els["xp-copy-btn"]!.dispatch("click");
+    const staleErr = defEnv.clipboardQueue[1]!;
+    defEnv.els["xp-county"]!.value = "嘉義市";
+    defEnv.els["xp-county"]!.dispatch("change");
+    staleErr.reject(new Error("denied"));
+    await flushMicrotasks();
+    expect(defEnv.els["xp-copy-msg"]!.textContent).toBe("");
+    expect(defEnv.tracked.filter((e) => e.event === "xishi_planner_copy")).toHaveLength(0);
+
+    defEnv.els["xp-copy-btn"]!.dispatch("click");
+    defEnv.clipboardQueue[2]!.resolve();
+    await flushMicrotasks();
+    expect(defEnv.els["xp-copy-msg"]!.textContent).toContain("已複製");
+    expect(defEnv.tracked.filter((e) => e.event === "xishi_planner_copy")).toHaveLength(1);
   });
 
-  it("Tool #4（16 大品牌材質快查器）no-JS fail-closed 與 VM 實跑 16 型號／other & over20 琥珀／aged 紅燈／事件追蹤全過", async () => {
+  it("Tool #4（13 個品牌、16 組鞋款系列材質快查器）no-JS fail-closed 與 VM 實跑 16 型號／other & over20 琥珀／aged 紅燈／事件追蹤全過", async () => {
     const html = readRel(`seo-overrides/xishi/${TOOL4_FILE}`);
     const graph = extractJsonLdGraph(html);
     expect(graph.map((n) => n["@type"])).toContain("SoftwareApplication");
@@ -655,14 +930,13 @@ describe("洗事上門 Wave 3 規模化 SEO／AEO／GEO／Tool #3 & #4／共用 
       ["#xb-copy-btn", html.match(/<button\b[^>]*id="xb-copy-btn"[^>]*>/u)?.[0] ?? ""],
       ["#xb-select-btn", html.match(/<button\b[^>]*id="xb-select-btn"[^>]*>/u)?.[0] ?? ""]
     ] as const) {
-      expect(tag, `${label} missing`).toBeTruthy();
-      expect(tag, `${label} disabled`).toMatch(/\bdisabled\b/u);
-      expect(tag, `${label} aria-disabled`).toContain('aria-disabled="true"');
+      expect(assertFailClosedControl(tag, label), label).toEqual([]);
     }
-    expect(html.match(/<button\b[^>]*id="xb-copy-btn"[^>]*>/u)?.[0] ?? "").not.toContain("data-xishi-cta");
+    expect(parseStartTagAttributes(html.match(/<button\b[^>]*id="xb-copy-btn"[^>]*>/u)?.[0] ?? "").has("data-xishi-cta")).toBe(false);
     const pillTag = html.match(/<div\b[^>]*id="xb-status-pill"[^>]*>/u)?.[0] ?? "";
     expect(pillTag).toContain("warn");
     expect(pillTag).not.toMatch(/\bok\b/u);
+    expect(normalizeInlineText(html.match(/<h3\b[^>]*id="xb-result-title"[^>]*>([\s\S]*?)<\/h3>/u)?.[1] ?? "")).toContain("啟用 JavaScript");
 
     const { els, tracked, copiedTexts } = mountTool4Runtime(html);
     expect(els["xb-fieldset"]!.disabled).toBe(false);
@@ -676,14 +950,19 @@ describe("洗事上門 Wave 3 規模化 SEO／AEO／GEO／Tool #3 & #4／共用 
     expect(tool4Data.models).toHaveLength(16);
     expect(tool4Data.models.map((m) => m.key)).toEqual([...EXPECTED_16_MODEL_KEYS]);
 
-    // Sweep all 16 models
+    // Sweep all 16 models against INDEPENDENT expected map (NOT self-reading JSON as oracle)
     for (const m of tool4Data.models) {
+      const expected = INDEPENDENT_TOOL4_MODEL_MAP[m.key];
+      expect(expected, `missing independent entry for ${m.key}`).toBeDefined();
+      expect(m.risk, `${m.key} data risk mismatch`).toBe(expected!.risk);
+      expect(m.slug, `${m.key} data slug mismatch`).toBe(expected!.slug);
+
       els["xb-model"]!.value = m.key;
       els["xb-pairs"]!.value = "3";
       els["xb-aged"]!.value = "no";
       els["xb-model"]!.dispatch("change");
-      expect(els["xb-status-pill"]!.className, m.key).toContain(m.risk);
-      expect(els["xb-guide-link"]!.getAttribute("href"), m.key).toBe(m.slug);
+      expect(els["xb-status-pill"]!.className, m.key).toContain(expected!.risk);
+      expect(els["xb-guide-link"]!.getAttribute("href"), m.key).toBe(expected!.slug);
     }
 
     // other & over20 on an "ok" base model -> amber (warn)
@@ -708,21 +987,60 @@ describe("洗事上門 Wave 3 規模化 SEO／AEO／GEO／Tool #3 & #4／共用 
 
     // Copy event
     els["xb-copy-btn"]!.dispatch("click");
-    await Promise.resolve();
+    await flushMicrotasks();
     expect(copiedTexts).toHaveLength(1);
     expect(copiedTexts[0]).toContain("3 角度");
     expect(tracked.filter((e) => e.event === "xishi_brand_finder_copy")).toHaveLength(1);
+
+    // Stale async clipboard guard (deferred resolve/reject after changing model/aged state)
+    const defEnv = mountTool4Runtime(html, true);
+    defEnv.els["xb-model"]!.value = "nb-2002r-990";
+    defEnv.els["xb-model"]!.dispatch("change");
+    defEnv.els["xb-copy-btn"]!.dispatch("click");
+    const staleOk = defEnv.clipboardQueue[0]!;
+    defEnv.els["xb-aged"]!.value = "yes";
+    defEnv.els["xb-aged"]!.dispatch("change");
+    staleOk.resolve();
+    await flushMicrotasks();
+    expect(defEnv.els["xb-copy-msg"]!.textContent).toBe("");
+    expect(defEnv.tracked.filter((e) => e.event === "xishi_brand_finder_copy")).toHaveLength(0);
+
+    defEnv.els["xb-copy-btn"]!.dispatch("click");
+    const staleErr = defEnv.clipboardQueue[1]!;
+    defEnv.els["xb-model"]!.value = "nb-530-327";
+    defEnv.els["xb-aged"]!.value = "no";
+    defEnv.els["xb-model"]!.dispatch("change");
+    staleErr.reject(new Error("denied"));
+    await flushMicrotasks();
+    expect(defEnv.els["xb-copy-msg"]!.textContent).toBe("");
+    expect(defEnv.tracked.filter((e) => e.event === "xishi_brand_finder_copy")).toHaveLength(0);
+
+    defEnv.els["xb-copy-btn"]!.dispatch("click");
+    defEnv.clipboardQueue[2]!.resolve();
+    await flushMicrotasks();
+    expect(defEnv.els["xb-copy-msg"]!.textContent).toContain("已複製");
+    expect(defEnv.tracked.filter((e) => e.event === "xishi_brand_finder_copy")).toHaveLength(1);
   });
 
-  it("2 篇新 OKF、30 筆新 Q&A [957..986]（LF/CRLF 雙向對齊）、64 筆 JSONL、ai/llms 位元組相等與主站 12 工具 4 路 1:1 未動", () => {
+  it("2 篇新 OKF、30 筆新 Q&A [957..986]（LF/CRLF 雙向對齊＋P16.1 基準＋獨立事業區補掃）、64 筆 JSONL、ai/llms 位元組相等與主站 12 工具 4 路 1:1 未動", () => {
     for (const okfRel of NEW_OKF_FILES) {
       const okfTxt = readRel(okfRel);
       expect(okfTxt.length, okfRel).toBeGreaterThan(200);
       expect(checkTextCompliance(okfTxt, okfRel), okfRel).toEqual([]);
+      expect(checkP16PricePairs(okfTxt, okfRel, true), okfRel).toEqual([]);
+      expect(okfTxt, `${okfRel} LINE Pay gate`).toContain("LINE Pay");
     }
 
     const ansJson = JSON.parse(readRel("seo-overrides/answers.json")) as {
-      answers: Array<{ id: string; question: string; answer: string; source_url: string; store?: Record<string, unknown> }>;
+      answers: Array<{
+        id: string;
+        question: string;
+        answer: string;
+        source_url: string;
+        store?: Record<string, unknown>;
+        keywords?: string[];
+        local_intent?: string;
+      }>;
     };
     expect(ansJson.answers).toHaveLength(987);
     const refStore = ansJson.answers[871]?.store;
@@ -735,6 +1053,13 @@ describe("洗事上門 Wave 3 規模化 SEO／AEO／GEO／Tool #3 & #4／共用 
       expect(a.id.startsWith("xishi-wave3-"), a.id).toBe(true);
       expect(a.store, `${a.id} store mismatch with answers[871]`).toEqual(refStore);
       expect(checkTextCompliance(JSON.stringify(a), `answers:${a.id}`), a.id).toEqual([]);
+      expect(checkP16PricePairs(`${a.question} ${a.answer}`, `answers:${a.id}`), a.id).toEqual([]);
+      for (const kw of a.keywords ?? []) {
+        expect(checkNoBareTwdMoney(kw, `answers:${a.id}:keywords`), a.id).toEqual([]);
+      }
+      if (typeof a.local_intent === "string") {
+        expect(checkNoBareTwdMoney(a.local_intent, `answers:${a.id}:local_intent`), a.id).toEqual([]);
+      }
     }
 
     const llmsFullRaw = readRel("seo-overrides/llms-full.txt");
@@ -754,6 +1079,13 @@ describe("洗事上門 Wave 3 規模化 SEO／AEO／GEO／Tool #3 & #4／共用 
         (a) => `- **Q**：${a.question}\n  - A：${a.answer}\n  - Source：${a.source_url}`
       );
       expect(actualTail30).toEqual(expectedTail30);
+
+      const indSection = variant.slice(qaEnd);
+      expect(checkTextCompliance(indSection, "llms-full:IndependentDivision")).toEqual([]);
+      expect(checkP16PricePairs(indSection, "llms-full:IndependentDivision", true)).toEqual([]);
+      const corpLine = indSection.split(/\r?\n/u).find((l) => l.includes("corporate-team-club-bulk-6-to-20-pairs"));
+      expect(corpLine, "llms-full corporate 6-20 pairs line missing").toBeTruthy();
+      expect(corpLine, "llms-full corporate line missing LINE Pay").toContain("LINE Pay");
     }
 
     expect(XISHI_LLMS_JSONL_RECORDS).toHaveLength(64);
@@ -793,9 +1125,26 @@ describe("洗事上門 Wave 3 規模化 SEO／AEO／GEO／Tool #3 & #4／共用 
 
     // Non-vacuous local validator self-checks
     expect(auditAnchorAndHidden('<div hidden>x</div>', "mut-hidden", true)).not.toEqual([]);
-    expect(auditAnchorAndHidden('<span aria-hidden="true">1</span>', "allow-aria-hidden", true)).toEqual([]);
+    expect(auditAnchorAndHidden('<span aria-hidden="true">1</span>', "allow-aria-hidden", true)).not.toEqual([]);
+    expect(auditAnchorAndHidden('<span aria-hidden="true">1</span>', "allow-aria-hidden", false)).toEqual([]);
     expect(auditAnchorAndHidden('<a href="https://line.me/R/ti/p/@873axiro">x</a>', "mut-cta", true)).not.toEqual([]);
+    expect(auditAnchorAndHidden('<a href="https://line.me/R/ti/p/%40454foyks" data-xishi-cta="bad">x</a>', "mut-pct-store", true)).not.toEqual([]);
+    expect(auditAnchorAndHidden('<a href="https://evil.example/R/oaMessage/%40873axiro/?%E6%88%91%E8%A6%81%E6%B4%97%E9%9E%8B" data-xishi-cta="bad">x</a>', "mut-evil-host", true)).not.toEqual([]);
     expect(checkTextCompliance("保證洗乾淨", "mut-banned")).not.toEqual([]);
+    expect(checkTextCompliance("https://line.me/R/ti/p/%40454foyks", "mut-pct-leak")).not.toEqual([]);
+    expect(assertFailClosedControl('<button id="xp-copy-btn" aria-disabled="true">', "mut-aria-only")).not.toEqual([]);
+    expect(findAffirmativeOfficialAuthClaims("<p>本服務提供 Nike 官方授權洗護。</p>", "mut-auth-yes")).not.toEqual([]);
+    expect(findAffirmativeOfficialAuthClaims("<p>非 Nike 官方授權維修中心。</p>", "mut-auth-no")).toEqual([]);
+    expect(findAffirmativeOfficialAuthClaims("<h3>洗事上門是 Vans 官方授權的保養店嗎？</h3>", "mut-auth-q")).toEqual([]);
+    expect(checkP16PricePairs("3 雙 NT$990", "mut-wrong-price")).not.toEqual([]);
+    expect(checkP16PricePairs("1 雙 NT$890、3 雙 NT$599", "mut-swapped-price", true)).not.toEqual([]);
+    expect(checkNoBareTwdMoney("3雙890含運", "mut-bare-twd")).not.toEqual([]);
+    expect(INDEPENDENT_TOOL4_MODEL_MAP["nb-2002r-990"]?.slug).not.toContain("adidas");
+    const multiPFaq = extractDomFaqs(
+      '<article class="faq-item" data-aeo-faq="1"><h3>問？</h3><p>原回答。</p><p>管理室代寄可只裝袋。</p></article>'
+    );
+    expect(multiPFaq[0]?.answer).toBe("原回答。 管理室代寄可只裝袋。");
+    expect(multiPFaq[0]?.answer).not.toBe("原回答。");
   });
 
   it("隔離建置 generatePublicSite 產出全部 67 篇 /xishi/*.html、xishi-page.css、2026 PDF 與 sitemap.xml(698 override / 702 built)", async () => {

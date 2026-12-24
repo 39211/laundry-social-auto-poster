@@ -372,8 +372,8 @@
                     <span class="step-badge" aria-hidden="true">2</span>
                     <label class="field-label" for="xp-date">預計完成預約的日期</label>
                   </div>
-                  <input type="date" id="xp-date" class="xc-input" value="2026-12-23" />
-                  <p class="field-hint" id="xp-date-hint">預設帶入 2026-12-23，可自行改成今天或預計下單的日期（台灣時間基準）。</p>
+                  <input type="date" id="xp-date" class="xc-input" />
+                  <p class="field-hint" id="xp-date-hint">系統自動帶入台灣當日日期，可自行改成預計下單日（僅接受今天或未來日期）。</p>
                 </div>
 
                 <div class="field-card">
@@ -615,7 +615,6 @@
 
     <script id="xp-planner-data" type="application/json">
       {
-        "defaultDate": "2026-12-23",
         "rules": {
           "cutoffHour": 16,
           "beforeOffsetDays": 1,
@@ -744,6 +743,7 @@
         var userInteracted = false;
         var renderGen = 0;
         var copySeq = 0;
+        var lastTrackedDate = "";
         var latestDraft = "";
         var latestState = {
           area: "台北市",
@@ -753,6 +753,58 @@
           pickup: "hand_box",
           sundayShifted: false
         };
+
+        function getTaipeiNowInfo() {
+          var now = new Date();
+          var todayIso = "";
+          var hour = 0;
+          if (typeof Intl !== "undefined" && typeof Intl.DateTimeFormat === "function") {
+            try {
+              var dateFmt = new Intl.DateTimeFormat("en-CA", {
+                timeZone: "Asia/Taipei",
+                year: "numeric",
+                month: "2-digit",
+                day: "2-digit"
+              });
+              todayIso = dateFmt.format(now);
+              if (!/^\d{4}-\d{2}-\d{2}$/.test(todayIso) && typeof dateFmt.formatToParts === "function") {
+                var dateParts = dateFmt.formatToParts(now);
+                var y = "";
+                var m = "";
+                var d = "";
+                for (var i = 0; i < dateParts.length; i += 1) {
+                  if (dateParts[i].type === "year") y = dateParts[i].value;
+                  else if (dateParts[i].type === "month") m = dateParts[i].value;
+                  else if (dateParts[i].type === "day") d = dateParts[i].value;
+                }
+                todayIso = y && m && d ? y + "-" + m + "-" + d : "";
+              }
+              var hourFmt = new Intl.DateTimeFormat("en-GB", {
+                timeZone: "Asia/Taipei",
+                hour: "2-digit",
+                hour12: false
+              });
+              var parsedHour = Number(hourFmt.format(now));
+              if (!isNaN(parsedHour)) {
+                hour = parsedHour === 24 ? 0 : parsedHour;
+              }
+            } catch (e) {
+              todayIso = "";
+            }
+          }
+          if (parseIsoDate(todayIso) === null) {
+            var twMs = now.getTime() + 8 * 3600000;
+            var twDt = new Date(twMs);
+            todayIso = twDt.getUTCFullYear() + "-" + pad2(twDt.getUTCMonth() + 1) + "-" + pad2(twDt.getUTCDate());
+            hour = twDt.getUTCHours();
+          }
+          var cutoffHour = typeof rules.cutoffHour === "number" ? rules.cutoffHour : 16;
+          return {
+            todayIso: todayIso,
+            todayMs: parseIsoDate(todayIso),
+            cutoff: hour >= cutoffHour ? "after" : "before"
+          };
+        }
 
         function parseIsoDate(str) {
           var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(str || "").trim());
@@ -805,21 +857,23 @@
           window.__xishiTrack(eventName, payload);
         }
 
-        function evaluate(fromUser) {
+        function evaluate(fromUser, source) {
           renderGen += 1;
           var countyKey = countySel && countySel.value ? countySel.value : "台北市";
-          var rawDateStr = dateInput && dateInput.value ? dateInput.value : "";
+          var rawDateStr = dateInput && dateInput.value ? String(dateInput.value) : "";
           var cutoffKey = cutoffSel && cutoffSel.value === "after" ? "after" : "before";
           var windowKey = windowSel && data.windows && data.windows[windowSel.value] ? windowSel.value : "any";
           var pickupKey = pickupSel && data.pickupModes && data.pickupModes[pickupSel.value] ? pickupSel.value : "hand_box";
 
-          var baseMs = parseIsoDate(rawDateStr);
-          var usedFallbackDate = false;
-          if (baseMs === null) {
-            baseMs = parseIsoDate(data.defaultDate || "2026-12-23") || Date.UTC(2026, 11, 23);
-            usedFallbackDate = true;
+          var nowInfo = getTaipeiNowInfo();
+          if (dateInput) {
+            dateInput.min = nowInfo.todayIso;
+            if (typeof dateInput.setAttribute === "function") {
+              dateInput.setAttribute("min", nowInfo.todayIso);
+            }
           }
 
+          var baseMs = parseIsoDate(rawDateStr);
           var winObj = data.windows[windowKey];
           var pickupObj = data.pickupModes[pickupKey];
           var islandObj = islandMap[countyKey] || null;
@@ -827,11 +881,6 @@
 
           if (windowHintEl) windowHintEl.textContent = winObj.hint;
           if (pickupHintEl) pickupHintEl.textContent = pickupObj.hint;
-          if (dateHintEl) {
-            dateHintEl.textContent = usedFallbackDate
-              ? "日期格式未完整，暫以 " + formatDateIso(baseMs) + " 基準試算（台灣時間）。"
-              : "目前以 " + formatDateLabel(baseMs) + " 作為完成預約日期試算（台灣時間基準）。";
-          }
           if (cutoffHintEl) {
             cutoffHintEl.textContent = cutoffKey === "before"
               ? "16:00 前完成預約：從隔日（+1 天）起算，遇週日自動順延至週一。"
@@ -841,6 +890,67 @@
           var prepTips = pickupObj.tips.slice();
           if (prepBoxEl) prepBoxEl.className = pickupObj.warn ? "res-box warn" : "res-box";
           setListItems(prepListEl, prepTips, "", "");
+
+          if (baseMs === null || baseMs < nowInfo.todayMs) {
+            copySeq += 1;
+            if (source === "date") {
+              lastTrackedDate = "";
+            }
+            if (countyHintEl) {
+              if (islandObj) {
+                var roadTextInvalid = (data.mainlandRoadExamples || []).join("、");
+                countyHintEl.textContent = "所選為 6 離島之一，目前暫不收送；若您的地址其實在台灣本島（如「" + roadTextInvalid + "」），請改選所屬本島縣市。";
+              } else {
+                var infoInvalid = mainlandObj || data.mainlandCounties[0];
+                countyHintEl.textContent = infoInvalid.region + "｜" + infoInvalid.note;
+              }
+            }
+            if (dateHintEl) {
+              dateHintEl.textContent = "請選擇今天（台灣時間 " + nowInfo.todayIso + "）或未來的日期。";
+            }
+            if (pillEl) {
+              pillEl.className = "status-pill warn";
+              pillEl.textContent = "琥珀燈・請選擇今天（台灣時間）或未來的日期";
+            }
+            if (verdictBoxEl) verdictBoxEl.className = "verdict-box warn";
+            if (resultTitleEl) resultTitleEl.textContent = "請選擇今天（台灣時間）或未來的日期";
+            if (resultDescEl) {
+              resultDescEl.textContent = rawDateStr.trim()
+                ? "目前輸入的日期早於台灣時間今日或格式無效，已停止試算。請改選 " + nowInfo.todayIso + " 或未來的日期。"
+                : "尚未填寫預約日期，已停止試算。請選擇 " + nowInfo.todayIso + "（台灣時間）或未來的日期。";
+            }
+            if (earliestDateEl) earliestDateEl.textContent = "請先選擇有效日期";
+            if (earliestSubEl) {
+              earliestSubEl.textContent = "僅接受今天（台灣時間 " + nowInfo.todayIso + "）或未來日期；選擇後立即顯示最早取件日。";
+            }
+            if (datesBoxEl) datesBoxEl.className = "res-box warn";
+            if (datesNoteEl) datesNoteEl.textContent = "日期未填寫或早於台灣時間今日，已暫停列出可選取件日。";
+            setListItems(datesListEl, ["請選擇今天（台灣時間）或未來的日期"], "date-chip", "");
+            latestDraft = "";
+            latestState = {
+              area: countyKey,
+              excluded: !!islandObj,
+              cutoff: cutoffKey,
+              window: windowKey,
+              pickup: pickupKey,
+              sundayShifted: false
+            };
+            if (draftEl) draftEl.value = "請選擇今天（台灣時間）或未來的日期，系統才會產生可複製的排程備忘。";
+            if (copyMsgEl) {
+              copyMsgEl.className = "copy-msg";
+              copyMsgEl.textContent = "";
+            }
+            disableControl(copyBtn);
+            disableControl(selectBtn);
+            return;
+          }
+
+          enableControl(copyBtn);
+          enableControl(selectBtn);
+
+          if (dateHintEl) {
+            dateHintEl.textContent = "系統自動帶入台灣當日日期，可自行改成預計下單日（僅接受今天或未來日期）。目前以 " + formatDateLabel(baseMs) + " 試算。";
+          }
 
           if (islandObj) {
             var roadText = (data.mainlandRoadExamples || []).join("、");
@@ -971,6 +1081,11 @@
           }
 
           if (fromUser && userInteracted) {
+            if (source === "date") {
+              var currentDateStr = rawDateStr.trim();
+              if (currentDateStr === lastTrackedDate) return;
+              lastTrackedDate = currentDateStr;
+            }
             trackEvent("xishi_planner_use", {
               service_area: latestState.area,
               area_excluded: latestState.excluded,
@@ -984,7 +1099,12 @@
 
         function onControlChange() {
           userInteracted = true;
-          evaluate(true);
+          evaluate(true, "control");
+        }
+
+        function onDateChange() {
+          userInteracted = true;
+          evaluate(true, "date");
         }
 
         function manualSelectDraft() {
@@ -1000,12 +1120,14 @@
           if (el) el.addEventListener("change", onControlChange);
         });
         if (dateInput) {
-          dateInput.addEventListener("change", onControlChange);
-          dateInput.addEventListener("input", onControlChange);
+          dateInput.addEventListener("change", onDateChange);
+          dateInput.addEventListener("input", onDateChange);
         }
 
         if (selectBtn) {
           selectBtn.addEventListener("click", function () {
+            copySeq += 1;
+            if (!latestDraft) return;
             manualSelectDraft();
             if (copyMsgEl) {
               copyMsgEl.className = "copy-msg";
@@ -1016,7 +1138,7 @@
 
         if (copyBtn) {
           copyBtn.addEventListener("click", function () {
-            if (!latestDraft) evaluate(false);
+            if (!latestDraft) return;
             var expectedGen = renderGen;
             copySeq += 1;
             var reqId = copySeq;
@@ -1065,11 +1187,29 @@
           }
         }
 
+        function disableControl(el) {
+          if (!el) return;
+          el.disabled = true;
+          if (typeof el.setAttribute === "function") {
+            el.setAttribute("disabled", "");
+            el.setAttribute("aria-disabled", "true");
+          }
+        }
+
         function init() {
+          var nowInfo = getTaipeiNowInfo();
+          if (dateInput) {
+            dateInput.min = nowInfo.todayIso;
+            if (typeof dateInput.setAttribute === "function") {
+              dateInput.setAttribute("min", nowInfo.todayIso);
+            }
+            dateInput.value = nowInfo.todayIso;
+          }
+          if (cutoffSel) {
+            cutoffSel.value = nowInfo.cutoff;
+          }
           enableControl(fieldsetEl);
-          enableControl(copyBtn);
-          enableControl(selectBtn);
-          evaluate(false);
+          evaluate(false, "init");
         }
 
         init();

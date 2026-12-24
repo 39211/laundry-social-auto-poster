@@ -126,7 +126,119 @@ function extractJsonLdGraph(html: string): Array<Record<string, unknown>> {
   return parsed["@graph"];
 }
 
-function auditAnchorAndHidden(html: string, label: string): string[] {
+function decodePercentSafe(input: string): string {
+  let out = input;
+  for (let i = 0; i < 3; i++) {
+    try {
+      const next = out.replace(/(?:%[0-9a-fA-F]{2})+/gu, (seg) => {
+        try {
+          return decodeURIComponent(seg);
+        } catch {
+          return seg;
+        }
+      });
+      if (next === out) break;
+      out = next;
+    } catch {
+      break;
+    }
+  }
+  return out;
+}
+
+function parseStartTagAttributes(tag: string): Map<string, string | true> {
+  const attrs = new Map<string, string | true>();
+  const start = tag.replace(/^<\s*[a-zA-Z0-9:-]+/u, "").replace(/\/?\s*>$/u, "");
+  let i = 0;
+  while (i < start.length) {
+    while (i < start.length && /\s/u.test(start[i]!)) i++;
+    if (i >= start.length) break;
+    const nameStart = i;
+    while (i < start.length && !/[\s=/>]/u.test(start[i]!)) i++;
+    const name = start.slice(nameStart, i).toLowerCase();
+    if (!name) {
+      i++;
+      continue;
+    }
+    while (i < start.length && /\s/u.test(start[i]!)) i++;
+    if (start[i] !== "=") {
+      attrs.set(name, true);
+      continue;
+    }
+    i++;
+    while (i < start.length && /\s/u.test(start[i]!)) i++;
+    if (i >= start.length) {
+      attrs.set(name, "");
+      break;
+    }
+    const q = start[i];
+    if (q === '"' || q === "'") {
+      i++;
+      const valStart = i;
+      while (i < start.length && start[i] !== q) i++;
+      attrs.set(name, decodeHtmlEntities(start.slice(valStart, i)));
+      if (i < start.length) i++;
+    } else {
+      const valStart = i;
+      while (i < start.length && !/[\s>]/u.test(start[i]!)) i++;
+      attrs.set(name, decodeHtmlEntities(start.slice(valStart, i)));
+    }
+  }
+  return attrs;
+}
+
+function assertFailClosedControl(tag: string, label: string): string[] {
+  const errors: string[] = [];
+  if (!tag) return [`${label}: element tag missing`];
+  const attrs = parseStartTagAttributes(tag);
+  if (!attrs.has("disabled")) errors.push(`${label}: missing native disabled attribute`);
+  if (attrs.get("aria-disabled") !== "true") errors.push(`${label}: missing aria-disabled="true"`);
+  return errors;
+}
+
+function checkOfficialLineAnchor(href: string, cta: string | null, label: string): { errors: string[]; isBooking: boolean } {
+  const errors: string[] = [];
+  const decodedHref = decodePercentSafe(href);
+  for (const tok of ISOLATION_TOKENS) {
+    if (decodedHref.includes(tok)) errors.push(`${label}: decoded isolation token ${tok} in href: ${href}`);
+  }
+  if (/\/quick-order(?:\b|\/|\?|#|$)/iu.test(decodedHref)) {
+    errors.push(`${label}: forbidden unsigned /quick-order link: ${href}`);
+  }
+  const mentionsXishiLine = decodedHref.includes("@873axiro");
+  let parsed: URL | null = null;
+  if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/u.test(href)) {
+    try {
+      parsed = new URL(href);
+    } catch {
+      if (mentionsXishiLine) errors.push(`${label}: unparseable LINE URL: ${href}`);
+    }
+  }
+  const isLineHost = parsed?.hostname.toLowerCase() === "line.me";
+  if (mentionsXishiLine || isLineHost) {
+    if (!parsed || parsed.protocol !== "https:" || parsed.hostname.toLowerCase() !== "line.me") {
+      errors.push(`${label}: invalid official LINE host/protocol: ${href}`);
+      return { errors, isBooking: false };
+    }
+    const decodedPath = decodePercentSafe(parsed.pathname);
+    const decodedSearch = decodePercentSafe(parsed.search);
+    if (decodedPath.includes("@454foyks") || decodedSearch.includes("@454foyks")) {
+      errors.push(`${label}: store LINE leak inside line.me URL: ${href}`);
+    }
+    const isOaMessage = /^\/R\/oaMessage\/@873axiro\/?$/u.test(decodedPath) && decodedSearch === "?我要洗鞋";
+    const isAddFriend = /^\/R\/ti\/p\/@873axiro\/?$/u.test(decodedPath);
+    if (mentionsXishiLine && !isOaMessage && !isAddFriend) {
+      errors.push(`${label}: unexpected @873axiro LINE path/query: ${href}`);
+    }
+    if (mentionsXishiLine && !cta) {
+      errors.push(`${label}: @873axiro link missing data-xishi-cta: ${href}`);
+    }
+    return { errors, isBooking: isOaMessage };
+  }
+  return { errors, isBooking: false };
+}
+
+function auditAnchorAndHidden(html: string, label: string, requireValidBooking = false): string[] {
   const errors: string[] = [];
   const noStyleScript = stripStyleAndScript(html);
 
@@ -135,18 +247,19 @@ function auditAnchorAndHidden(html: string, label: string): string[] {
     errors.push(`${label}: unexpected standalone hidden attribute: ${hiddenTagMatch[0]}`);
   }
 
+  let validBookingCount = 0;
   for (const m of noStyleScript.matchAll(/<a\b([^>]*)>/giu)) {
-    const attrs = m[1] ?? "";
-    const hrefMatch = attrs.match(/\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/iu);
-    const href = decodeHtmlEntities(hrefMatch?.[1] ?? hrefMatch?.[2] ?? hrefMatch?.[3] ?? "");
-    if (/\/quick-order(?:\b|\/|\?|#|$)/iu.test(href)) {
-      errors.push(`${label}: forbidden unsigned /quick-order link: ${href}`);
-    }
-    if (href.includes("@873axiro") || href.toLowerCase().includes("%40873axiro")) {
-      if (!/\bdata-xishi-cta\s*=\s*(?:"[^"]+"|'[^']+'|[^\s>]+)/iu.test(attrs)) {
-        errors.push(`${label}: @873axiro link missing data-xishi-cta: ${href}`);
-      }
-    }
+    const attrs = parseStartTagAttributes(`<a ${m[1] ?? ""}>`);
+    const hrefVal = attrs.get("href");
+    const href = typeof hrefVal === "string" ? hrefVal : "";
+    const ctaVal = attrs.get("data-xishi-cta");
+    const cta = typeof ctaVal === "string" && ctaVal.trim().length > 0 ? ctaVal : null;
+    const res = checkOfficialLineAnchor(href, cta, label);
+    errors.push(...res.errors);
+    if (res.isBooking) validBookingCount++;
+  }
+  if (requireValidBooking && validBookingCount === 0) {
+    errors.push(`${label}: missing valid https://line.me/R/oaMessage/@873axiro/?我要洗鞋 booking link`);
   }
   return errors;
 }
@@ -160,11 +273,15 @@ function extractDomFaqs(html: string): Array<{ index: string; question: string; 
     const index = m[1] ?? "";
     const body = m[2] ?? "";
     const h3 = body.match(/<h3\b[^>]*>([\s\S]*?)<\/h3>/iu);
-    const p = body.match(/<p\b[^>]*>([\s\S]*?)<\/p>/iu);
+    const bodyWithoutHeading = body.replace(/<h3\b[^>]*>[\s\S]*?<\/h3>/giu, "");
+    const pTexts = [...bodyWithoutHeading.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/giu)]
+      .map((pm) => normalizeInlineText(pm[1] ?? ""))
+      .filter((t) => t.length > 0);
+    const fallbackText = normalizeInlineText(bodyWithoutHeading);
     out.push({
       index,
       question: h3?.[1] ? normalizeInlineText(h3[1]) : "",
-      answer: p?.[1] ? normalizeInlineText(p[1]) : ""
+      answer: pTexts.length > 0 ? pTexts.join(" ").replace(/\s+/gu, " ").trim() : fallbackText
     });
   }
   return out;
@@ -172,14 +289,57 @@ function extractDomFaqs(html: string): Array<{ index: string; question: string; 
 
 function checkTextCompliance(text: string, label: string): string[] {
   const errors: string[] = [];
-  for (const tok of ISOLATION_TOKENS) {
-    if (text.includes(tok)) errors.push(`${label}: isolation token ${tok}`);
-  }
-  if (text.includes("青海路")) {
-    errors.push(`${label}: isolation token 青海路`);
+  const decoded = decodePercentSafe(text);
+  const candidates = decoded === text ? [text] : [text, decoded];
+  for (const candidate of candidates) {
+    for (const tok of ISOLATION_TOKENS) {
+      if (candidate.includes(tok)) {
+        const msg = `${label}: isolation token ${tok}`;
+        if (!errors.includes(msg)) errors.push(msg);
+      }
+    }
+    if (candidate.includes("青海路")) {
+      const msg = `${label}: isolation token 青海路`;
+      if (!errors.includes(msg)) errors.push(msg);
+    }
   }
   for (const w of ALL_BANNED) {
     if (text.includes(w)) errors.push(`${label}: banned word ${w}`);
+  }
+  return errors;
+}
+
+const EXPECTED_PAIR_PRICES: Record<string, string> = { "1": "599", "3": "890", "5": "1190" };
+
+function checkP16PricePairs(text: string, label: string, requireAllThree = false): string[] {
+  const errors: string[] = [];
+  const found = new Set<string>();
+  for (const m of text.matchAll(/([135])\s*雙\s*NT\$\s*([0-9,]+)/gu)) {
+    const idx = m.index ?? 0;
+    const prefix = text.slice(Math.max(0, idx - 12), idx);
+    if (/(?:[／/～~至]\s*$)|(?:1\s*[、，／/]\s*3\s*[、，／/]\s*$)/u.test(prefix)) continue;
+    const pairs = m[1]!;
+    const rawNum = m[2]!.replace(/,/gu, "");
+    const expected = EXPECTED_PAIR_PRICES[pairs];
+    if (expected && rawNum !== expected) {
+      errors.push(`${label}: wrong P16.1 price pair "${m[0]}" (expected NT$${expected})`);
+    } else if (expected && rawNum === expected) {
+      found.add(pairs);
+    }
+  }
+  if (requireAllThree) {
+    for (const p of ["1", "3", "5"]) {
+      if (!found.has(p)) errors.push(`${label}: missing required P16.1 price pair for ${p} 雙`);
+    }
+  }
+  return errors;
+}
+
+function checkNoBareTwdMoney(text: string, label: string): string[] {
+  const errors: string[] = [];
+  const re = /(?<!NT\$)(?<!\d)(?:599|890|1190|1,190|238|297)(?!\d)|\d+元/gu;
+  for (const m of text.matchAll(re)) {
+    errors.push(`${label}: missing NT$ currency prefix in "${m[0]}"`);
   }
   return errors;
 }
@@ -257,7 +417,27 @@ function makeMockEl(id: string, tagName = "div", value = "", textContent = ""): 
   return el;
 }
 
-function mountTool2Runtime(html: string) {
+interface Deferred<T> {
+  promise: Promise<T>;
+  resolve: (value: T) => void;
+  reject: (reason?: unknown) => void;
+}
+
+function createDeferred<T>(): Deferred<T> {
+  let resolve!: (value: T) => void;
+  let reject!: (reason?: unknown) => void;
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return { promise, resolve, reject };
+}
+
+function flushMicrotasks(): Promise<void> {
+  return new Promise((resolve) => setImmediate(resolve));
+}
+
+function mountTool2Runtime(html: string, useDeferredClipboard = false) {
   const dataMatch = html.match(/<script\b[^>]*\bid="xt-triage-data"[^>]*>([\s\S]*?)<\/script>/u);
   if (!dataMatch?.[1]) throw new Error("Missing #xt-triage-data JSON script");
   const scriptMatches = [...html.matchAll(/<script>([\s\S]*?)<\/script>/gu)];
@@ -305,6 +485,7 @@ function mountTool2Runtime(html: string) {
 
   const tracked: Array<{ event: string; payload: Record<string, unknown> }> = [];
   const copiedTexts: string[] = [];
+  const clipboardQueue: Array<Deferred<void>> = [];
 
   const win: Record<string, unknown> = {
     __xishiTrack(event: string, payload: Record<string, unknown>) {
@@ -323,13 +504,18 @@ function mountTool2Runtime(html: string) {
     clipboard: {
       writeText(text: string) {
         copiedTexts.push(text);
+        if (useDeferredClipboard) {
+          const d = createDeferred<void>();
+          clipboardQueue.push(d);
+          return d.promise;
+        }
         return Promise.resolve();
       }
     }
   };
 
   vm.runInNewContext(inlineJs, { window: win, document: doc, navigator: nav, console });
-  return { els, tracked, copiedTexts };
+  return { els, tracked, copiedTexts, clipboardQueue };
 }
 
 describe("洗事上門 Wave 2 SEO／AEO／GEO／Tool #2／PDF／OKF 驗證（2026-12-22）", () => {
@@ -348,7 +534,7 @@ describe("洗事上門 Wave 2 SEO／AEO／GEO／Tool #2／PDF／OKF 驗證（202
 
       const noStyle = stripStyle(html);
       expect(checkTextCompliance(noStyle, file), file).toEqual([]);
-      expect(auditAnchorAndHidden(html, file), file).toEqual([]);
+      expect(auditAnchorAndHidden(html, file, true), file).toEqual([]);
 
       const graph = extractJsonLdGraph(html);
       const types = graph.map((n) => n["@type"]);
@@ -401,19 +587,26 @@ describe("洗事上門 Wave 2 SEO／AEO／GEO／Tool #2／PDF／OKF 驗證（202
     const copyBtnTag = html.match(/<button\b[^>]*id="xt-copy-btn"[^>]*>/u)?.[0] ?? "";
     const selectBtnTag = html.match(/<button\b[^>]*id="xt-select-btn"[^>]*>/u)?.[0] ?? "";
     const pillTag = html.match(/<div\b[^>]*id="xt-status-pill"[^>]*>/u)?.[0] ?? "";
+    const resultTitleMatch = html.match(/<h3\b[^>]*id="xt-result-title"[^>]*>([\s\S]*?)<\/h3>/u);
 
     for (const [label, tag] of [
       ["#xt-fieldset", fieldsetTag],
       ["#xt-copy-btn", copyBtnTag],
       ["#xt-select-btn", selectBtnTag]
     ] as const) {
-      expect(tag, `${label} missing`).toBeTruthy();
-      expect(tag, `${label} disabled`).toMatch(/\bdisabled\b/u);
-      expect(tag, `${label} aria-disabled`).toContain('aria-disabled="true"');
+      expect(assertFailClosedControl(tag, label), label).toEqual([]);
     }
-    expect(copyBtnTag).not.toContain("data-xishi-cta");
+    expect(parseStartTagAttributes(copyBtnTag).has("data-xishi-cta")).toBe(false);
     expect(pillTag).toContain("warn");
     expect(pillTag).not.toMatch(/\bok\b/u);
+    expect(normalizeInlineText(resultTitleMatch?.[1] ?? "")).toContain("啟用 JavaScript");
+
+    // Negative mutation: dropping native disabled while keeping aria-disabled="true" MUST fail
+    expect(
+      assertFailClosedControl('<fieldset id="xt-fieldset" aria-disabled="true">', "mut-aria-only").some((e) =>
+        e.includes("missing native disabled")
+      )
+    ).toBe(true);
 
     // Runtime VM verification across 4 scenarios
     const { els, tracked, copiedTexts } = mountTool2Runtime(html);
@@ -469,13 +662,42 @@ describe("洗事上門 Wave 2 SEO／AEO／GEO／Tool #2／PDF／OKF 驗證（202
 
     // Copy event fires xishi_triage_copy after clipboard promise resolves
     els["xt-copy-btn"]!.dispatch("click");
-    await Promise.resolve();
+    await flushMicrotasks();
     expect(copiedTexts).toHaveLength(1);
     expect(copiedTexts[0]).toContain("找真人");
     const copyEvents = tracked.filter((e) => e.event === "xishi_triage_copy");
     expect(copyEvents).toHaveLength(1);
     expect(copyEvents[0]?.payload.pairs_tier).toBe("over20");
     expect(els["xt-copy-msg"]!.textContent).toContain("已複製快篩備忘草稿");
+
+    // Stale async clipboard guard (deferred resolve/reject after state change must NOT overwrite or track)
+    const defEnv = mountTool2Runtime(html, true);
+    defEnv.els["xt-material"]!.value = "mesh";
+    defEnv.els["xt-material"]!.dispatch("change");
+    defEnv.els["xt-copy-btn"]!.dispatch("click");
+    const staleOk = defEnv.clipboardQueue[0]!;
+    defEnv.els["xt-material"]!.value = "suede";
+    defEnv.els["xt-material"]!.dispatch("change");
+    staleOk.resolve();
+    await flushMicrotasks();
+    expect(defEnv.els["xt-copy-msg"]!.textContent).toBe("");
+    expect(defEnv.tracked.filter((e) => e.event === "xishi_triage_copy")).toHaveLength(0);
+
+    defEnv.els["xt-copy-btn"]!.dispatch("click");
+    const staleErr = defEnv.clipboardQueue[1]!;
+    defEnv.els["xt-condition"]!.value = "crumble";
+    defEnv.els["xt-condition"]!.dispatch("change");
+    staleErr.reject(new Error("denied"));
+    await flushMicrotasks();
+    expect(defEnv.els["xt-copy-msg"]!.textContent).toBe("");
+    expect(defEnv.tracked.filter((e) => e.event === "xishi_triage_copy")).toHaveLength(0);
+
+    defEnv.els["xt-copy-btn"]!.dispatch("click");
+    const freshOk = defEnv.clipboardQueue[2]!;
+    freshOk.resolve();
+    await flushMicrotasks();
+    expect(defEnv.els["xt-copy-msg"]!.textContent).toContain("已複製快篩備忘草稿");
+    expect(defEnv.tracked.filter((e) => e.event === "xishi_triage_copy")).toHaveLength(1);
   });
 
   it("2026 PDF 總手冊（pypdf 抽取）：%PDF-、>20KB、>=4 頁、19 縣市＋6 離島＋價目＋16:00、0 康熙部首、0 禁詞／隔離詞", () => {
@@ -515,17 +737,27 @@ describe("洗事上門 Wave 2 SEO／AEO／GEO／Tool #2／PDF／OKF 驗證（202
     const kangxiMatches = [...text.matchAll(/[\u2E80-\u2FDF]/gu)];
     expect(kangxiMatches, `PDF Kangxi radicals found: ${kangxiMatches.map((m) => m[0]).join(",")}`).toHaveLength(0);
     expect(checkTextCompliance(text, HANDBOOK_PDF_NAME)).toEqual([]);
+    expect(checkP16PricePairs(text, HANDBOOK_PDF_NAME, true)).toEqual([]);
   }, 30_000);
 
-  it("2 篇新 OKF、24 筆新 Q&A [933..956]（LF/CRLF 逐字對齊）、40 筆 JSONL、robots/ai/llms 同位元組一致性", () => {
+  it("2 篇新 OKF、24 筆新 Q&A [933..956]（LF/CRLF 逐字對齊＋P16.1 基準＋獨立事業區補掃）、64 筆 JSONL、robots/ai/llms 同位元組一致性", () => {
     for (const okfRel of NEW_OKF_FILES) {
       const okfTxt = readRel(okfRel);
       expect(okfTxt.length, okfRel).toBeGreaterThan(200);
       expect(checkTextCompliance(okfTxt, okfRel), okfRel).toEqual([]);
+      expect(checkP16PricePairs(okfTxt, okfRel, okfRel.includes("19-counties")), okfRel).toEqual([]);
+      expect(okfTxt, `${okfRel} LINE Pay gate`).toContain("LINE Pay");
     }
 
     const ansJson = JSON.parse(readRel("seo-overrides/answers.json")) as {
-      answers: Array<{ id: string; question: string; answer: string; source_url: string }>;
+      answers: Array<{
+        id: string;
+        question: string;
+        answer: string;
+        source_url: string;
+        keywords?: string[];
+        local_intent?: string;
+      }>;
     };
     expect(ansJson.answers).toHaveLength(987);
     const tail24 = ansJson.answers.slice(933, 957);
@@ -534,6 +766,13 @@ describe("洗事上門 Wave 2 SEO／AEO／GEO／Tool #2／PDF／OKF 驗證（202
     for (const a of tail24) {
       expect(a.id.startsWith("xishi-wave2-"), a.id).toBe(true);
       expect(checkTextCompliance(JSON.stringify(a), `answers:${a.id}`), a.id).toEqual([]);
+      expect(checkP16PricePairs(`${a.question} ${a.answer}`, `answers:${a.id}`), a.id).toEqual([]);
+      for (const kw of a.keywords ?? []) {
+        expect(checkNoBareTwdMoney(kw, `answers:${a.id}:keywords`), a.id).toEqual([]);
+      }
+      if (typeof a.local_intent === "string") {
+        expect(checkNoBareTwdMoney(a.local_intent, `answers:${a.id}:local_intent`), a.id).toEqual([]);
+      }
     }
 
     const llmsFullRaw = readRel("seo-overrides/llms-full.txt");
@@ -553,6 +792,11 @@ describe("洗事上門 Wave 2 SEO／AEO／GEO／Tool #2／PDF／OKF 驗證（202
         (a) => `- **Q**：${a.question}\n  - A：${a.answer}\n  - Source：${a.source_url}`
       );
       expect(actualTail24).toEqual(expectedTail24);
+
+      const indSection = variant.slice(qaEnd);
+      expect(checkTextCompliance(indSection, "llms-full:IndependentDivision")).toEqual([]);
+      expect(checkP16PricePairs(indSection, "llms-full:IndependentDivision", true)).toEqual([]);
+      expect(indSection).toContain("LINE Pay");
     }
 
     // 64 XISHI_LLMS_JSONL_RECORDS uniqueness & compliance
@@ -574,8 +818,20 @@ describe("洗事上門 Wave 2 SEO／AEO／GEO／Tool #2／PDF／OKF 驗證（202
     expect(auditAnchorAndHidden('<span class="step-badge" aria-hidden="true">1</span>', "allow-aria-hidden")).toEqual([]);
     expect(auditAnchorAndHidden('<a href="https://line.me/R/ti/p/@873axiro">x</a>', "mut-cta")).not.toEqual([]);
     expect(auditAnchorAndHidden('<a href="https://shoe.sixiangjialaundry.com/quick-order">x</a>', "mut-qo")).not.toEqual([]);
+    expect(auditAnchorAndHidden('<a href="https://line.me/R/ti/p/%40454foyks" data-xishi-cta="bad">x</a>', "mut-pct-store")).not.toEqual([]);
+    expect(auditAnchorAndHidden('<a href="https://evil.example/R/oaMessage/%40873axiro/?%E6%88%91%E8%A6%81%E6%B4%97%E9%9E%8B" data-xishi-cta="bad">x</a>', "mut-evil-host")).not.toEqual([]);
+    expect(auditAnchorAndHidden('<p>no booking link</p>', "mut-no-booking", true)).not.toEqual([]);
     expect(checkTextCompliance("符合CNS標準", "mut-cns")).not.toEqual([]);
     expect(checkTextCompliance("https://lin.ee/w8qGVqM", "mut-line-leak")).not.toEqual([]);
+    expect(checkTextCompliance("https://line.me/R/ti/p/%40454foyks", "mut-pct-leak")).not.toEqual([]);
+    expect(checkP16PricePairs("3 雙 NT$990", "mut-wrong-price")).not.toEqual([]);
+    expect(checkP16PricePairs("1 雙 NT$890、3 雙 NT$599", "mut-swapped-price", true)).not.toEqual([]);
+    expect(checkNoBareTwdMoney("1雙599含運", "mut-bare-twd")).not.toEqual([]);
+    const multiPFaq = extractDomFaqs(
+      '<article class="faq-item" data-aeo-faq="1"><h3>問？</h3><p>第一段。</p><p>管理室代寄可只裝袋。</p></article>'
+    );
+    expect(multiPFaq[0]?.answer).toBe("第一段。 管理室代寄可只裝袋。");
+    expect(multiPFaq[0]?.answer).not.toBe("第一段。");
   });
 
   it("隔離建置 generatePublicSite 產出全部 25 篇 /xishi/*.html、PDF 與 sitemap.xml(698 override / 702 built)", async () => {

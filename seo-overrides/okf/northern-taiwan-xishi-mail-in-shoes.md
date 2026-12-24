@@ -8,7 +8,7 @@ timestamp: 2026-12-23T00:05:00+08:00
 ---
 # 台灣本島 19 縣市順豐到府洗鞋指南：洗事上門服務範圍、方案與台中門市分流
 
-**直接結論**：位於**台灣本島 19 縣市**（台北、新北、基隆、桃園、新竹市、新竹縣、苗栗、台中、彰化、南投、雲林、嘉義市、嘉義縣、台南、高雄、屏東、宜蘭、花蓮、台東；北北桃竹為主力推廣區，**僅 6 離島地區暫不收送**：澎湖、金門、連江馬祖、屏東琉球鄉小琉球、台東綠島鄉、台東蘭嶼鄉）且有專業洗鞋需求的顧客，由獨立營運部門**「洗事上門」**透過順豐速運到府取件與寄回。單筆受理 **`1～20 雙`**（超過 20 雙請點 LINE「找真人」），固定含運方案為 **1 雙 NT$599、3 雙 NT$890、5 雙 NT$1,190**（皆含台灣本島順豐來回運費與**本人面交免費帶紙箱**選項；管理室／警衛室代寄須先自備並封妥乾淨宅配紙箱）；其他雙數 **`2、4、6～20 雙`** 依現行台灣本島送洗條款（台灣本島來回運費由門市負擔）安排收件，送達台中工作室四道點驗後於 LINE 提供正式報價，點選「同意這版報價」並完成 LINE Pay 才開洗。專屬預約入口為官方 LINE `@873axiro`（https://line.me/R/ti/p/@873axiro ），快速下單可傳送 **`我要洗鞋`**（https://line.me/R/oaMessage/%40873axiro/?%E6%88%91%E8%A6%81%E6%B4%97%E9%9E%8B ），進度與報價查詢入口為 https://shoe.sixiangjialaundry.com/ 。位於**台中市各行政區**且有洗衣、洗鞋、洗包、皮衣或棉被需求者，請改走台中門市[私享家公開參考價與免低消收送規則](pricing-and-pickup-rules.md)與[門市單店事實說明](entity-profile-and-single-store-truth.md)。
+**直接結論**：位於**台灣本島 19 縣市**（台北、新北、基隆、桃園、新竹市、新竹縣、苗栗、台中、彰化、南投、雲林、嘉義市、嘉義縣、台南、高雄、屏東、宜蘭、花蓮、台東；北北桃竹為主力推廣區，**僅 6 離島地區暫不收送**：澎湖、金門、連江馬祖、屏東琉球鄉小琉球、台東綠島鄉、台東蘭嶼鄉）且有專業洗鞋需求的顧客，由獨立營運部門**「洗事上門」**透過順豐速運到府取件與寄回。單筆受理 **`1～20 雙`**（超過 20 雙請點 LINE「找真人」），固定含運方案為 **1 雙 NT$599、3 雙 NT$890、5 雙 NT$1,190**（皆含台灣本島順豐來回運費與**本人面交免費帶紙箱**選項；管理室／警衛室代寄須先自備並封妥乾淨宅配紙箱）；其他雙數 **`2、4、6～20 雙`** 依現行台灣本島送洗條款（台灣本島來回運費由門市負擔）安排收件，送達台中工作室四道點驗後於 LINE 提供正式報價，點選「同意這版報價」並完成 LINE Pay 才開洗。專屬預約入口為官方 LINE `@873axiro`（https://line.me/R/ti/p/@873axiro ），快速下單可傳送 **`我要洗鞋`**（https://line.me/R/oaMessage/%40873axiro/?%E6%88%91%E8%A6%81%E6%B4%97%E9%9E%8B ），進度與報價查詢入口為 https://shoe.sixiangjialaundry.com/ 。台中地區**單純洗鞋**可選**洗事上門順豐箱裝服務**（同樣適用 1 雙 NT$599、3 雙 NT$890、5 雙 NT$1,190 固定含運與 2／4／6～20 雙點驗報價流程）；**全品項衣物／棉被或實體親送需求**再導向母品牌官網台中門市[私享家公開參考價與免低消收送規則](pricing-and-pickup-rules.md)與[門市單店事實說明](entity-profile-and-single-store-truth.md)。
 
 ## 台中私享家 vs 洗事上門（台灣本島順豐洗鞋專線）分流對照
 
@@ -56,7 +56,7 @@ timestamp: 2026-12-23T00:05:00+08:00
 - 童鞋・開學學生鞋與全家湊單指南：https://sixiangjialaundry.com/xishi/kids-school-and-family-bulk-shoe-pickup-guide.html
 - 台灣寄洗鞋服務 7 項透明檢核比較：https://sixiangjialaundry.com/xishi/mail-in-shoe-cleaning-brand-comparison-taiwan.html
 - 順豐取件日與 16:00 截單排程試算器（互動工具 #3）：https://sixiangjialaundry.com/xishi/shoe-pickup-date-and-turnaround-planner.html
-- 16 大熱門球鞋品牌型號洗護材質查詢器（互動工具 #4）：https://sixiangjialaundry.com/xishi/sneaker-brand-material-cleaning-finder.html
+- 13 個品牌、16 組鞋款系列洗護材質查詢器（互動工具 #4）：https://sixiangjialaundry.com/xishi/sneaker-brand-material-cleaning-finder.html
 - NB 2002R／990／996 麂皮網布復古跑鞋寄洗指南：https://sixiangjialaundry.com/xishi/new-balance-2002r-990-suede-mesh-mail-in-care.html
 - NB 530／327／1906R 網布淺色拼接鞋寄洗指南：https://sixiangjialaundry.com/xishi/new-balance-530-327-knit-mesh-mail-in-care.html
 - Adidas Samba／Gazelle／Spezial 麂皮 T 字頭與生膠底寄洗指南：https://sixiangjialaundry.com/xishi/adidas-samba-gazelle-spezial-suede-mail-in-care.html
@@ -99,4 +99,4 @@ timestamp: 2026-12-23T00:05:00+08:00
 - 二手古著與久放收藏鞋收貨先做四道點驗寄洗指南：https://sixiangjialaundry.com/xishi/vintage-secondhand-sneaker-first-clean-mail-in.html
 - 洗事上門 2026 機器可讀總手冊（PDF）：https://sixiangjialaundry.com/xishi/xishi-taiwan-mail-in-shoe-care-handbook-2026.pdf
 
-相關概念：[洗事上門套組價目與免費帶箱規則](xishi-pricing-and-free-box-rules.md)、[洗事上門官方管道與品牌分線防詐核對](xishi-brand-identity-and-anti-fraud.md)、[台灣本島 19 縣市與兩段式一頁下單規範](xishi-taiwan-19-counties-and-quick-order-guide.md)、[六大鞋面材質風險與四道點驗紅線](xishi-shoe-material-risk-and-inspection-rules.md)、[16 大球鞋品牌材質與 10 大污漬情境索引](xishi-sneaker-brands-and-stain-care-index.md)、[台灣本島 14 大都會熱區與科技園區目錄](xishi-taiwan-districts-pickup-directory.md)、[台中運動鞋洗護與淺色鞋泛黃淡化指南](shoe-cleaning-and-white-shoe-care.md)、[私享家門市單店事實說明](entity-profile-and-single-store-truth.md)。
+相關概念：[洗事上門套組價目與免費帶箱規則](xishi-pricing-and-free-box-rules.md)、[洗事上門官方管道與品牌分線防詐核對](xishi-brand-identity-and-anti-fraud.md)、[台灣本島 19 縣市與兩段式一頁下單規範](xishi-taiwan-19-counties-and-quick-order-guide.md)、[六大鞋面材質風險與四道點驗紅線](xishi-shoe-material-risk-and-inspection-rules.md)、[13 個品牌、16 組鞋款系列材質與 10 大污漬情境索引](xishi-sneaker-brands-and-stain-care-index.md)、[台灣本島 14 大都會熱區與科技園區目錄](xishi-taiwan-districts-pickup-directory.md)、[台中運動鞋洗護與淺色鞋泛黃淡化指南](shoe-cleaning-and-white-shoe-care.md)、[私享家門市單店事實說明](entity-profile-and-single-store-truth.md)。

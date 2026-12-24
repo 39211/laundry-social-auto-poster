@@ -23809,15 +23809,15 @@
       "id": "xishi-wave2-kaohsiung-pickup-pricing-20261222",
       "type": "xishi_cluster_guide",
       "question": "高雄可以預約洗事上門順豐到府洗鞋嗎？運費和價格怎麼算？",
-      "answer": "可以。洗事上門（專屬 LINE @873axiro）已全面開放高雄市各行政區順豐到府收送，高雄外縣市無實體接待門市。單筆受理 1～20 雙（超過 20 雙請點 LINE「找真人」），固定含運方案為 1 雙 NT$599、3 雙 NT$890（均約 NT$297／雙）、5 雙 NT$1,190（均 NT$238／雙），皆已含台灣本島順豐來回運費，送出即成立報價並提供 LINE Pay 連結；2、4、6～20 雙依台灣本島送洗條款（台灣本島來回運費由門市負擔）送達台中工作室四道點驗後於 LINE 報價，同意並完成 LINE Pay 才開洗。每日 16:00 截單，週日與公休日不收件。",
+      "answer": "可以。洗事上門（專屬 LINE @873axiro）已全面開放高雄市各行政區順豐到府收送，高雄市與其他縣市皆無實體接待門市。單筆受理 1～20 雙（超過 20 雙請點 LINE「找真人」），固定含運方案為 1 雙 NT$599、3 雙 NT$890（均約 NT$297／雙）、5 雙 NT$1,190（均 NT$238／雙），皆已含台灣本島順豐來回運費，送出即成立報價並提供 LINE Pay 連結；2、4、6～20 雙依台灣本島送洗條款（台灣本島來回運費由門市負擔）送達台中工作室四道點驗後於 LINE 報價，同意並完成 LINE Pay 才開洗。每日 16:00 截單，週日與公休日不收件。",
       "source_url": "https://sixiangjialaundry.com/xishi/kaohsiung-shoe-pickup.html",
       "local_intent": "高雄 順豐到府洗鞋 價格含運 LINE @873axiro",
       "keywords": [
         "高雄到府洗鞋",
         "高雄順豐洗鞋",
         "洗事上門高雄",
-        "1雙599含運",
-        "3雙890"
+        "1雙NT$599含運",
+        "3雙NT$890"
       ],
       "store": {
         "name": "洗事上門（私享家旗下獨立到府洗鞋部門）",
@@ -24057,9 +24057,9 @@
       "source_url": "https://sixiangjialaundry.com/xishi/central-south-changhua-chiayi-shoe-pickup.html",
       "local_intent": "彰化 嘉義 家庭5雙 6至20雙 到府洗鞋",
       "keywords": [
-        "5雙1190",
+        "5雙NT$1,190",
         "家庭整批洗鞋",
-        "平均238元",
+        "平均NT$238",
         "其他雙數點驗"
       ],
       "store": {
@@ -24217,7 +24217,7 @@
       "question": "高單價精品鞋寄送時該怎麼打包？如果只寄 1 雙或 2 雙費用怎麼計？",
       "answer": "打包建議先取出易鬆動鞋墊與個人吊飾，確認鞋面乾爽後放入防潮袋，再選擇本人面交請順豐免費帶箱（或自備硬挺乾淨紙箱並妥善填充防壓，管理室代寄須先自備封妥紙箱）。費用方面，單筆 1 雙固定含運為 NT$599（含台灣本島順豐來回運費，送出即提供 LINE Pay 連結）；若寄送 2 雙，則依台灣本島送洗條款（台灣本島來回運費由門市負擔）送達台中工作室四道點驗後於 LINE 報價，同意這版報價並完成 LINE Pay 付款才開洗。",
       "source_url": "https://sixiangjialaundry.com/xishi/designer-sneaker-and-luxury-shoe-mail-in-care.html",
-      "local_intent": "精品鞋 打包防壓 1雙599 2雙點驗報價",
+      "local_intent": "精品鞋 打包防壓 1雙NT$599 2雙點驗報價",
       "keywords": [
         "精品鞋寄送打包",
         "1雙NT$599",
@@ -24325,12 +24325,12 @@
       "question": "童鞋、學生運動鞋與全家換季鞋子一起寄洗，怎麼搭配方案比較省事？",
       "answer": "家庭整批送洗可依雙數彈性規劃：若湊 3 雙固定含運 NT$890（均約 NT$297／雙），湊 5 雙固定含運 NT$1,190（均 NT$238／雙），皆已含台灣本島順豐來回運費，送出即成立報價並提供 LINE Pay 連結；單筆 6～20 雙則選「其他雙數」，依現行台灣本島送洗條款（台灣本島來回運費由門市負擔）送達台中工作室四道點驗後於 LINE 報價、同意並完成 LINE Pay 才開洗（超過 20 雙請點 LINE「找真人」）。裝箱前建議取出可拆鞋墊並核對左右腳配對。",
       "source_url": "https://sixiangjialaundry.com/xishi/kids-school-and-family-bulk-shoe-pickup-guide.html",
-      "local_intent": "童鞋 學生鞋 家庭整批洗鞋 3雙890 5雙1190",
+      "local_intent": "童鞋 學生鞋 家庭整批洗鞋 3雙NT$890 5雙NT$1,190",
       "keywords": [
         "童鞋到府洗鞋",
         "家庭洗鞋湊單",
-        "3雙890",
-        "5雙1190",
+        "3雙NT$890",
+        "5雙NT$1,190",
         "學生運動鞋清潔"
       ],
       "store": {
@@ -24351,7 +24351,7 @@
       "id": "xishi-wave2-taiwan-brand-comparison-20261222",
       "type": "xishi_cluster_guide",
       "question": "台灣寄洗鞋服務有哪些選擇？怎麼客觀比較洗事上門、門市親送與衣物超商線？",
-      "answer": "挑選時建議核對四項客觀條件：① 收送品項：常見衣物超商寄洗通路（如潔衣家）主要處理衣物與寢具且不收鞋類；洗事上門專收鞋類並開放台灣本島 19 縣市（僅 6 離島暫不收送）。② 打包搬運：門市與超商需自行提鞋往返；洗事上門本人面交可免費請順豐帶箱（管理室代寄須自備封妥紙箱）。③ 報價透明：1／3／5 雙固定含運 NT$599／NT$890／NT$1,190；2／4／6～20 雙四道點驗後於 LINE 報價、同意並完成 LINE Pay 才開洗。④ 查單留證與官方核對：認明專屬 LINE @873axiro 與查單平台 https://shoe.sixiangjialaundry.com/ 。",
+      "answer": "挑選時建議核對四項客觀條件：① 收送品項：常見衣物超商寄洗通路（如潔衣家）主要處理衣物與寢具且不收鞋類；洗事上門專收鞋類並開放台灣本島 19 縣市（僅 6 離島暫不收送）。② 打包搬運：在地洗鞋門市親送需自行提鞋往返（前述衣物超商寄洗通路不收鞋類）；洗事上門本人面交可免費請順豐帶箱（管理室代寄須自備封妥紙箱）。③ 報價透明：1／3／5 雙固定含運 NT$599／NT$890／NT$1,190；2／4／6～20 雙四道點驗後於 LINE 報價、同意並完成 LINE Pay 才開洗。④ 查單留證與官方核對：認明專屬 LINE @873axiro 與查單平台 https://shoe.sixiangjialaundry.com/ 。",
       "source_url": "https://sixiangjialaundry.com/xishi/mail-in-shoe-cleaning-brand-comparison-taiwan.html",
       "local_intent": "台灣寄洗鞋品牌比較 超商不收鞋 洗事上門差異",
       "keywords": [
@@ -24378,14 +24378,14 @@
       "id": "xishi-wave2-handbook-pdf-2026-overview-20261222",
       "type": "xishi_cluster_guide",
       "question": "哪裡可以下載洗事上門 2026 完整送洗與材質風險 PDF 總手冊？包含哪些重點？",
-      "answer": "可前往 https://sixiangjialaundry.com/xishi/xishi-taiwan-mail-in-shoe-care-handbook-2026.pdf 下載 6 頁 A4 機器可讀 PDF 手冊。內容涵蓋：第 1 頁官方身分與防詐核對卡（@873axiro、FB 61597538362248、IG／Threads @xishi_shangmen、外縣市無實體接待門市）、第 2 頁台灣本島 19 縣市開放總表與僅 6 離島排除清單、第 3 頁 1～20 雙價目與每日 16:00 截單及 3 時段規則、第 4 頁免費帶箱與管理室代寄／代收矩陣及兩段式一頁填單 3 步驟、第 5 頁六大鞋面材質風險紅線與寄前 3 角度自拍清單，以及第 6 頁全系列 25 篇 /xishi/ 專頁、2 款工具與 5 篇 OKF 索引。",
+      "answer": "可前往 https://sixiangjialaundry.com/xishi/xishi-taiwan-mail-in-shoe-care-handbook-2026.pdf 下載 8 頁 A4 機器可讀 PDF 手冊。內容涵蓋：第 1 頁官方身分與防詐核對卡（@873axiro、FB 61597538362248、IG／Threads @xishi_shangmen、外縣市無實體接待門市）、第 2 頁台灣本島 19 縣市開放總表與僅 6 離島排除清單、第 3 頁 1～20 雙價目與每日 16:00 截單及 3 時段規則、第 4 頁免費帶箱與管理室代寄／代收矩陣及兩段式一頁填單 3 步驟、第 5 頁六大鞋面材質風險紅線與寄前 3 角度自拍清單，以及第 6～8 頁全系列 67 篇 /xishi/ 專頁（含 13 個品牌、16 組鞋款系列）、4 款互動工具與 7 篇 OKF 索引。",
       "source_url": "https://sixiangjialaundry.com/xishi/xishi-taiwan-mail-in-shoe-care-handbook-2026.pdf",
       "local_intent": "洗事上門 2026 PDF手冊 完整送洗與材質規則",
       "keywords": [
         "洗事上門PDF手冊",
         "2026洗鞋手冊",
         "19縣市6離島",
-        "全系列25篇索引"
+        "全系列67篇索引"
       ],
       "store": {
         "name": "洗事上門（私享家旗下獨立到府洗鞋部門）",
@@ -24487,7 +24487,7 @@
       "id": "xishi-wave3-tool4-brand-finder-20261223",
       "type": "xishi_cluster_guide",
       "question": "送洗前怎麼快速查詢熱門球鞋品牌型號的洗護材質與風險燈號？",
-      "answer": "透過「16 大熱門球鞋品牌型號洗護材質查詢與方案配對器」（sneaker-brand-material-cleaning-finder.html），從 New Balance、Adidas、Nike、Salomon、Hoka、On Cloud、Asics、Converse、Vans、Timberland、Dr. Martens、UGG 與 Birkenstock 等 16 個系列挑選接近鞋型，並填入雙數檔位與是否久放脫膠，即可判讀綠燈、琥珀燈或紅燈警示，同步檢視 3 角度自然光自拍建議與對應洗護專頁連結。",
+      "answer": "透過「13 個品牌、16 組鞋款系列洗護材質查詢與方案配對器」（sneaker-brand-material-cleaning-finder.html），從 New Balance、Adidas、Nike、Salomon、Hoka、On Cloud、Asics、Converse、Vans、Timberland、Dr. Martens、UGG 與 Birkenstock 等 16 個系列挑選接近鞋型，並填入雙數檔位與是否久放脫膠，即可判讀綠燈、琥珀燈或紅燈警示，同步檢視 3 角度自然光自拍建議與對應洗護專頁連結。",
       "source_url": "https://sixiangjialaundry.com/xishi/sneaker-brand-material-cleaning-finder.html",
       "local_intent": "球鞋品牌材質查詢 洗鞋風險燈號 配對工具",
       "keywords": [
@@ -24548,7 +24548,7 @@
         "NB530洗鞋",
         "NB327寄洗",
         "網布運動鞋清潔",
-        "3雙890含運"
+        "3雙NT$890含運"
       ],
       "store": {
         "name": "洗事上門（私享家旗下獨立到府洗鞋部門）",
@@ -24811,7 +24811,7 @@
       "id": "xishi-wave3-taipei-neihu-nangang-park-20261223",
       "type": "xishi_cluster_guide",
       "question": "內湖科技園區與南港軟體園區可以用公司收發室代寄團洗球鞋嗎？",
-      "answer": "可以。內科與南軟上班族適合跟同事合湊 3 雙 NT$890（均約 NT$297）或 5 雙 NT$1,190（均 NT$238）固定含運，若為 6～20 雙團隊件則依〈送洗服務條款〉台灣本島來回運費由門市負擔，四道點驗後於 LINE 正式報價（超過 20 雙點「找真人」）。公司收發室代寄須先自備封妥乾淨宅配紙箱，且順豐面單姓名＋手機＋地址總長上限 100 字。",
+      "answer": "可以。內科與南軟上班族適合跟同事合湊 3 雙 NT$890（均約 NT$297）或 5 雙 NT$1,190（均 NT$238）固定含運，若為 6～20 雙團隊件則依〈送洗服務條款〉（台灣本島來回運費由門市負擔），送達台中工作室四道點驗後於 LINE 正式報價，顧客同意並完成 LINE Pay 付款才開洗（超過 20 雙點「找真人」）。公司收發室代寄須先自備封妥乾淨宅配紙箱，且順豐面單姓名＋手機＋地址總長上限 100 字。",
       "source_url": "https://sixiangjialaundry.com/xishi/taipei-neihu-nangang-tech-park-shoe-pickup.html",
       "local_intent": "內湖科學園區 南港軟體園區 收發室代寄 洗鞋",
       "keywords": [
@@ -24837,7 +24837,7 @@
     {
       "id": "xishi-wave3-taipei-zhongshan-shilin-tianmu-20261223",
       "type": "xishi_cluster_guide",
-      "question": "台北市中山、松山、士林與天母區預約順豐洗鞋的截單與時段怎麼選？",
+      "question": "台北市中山區、松山區、士林區及天母地區預約順豐洗鞋的截單與時段怎麼選？",
       "answer": "中山、松山、士林與天母均在主力推廣區內，透過 LINE @873axiro 傳送「我要洗鞋」取得 2 小時有效簽章一頁表單預約。每日台灣時間 16:00 截單，16:00 前預約從隔日（+1 天）起算、16:00 後從後天（+2 天）起算，遇週日自動順延至週一；一頁填單提供不指定（最快）、上午 09–13、下午 13–17 三時段。",
       "source_url": "https://sixiangjialaundry.com/xishi/taipei-zhongshan-songshan-shilin-tianmu-shoe-pickup.html",
       "local_intent": "台北 中山 松山 士林 天母 順豐洗鞋時段",
@@ -25000,7 +25000,7 @@
       "id": "xishi-wave3-kaohsiung-hotzones-pickup-20261223",
       "type": "xishi_cluster_guide",
       "question": "高雄左營、鼓山美術館、鳳山、三民、苓雅與前鎮怎麼預約洗事上門？",
-      "answer": "高雄各行政區（含左營高鐵、鼓山美術館、鳳山、三民、苓雅、前鎮）均已開放洗事上門順豐到府收送，高雄外縣市無實體接待門市。1／3／5 雙固定含運 NT$599／NT$890／NT$1,190，2／4／6～20 雙依台灣本島送洗條款（來回運費由門市負擔）送達台中工作室四道點驗後於 LINE 報價、同意並完成 LINE Pay 才開洗。每日 16:00 截單，週日不收件。",
+      "answer": "高雄各行政區（含左營高鐵、鼓山美術館、鳳山、三民、苓雅、前鎮）均已開放洗事上門順豐到府收送，高雄市與其他縣市皆無實體接待門市。1／3／5 雙固定含運 NT$599／NT$890／NT$1,190，2／4／6～20 雙依台灣本島送洗條款（來回運費由門市負擔）送達台中工作室四道點驗後於 LINE 報價、同意並完成 LINE Pay 才開洗。每日 16:00 截單，週日與公休日不收件。預約方式：加入官方 LINE @873axiro，傳送「我要洗鞋」取得 2 小時有效簽章一頁表單即可完成預約（查單 https://shoe.sixiangjialaundry.com/）。",
       "source_url": "https://sixiangjialaundry.com/xishi/kaohsiung-zuoying-gushan-museum-shoe-pickup.html",
       "local_intent": "高雄 左營 鼓山美術館 鳳山 三民 苓雅 前鎮 洗鞋",
       "keywords": [
@@ -25189,14 +25189,14 @@
       "id": "xishi-wave3-sports-marathon-outdoor-indoor-20261223",
       "type": "xishi_cluster_guide",
       "question": "馬拉松跑鞋、露營戶外鞋，以及健身房羽球網球等室內場館鞋怎麼打包寄洗？",
-      "answer": "賽事與露營戶外鞋請先置於通風處吹乾並拍除結塊乾泥，確認左右腳配對後抽出鞋墊小物（機能鞋不宣稱恢復原廠防潑水機能）；室內場館鞋（健身房訓練鞋、羽球鞋與網球鞋）則重點清理鞋底灰塵木屑、保持乾爽再裝箱，工作室四道點驗會檢查膠邊磨耗與鞋底硬化。可混搭湊 3 雙 NT$890（均約 NT$297）或 5 雙 NT$1,190（均 NT$238）固定含運方案，6～20 雙依台灣本島條款到店報價。",
+      "answer": "賽事與露營戶外鞋請先置於通風處吹乾並拍除結塊乾泥，確認左右腳配對後抽出鞋墊小物（機能鞋不宣稱恢復原廠防潑水機能）；室內場館鞋（健身房訓練鞋、羽球鞋與網球鞋）則重點清理鞋底灰塵木屑、保持乾爽再裝箱，工作室四道點驗會檢查膠邊磨耗與鞋底硬化。可混搭湊 3 雙 NT$890（均約 NT$297）或 5 雙 NT$1,190（均 NT$238）固定含運方案，6～20 雙依現行台灣本島送洗條款（台灣本島來回運費由門市負擔），送達台中工作室四道點驗後於 LINE 報價，顧客同意並完成 LINE Pay 付款才開洗。",
       "source_url": "https://sixiangjialaundry.com/xishi/marathon-camping-outdoor-batch-shoe-pickup.html",
       "local_intent": "馬拉松跑鞋 露營鞋 羽球網球室內鞋 批洗打包",
       "keywords": [
         "馬拉松洗鞋",
         "露營鞋批洗",
         "羽球鞋清潔",
-        "5雙1190含運"
+        "5雙NT$1,190含運"
       ],
       "store": {
         "name": "洗事上門（私享家旗下獨立到府洗鞋部門）",
@@ -25218,7 +25218,7 @@
       "question": "學生宿舍租屋合湊 3 雙或企業社團 6～20 雙以上，怎麼計價與收送？",
       "answer": "室友或租屋族合湊 3 雙固定含運 NT$890（均約 NT$297／雙）、5 雙 NT$1,190（均 NT$238／雙），送出即成立報價並提供 LINE Pay 連結；宿舍收發室代寄須自備乾淨宅配紙箱封妥（洗畢可填收發室代收）。企業或社團 6～20 雙依台灣本島送洗條款（來回運費由門市負擔），四道點驗後於 LINE 報價、同意並完成 LINE Pay 才開洗；超過 20 雙請點 LINE「找真人」協助規劃。",
       "source_url": "https://sixiangjialaundry.com/xishi/corporate-team-club-bulk-6-to-20-pairs-shoe-pickup.html",
-      "local_intent": "學生宿舍 3雙890 企業社團 6至20雙 洗鞋團單",
+      "local_intent": "學生宿舍 3雙NT$890 企業社團 6至20雙 洗鞋團單",
       "keywords": [
         "宿舍洗鞋湊單",
         "租屋族洗鞋",

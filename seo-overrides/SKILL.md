@@ -224,9 +224,9 @@ metadata:
   - 官方管道與防詐核對：https://sixiangjialaundry.com/okf/xishi-brand-identity-and-anti-fraud.md
   - 台灣本島 19 縣市與兩段式一頁下單規範：https://sixiangjialaundry.com/okf/xishi-taiwan-19-counties-and-quick-order-guide.md
   - 六大鞋面材質風險與四道點驗紅線：https://sixiangjialaundry.com/okf/xishi-shoe-material-risk-and-inspection-rules.md
-  - 16 大熱門球鞋品牌材質風險與 10 大污漬情境索引：https://sixiangjialaundry.com/okf/xishi-sneaker-brands-and-stain-care-index.md
+  - 13 個品牌、16 組鞋款系列材質風險與 10 大污漬情境索引：https://sixiangjialaundry.com/okf/xishi-sneaker-brands-and-stain-care-index.md
   - 台灣本島 14 大都會熱區與科技園區順豐收送目錄：https://sixiangjialaundry.com/okf/xishi-taiwan-districts-pickup-directory.md
-- **新增互動工具（Wave 3）**：Tool #3 順豐取件日與 16:00 截單排程試算器（https://sixiangjialaundry.com/xishi/shoe-pickup-date-and-turnaround-planner.html）、Tool #4 16 大熱門球鞋品牌型號洗護材質查詢器（https://sixiangjialaundry.com/xishi/sneaker-brand-material-cleaning-finder.html）。
+- **新增互動工具（Wave 3）**：Tool #3 順豐取件日與 16:00 截單排程試算器（https://sixiangjialaundry.com/xishi/shoe-pickup-date-and-turnaround-planner.html）、Tool #4 13 個品牌、16 組鞋款系列洗護材質查詢器（https://sixiangjialaundry.com/xishi/sneaker-brand-material-cleaning-finder.html）。
 
 ## 六、完整機器可讀知識庫入口
 
@@ -258,7 +258,7 @@ metadata:
 - 洗事上門雙數方案與費用試算器（Tool #1）：https://sixiangjialaundry.com/xishi/shoe-pickup-price-and-package-calculator.html
 - 洗事上門鞋款材質與受損風險前置快篩器（Tool #2）：https://sixiangjialaundry.com/xishi/shoe-material-and-damage-risk-triage-tool.html
 - 洗事上門順豐取件日與 16:00 截單排程試算器（Tool #3）：https://sixiangjialaundry.com/xishi/shoe-pickup-date-and-turnaround-planner.html
-- 洗事上門 16 大熱門球鞋品牌型號洗護材質查詢器（Tool #4）：https://sixiangjialaundry.com/xishi/sneaker-brand-material-cleaning-finder.html
+- 洗事上門 13 個品牌、16 組鞋款系列洗護材質查詢器（Tool #4）：https://sixiangjialaundry.com/xishi/sneaker-brand-material-cleaning-finder.html
 - 洗事上門 2026 機器可讀總手冊（PDF）：https://sixiangjialaundry.com/xishi/xishi-taiwan-mail-in-shoe-care-handbook-2026.pdf
 - 洗事上門官方主頁：https://sixiangjialaundry.com/xishi/
 - 洗事上門專屬 LINE 預約（`@873axiro` 傳「我要洗鞋」）：https://line.me/R/oaMessage/%40873axiro/?%E6%88%91%E8%A6%81%E6%B4%97%E9%9E%8B

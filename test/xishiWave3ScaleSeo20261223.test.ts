@@ -284,15 +284,14 @@ function findAffirmativeOfficialAuthClaims(text: string, label: string): string[
   const errors: string[] = [];
   const plain = stripStyleAndScript(text).replace(/<[^>]+>/gu, " ");
   const re = /(?:官方|原廠|品牌)(?:維修)?授權/gu;
+  const directNegationRe =
+    /(?:並非|不是|未獲|沒有|並無|絕無|亦無|(?<!毫)無(?!比|法|疑|奈|數|限|論|端|妨|須)|非(?!常|凡|但|議|難|法|洲))\s*(?:[A-Za-z0-9.&\s-]+(?:（[^）]{1,12}）|\([^)]{1,12}\))?(?:\s*或\s*(?:[A-Za-z0-9.&\s-]+)?)?)?(?:任何(?:鞋類)?品牌|品牌|原廠|官方)?\s*$/u;
   for (const m of plain.matchAll(re)) {
     const idx = m.index ?? 0;
     const beforeAll = plain.slice(Math.max(0, idx - 30), idx);
     const clauseBefore = beforeAll.split(/[。；！？，、\n]/u).at(-1) ?? beforeAll;
     const afterAll = plain.slice(idx + m[0].length, idx + m[0].length + 20);
-    const isNegated =
-      /(?:非(?!常|凡|但|議|難|法|洲)|並非|不是|不具|未獲|亦無|絕無|並無|毫無|無(?!比|法|疑|奈|數|限|論|端|妨|須))/u.test(
-        clauseBefore
-      );
+    const isNegated = directNegationRe.test(clauseBefore);
     const isQuestion = /嗎\s*[？?]/u.test(afterAll) && /是/u.test(clauseBefore);
     if (!isNegated && !isQuestion) {
       errors.push(`${label}: affirmative official auth claim "${clauseBefore}${m[0]}"`);
@@ -338,25 +337,60 @@ function checkNoBareTwdMoney(text: string, label: string): string[] {
   return errors;
 }
 
-function isXishiAnswerEntry(
-  a: { division?: string; id?: string; source_url?: string },
-  index: number
-): boolean {
+function isXishiAnswerEntry(a: { division?: string; id?: string; source_url?: string }): boolean {
   return (
-    index >= 933 ||
     a.division === "xishi" ||
     String(a.id ?? "").startsWith("xishi") ||
     String(a.source_url ?? "").includes("/xishi/")
   );
 }
 
+function getEnclosingSentence(text: string, startIdx: number, endIdx: number): string {
+  let s = startIdx;
+  while (s > 0 && !/[。；！？\n]/u.test(text[s - 1]!)) s--;
+  let e = endIdx;
+  while (e < text.length && !/[。；！？\n]/u.test(text[e]!)) e++;
+  return text.slice(s, e);
+}
+
+function extractXishiGuardText(html: string): string {
+  const parts: string[] = [];
+  for (const m of html.matchAll(/<meta\b[^>]*>/giu)) {
+    const attrs = parseStartTagAttributes(m[0]);
+    const key = String(attrs.get("name") ?? attrs.get("property") ?? "").toLowerCase();
+    const content = attrs.get("content");
+    if (typeof content === "string" && (key === "description" || key.startsWith("og:") || key.startsWith("twitter:"))) {
+      parts.push(content);
+    }
+  }
+  for (const m of html.matchAll(/<script\b[^>]*type\s*=\s*["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/giu)) {
+    if (m[1]) parts.push(m[1]);
+  }
+  const visible = decodeHtmlEntities(stripStyleAndScript(html).replace(/<[^>]+>/gu, " "));
+  parts.push(visible);
+  return parts.join("\n");
+}
+
 function findXishiSundayWithoutHoliday(text: string, label: string): string[] {
   const errors: string[] = [];
   for (const m of text.matchAll(/週日.{0,4}順延(?:至)?週一|順延(?:至)?週一/gu)) {
     const idx = m.index ?? 0;
-    const ctx = text.slice(Math.max(0, idx - 18), Math.min(text.length, idx + m[0].length + 18));
-    if (!/(?:公休|下一個開放|開放日|開放收件日)/u.test(ctx)) {
-      errors.push(`${label}: sunday shift missing holiday wording: "${ctx.replace(/\s+/gu, " ")}"`);
+    const sentence = getEnclosingSentence(text, idx, idx + m[0].length);
+    const hasBoth = sentence.includes("公休") && /(?:下一個開放|順延至下一個)/u.test(sentence);
+    if (!hasBoth) {
+      errors.push(`${label}: sunday shift missing same-sentence holiday+next-open wording: "${sentence.replace(/\s+/gu, " ").trim()}"`);
+    }
+  }
+  return errors;
+}
+
+function find1600AfterWithoutInclusive(text: string, label: string): string[] {
+  const errors: string[] = [];
+  for (const m of text.matchAll(/16:00\s*後/gu)) {
+    const idx = m.index ?? 0;
+    const sentence = getEnclosingSentence(text, idx, idx + m[0].length);
+    if (!/(?:（含整點）|\(含整點\))/u.test(sentence)) {
+      errors.push(`${label}: "16:00 後" missing (含整點) in same sentence: "${sentence.replace(/\s+/gu, " ").trim()}"`);
     }
   }
   return errors;
@@ -376,14 +410,8 @@ function findFreeBoxWithoutInPerson(text: string, label: string): string[] {
     const isGuideRef =
       /(?:沒紙箱[・]?|價目與|打包與順豐|同意報價與)$/u.test(before) ||
       /^(?:規則|與管理室|流程|與雨天|與防潮|與封箱|・雨天)/u.test(after);
-    if (
-      !isNegated &&
-      !isQuestion &&
-      !isTableHeader &&
-      !isGuideRef &&
-      !/(?:本人|面交|親交)/u.test(before) &&
-      !/(?:限本人|限面交|限預約本人)/u.test(after)
-    ) {
+    const hasInPersonOwner = /本人/u.test(before) || /(?:限本人|限預約本人)/u.test(after);
+    if (!isNegated && !isQuestion && !isTableHeader && !isGuideRef && !hasInPersonOwner) {
       errors.push(`${label}: 免費帶箱 missing 本人 qualifier in preceding 25 chars: "${before}${m[0]}"`);
     }
   }
@@ -1154,9 +1182,9 @@ describe("洗事上門 Wave 3 規模化 SEO／AEO／GEO／Tool #3 & #4／共用 
     const tail30 = ansJson.answers.slice(957, 987);
     expect(tail30).toHaveLength(30);
     expect(new Set(tail30.map((a) => a.id)).size).toBe(30);
-    for (const [offset, a] of tail30.entries()) {
+    for (const a of tail30) {
       expect(a.id.startsWith("xishi-wave3-"), a.id).toBe(true);
-      expect(isXishiAnswerEntry(a, 957 + offset), a.id).toBe(true);
+      expect(isXishiAnswerEntry(a), a.id).toBe(true);
       expect(a.store, `${a.id} store mismatch with answers[871]`).toEqual(refStore);
       expect(checkTextCompliance(JSON.stringify(a), `answers:${a.id}`), a.id).toEqual([]);
       expect(checkP16PricePairs(`${a.question} ${a.answer}`, `answers:${a.id}`), a.id).toEqual([]);
@@ -1245,6 +1273,8 @@ describe("洗事上門 Wave 3 規模化 SEO／AEO／GEO／Tool #3 & #4／共用 
     expect(assertFailClosedControl('<button id="xp-copy-btn" aria-disabled="true">', "mut-aria-only").some((e) => e.includes("missing native disabled"))).toBe(true);
     expect(findAffirmativeOfficialAuthClaims("<p>本服務提供 Nike 官方授權洗護。</p>", "mut-auth-yes").some((e) => e.includes("affirmative official auth claim"))).toBe(true);
     expect(findAffirmativeOfficialAuthClaims("<p>本店非常榮幸獲得 Nike 官方授權。</p>", "mut-auth-very").some((e) => e.includes("affirmative official auth claim"))).toBe(true);
+    expect(findAffirmativeOfficialAuthClaims("<p>本店毫無疑問已獲 Nike 官方授權。</p>", "mut-auth-doubtless").some((e) => e.includes("affirmative official auth claim"))).toBe(true);
+    expect(findAffirmativeOfficialAuthClaims("<p>本店無比榮幸獲 Nike 官方授權。</p>", "mut-auth-incomp").some((e) => e.includes("affirmative official auth claim"))).toBe(true);
     expect(findAffirmativeOfficialAuthClaims("<p>非 Nike 官方授權維修中心。</p>", "mut-auth-no")).toEqual([]);
     expect(findAffirmativeOfficialAuthClaims("<h3>洗事上門是 Vans 官方授權的保養店嗎？</h3>", "mut-auth-q")).toEqual([]);
     expect(checkP16PricePairs("3 雙 NT$990", "mut-wrong-price").some((e) => e.includes("3 雙 NT$990"))).toBe(true);
@@ -1253,7 +1283,21 @@ describe("洗事上門 Wave 3 規模化 SEO／AEO／GEO／Tool #3 & #4／共用 
     expect(checkNoBareTwdMoney("3 雙 890 含運", "mut-bare-twd").some((e) => e.includes('"890"'))).toBe(true);
     expect(checkNoBareTwdMoney("1 雙 $599", "mut-dollar-no-nt").some((e) => e.includes('"599"'))).toBe(true);
     expect(findXishiSundayWithoutHoliday("16:00 後遇週日順延至週一。", "mut-sun").some((e) => e.includes("sunday shift"))).toBe(true);
+    expect(findXishiSundayWithoutHoliday("遇週日順延至週一。門市週二公休。", "mut-sun-cross-sent").some((e) => e.includes("sunday shift"))).toBe(true);
+    expect(find1600AfterWithoutInclusive("16:00 後最快後天取件。", "mut-1600-bare").some((e) => e.includes("missing (含整點)"))).toBe(true);
+    expect(find1600AfterWithoutInclusive("16:00 起（含整點）最快後天取件。", "allow-1600-inc")).toEqual([]);
     expect(findFreeBoxWithoutInPerson("可免費帶紙箱寄出。", "mut-box").some((e) => e.includes("missing 本人"))).toBe(true);
+    expect(findFreeBoxWithoutInPerson("面交免費帶箱", "mut-box-mj").some((e) => e.includes("missing 本人"))).toBe(true);
+    expect(findFreeBoxWithoutInPerson("限面交免費帶紙箱", "mut-box-lmj").some((e) => e.includes("missing 本人"))).toBe(true);
+    expect(findFreeBoxWithoutInPerson("親交可免費帶箱", "mut-box-qj").some((e) => e.includes("missing 本人"))).toBe(true);
+    expect(findFreeBoxWithoutInPerson("本人面交可免費帶紙箱。", "allow-box-self")).toEqual([]);
+    const mainBrandAt987 = { division: "main", id: "main-shoe-987", source_url: `${SITE}/guides/shoe.html`, answer: "單雙 $599" };
+    expect(isXishiAnswerEntry(mainBrandAt987)).toBe(false);
+    const guardScopeSample = extractXishiGuardText(
+      '<head><meta name="description" content="16:00 後最快後天取件。"/><script type="application/ld+json">{"d":"面交免費帶箱"}</script><script>var s="16:00 後";</script></head><body><p>正常</p></body>'
+    );
+    expect(find1600AfterWithoutInclusive(guardScopeSample, "mut-meta-1600").some((e) => e.includes("missing (含整點)"))).toBe(true);
+    expect(findFreeBoxWithoutInPerson(guardScopeSample, "mut-ld-box").some((e) => e.includes("missing 本人"))).toBe(true);
     expect(INDEPENDENT_TOOL4_MODEL_MAP["nb-2002r-990"]?.slug).not.toContain("adidas");
     const multiPFaq = extractDomFaqs(
       '<article class="faq-item" data-aeo-faq="1"><h3>問？</h3><p>原回答。</p><p>管理室代寄可只裝袋。</p></article>'
@@ -1262,13 +1306,15 @@ describe("洗事上門 Wave 3 規模化 SEO／AEO／GEO／Tool #3 & #4／共用 
     expect(multiPFaq[0]?.answer).not.toBe("原回答。");
   });
 
-  it("class-level 回歸防線：xishi 全資產禁裸「順延至週一」與無「本人」限定之「免費帶(紙)箱」", () => {
+  it("class-level 回歸防線：xishi 全資產（含 meta/JSON-LD）禁裸「順延至週一」、無「本人」限定之「免費帶(紙)箱」與無「含整點」之「16:00 後」", () => {
     const sundayHits: string[] = [];
     const freeBoxHits: string[] = [];
+    const cutoffHits: string[] = [];
     for (const file of ALL_67_XISHI_FILES) {
-      const text = stripStyleAndScript(readRel(`seo-overrides/xishi/${file}`)).replace(/<[^>]+>/gu, " ");
+      const text = extractXishiGuardText(readRel(`seo-overrides/xishi/${file}`));
       sundayHits.push(...findXishiSundayWithoutHoliday(text, `xishi/${file}`));
       freeBoxHits.push(...findFreeBoxWithoutInPerson(text, `xishi/${file}`));
+      cutoffHits.push(...find1600AfterWithoutInclusive(text, `xishi/${file}`));
     }
     const okfPaths = [
       "seo-overrides/okf/northern-taiwan-xishi-mail-in-shoes.md",
@@ -1281,15 +1327,19 @@ describe("洗事上門 Wave 3 規模化 SEO／AEO／GEO／Tool #3 & #4／共用 
       const text = readRel(rel);
       sundayHits.push(...findXishiSundayWithoutHoliday(text, rel));
       freeBoxHits.push(...findFreeBoxWithoutInPerson(text, rel));
+      cutoffHits.push(...find1600AfterWithoutInclusive(text, rel));
     }
     const llmsTxtXishi = readRel("seo-overrides/llms.txt").split(/\r?\n/u).filter((l) => l.includes("/xishi/") || l.includes("洗事上門")).join("\n");
     sundayHits.push(...findXishiSundayWithoutHoliday(llmsTxtXishi, "llms.txt"));
     freeBoxHits.push(...findFreeBoxWithoutInPerson(llmsTxtXishi, "llms.txt"));
+    cutoffHits.push(...find1600AfterWithoutInclusive(llmsTxtXishi, "llms.txt"));
     const llmsFullInd = readRel("seo-overrides/llms-full.txt").slice(readRel("seo-overrides/llms-full.txt").indexOf("## Independent Division:"));
     sundayHits.push(...findXishiSundayWithoutHoliday(llmsFullInd, "llms-full.txt:IndependentDivision"));
     freeBoxHits.push(...findFreeBoxWithoutInPerson(llmsFullInd, "llms-full.txt:IndependentDivision"));
+    cutoffHits.push(...find1600AfterWithoutInclusive(llmsFullInd, "llms-full.txt:IndependentDivision"));
     expect(sundayHits).toEqual([]);
     expect(freeBoxHits).toEqual([]);
+    expect(cutoffHits).toEqual([]);
   });
 
   it("隔離建置 generatePublicSite 產出全部 67 篇 /xishi/*.html、xishi-page.css、2026 PDF 與 sitemap.xml(698 override / 702 built)", async () => {

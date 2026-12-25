@@ -380,8 +380,12 @@ function extractXishiGuardText(html: string): string {
       parts.push(content);
     }
   }
-  for (const m of html.matchAll(/<script\b[^>]*type\s*=\s*["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/giu)) {
-    if (m[1]) parts.push(m[1]);
+  for (const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/giu)) {
+    const attrs = parseStartTagAttributes(`<script ${m[1] ?? ""}>`);
+    const typeVal = attrs.get("type");
+    if (typeof typeVal === "string" && typeVal.trim().toLowerCase() === "application/ld+json" && m[2]) {
+      parts.push(m[2]);
+    }
   }
   const visible = decodeHtmlEntities(stripStyleAndScript(html).replace(/<[^>]+>/gu, " "));
   parts.push(visible);
@@ -390,12 +394,15 @@ function extractXishiGuardText(html: string): string {
 
 function findXishiSundayWithoutHoliday(text: string, label: string): string[] {
   const errors: string[] = [];
-  for (const m of text.matchAll(/週日.{0,4}順延(?:至)?週一|順延(?:至)?週一/gu)) {
-    const idx = m.index ?? 0;
-    const sentence = getEnclosingSentence(text, idx, idx + m[0].length);
-    const hasBoth = sentence.includes("公休") && /(?:下一個開放|順延至下一個)/u.test(sentence);
-    if (!hasBoth) {
-      errors.push(`${label}: sunday shift missing same-sentence holiday+next-open wording: "${sentence.replace(/\s+/gu, " ").trim()}"`);
+  for (const rawSentence of text.split(/[。；！？\n]+/u)) {
+    const sentence = rawSentence.trim();
+    if (!sentence) continue;
+    for (const m of sentence.matchAll(/週日.{0,4}順延(?:至)?週一|順延(?:至)?週一/gu)) {
+      const hasBoth = sentence.includes("公休") && /(?:下一個開放|順延至下一個)/u.test(sentence);
+      if (!hasBoth) {
+        errors.push(`${label}: sunday shift missing same-sentence holiday+next-open wording: "${sentence.replace(/\s+/gu, " ")}"`);
+      }
+      break;
     }
   }
   return errors;
@@ -405,12 +412,23 @@ function find1600AfterWithoutInclusive(text: string, label: string): string[] {
   const errors: string[] = [];
   for (const m of text.matchAll(/16:00\s*後/gu)) {
     const idx = m.index ?? 0;
-    const sentence = getEnclosingSentence(text, idx, idx + m[0].length);
-    if (!/(?:（含整點）|\(含整點\))/u.test(sentence)) {
-      errors.push(`${label}: "16:00 後" missing (含整點) in same sentence: "${sentence.replace(/\s+/gu, " ").trim()}"`);
+    const immediateAfter = text.slice(idx + m[0].length, idx + m[0].length + 12);
+    if (!/^[^，。；！？\d]{0,4}[（(]含整點[)）]/u.test(immediateAfter)) {
+      const sentence = getEnclosingSentence(text, idx, idx + m[0].length);
+      errors.push(`${label}: "16:00 後" missing (含整點) immediately after match: "${sentence.replace(/\s+/gu, " ").trim()}"`);
     }
   }
   return errors;
+}
+
+function hasValidSelfOwnerQualifier(before: string, after: string): boolean {
+  if (/(?:非|不是|並非)(?:預約)?本人/u.test(before)) return false;
+  for (const bm of before.matchAll(/本人/gu)) {
+    const idx = bm.index ?? 0;
+    const pre = before.slice(Math.max(0, idx - 4), idx);
+    if (!/(?:非|不是|並非|非預約)$/u.test(pre)) return true;
+  }
+  return /(?:^|[^非])限(?:預約)?本人/u.test(after);
 }
 
 function findFreeBoxWithoutInPerson(text: string, label: string): string[] {
@@ -427,7 +445,7 @@ function findFreeBoxWithoutInPerson(text: string, label: string): string[] {
     const isGuideRef =
       /(?:沒紙箱[・]?|價目與|打包與順豐|同意報價與)$/u.test(before) ||
       /^(?:規則|與管理室|流程|與雨天|與防潮|與封箱|・雨天)/u.test(after);
-    const hasInPersonOwner = /本人/u.test(before) || /(?:限本人|限預約本人)/u.test(after);
+    const hasInPersonOwner = hasValidSelfOwnerQualifier(before, after);
     if (!isNegated && !isQuestion && !isTableHeader && !isGuideRef && !hasInPersonOwner) {
       errors.push(`${label}: 免費帶箱 missing 本人 qualifier in preceding 25 chars: "${before}${m[0]}"`);
     }
@@ -938,20 +956,31 @@ describe("洗事上門 Wave 2 SEO／AEO／GEO／Tool #2／PDF／OKF 驗證（202
     expect(checkNoBareTwdMoney("1 雙 $599", "mut-dollar-no-nt").some((e) => e.includes('"599"'))).toBe(true);
     expect(findXishiSundayWithoutHoliday("16:00 後遇週日順延至週一。", "mut-sun").some((e) => e.includes("sunday shift"))).toBe(true);
     expect(findXishiSundayWithoutHoliday("遇週日順延至週一。門市週二公休。", "mut-sun-cross-sent").some((e) => e.includes("sunday shift"))).toBe(true);
+    expect(findXishiSundayWithoutHoliday("公休日順延至下一個開放日，週日呢？順延至週一。", "mut-sun-cross-q").some((e) => e.includes("sunday shift"))).toBe(true);
     expect(find1600AfterWithoutInclusive("16:00 後最快後天取件。", "mut-1600-bare").some((e) => e.includes("missing (含整點)"))).toBe(true);
+    expect(find1600AfterWithoutInclusive("12:00 起（含整點）開放預約，16:00 後停止收件。", "mut-1600-far").some((e) => e.includes("missing (含整點)"))).toBe(true);
     expect(find1600AfterWithoutInclusive("16:00 起（含整點）最快後天取件。", "allow-1600-inc")).toEqual([]);
+    expect(find1600AfterWithoutInclusive("16:00 後（含整點）最快後天取件。", "allow-1600-after-inc")).toEqual([]);
     expect(findFreeBoxWithoutInPerson("可免費帶紙箱寄出。", "mut-box").some((e) => e.includes("missing 本人"))).toBe(true);
     expect(findFreeBoxWithoutInPerson("面交免費帶箱", "mut-box-mj").some((e) => e.includes("missing 本人"))).toBe(true);
     expect(findFreeBoxWithoutInPerson("限面交免費帶紙箱", "mut-box-lmj").some((e) => e.includes("missing 本人"))).toBe(true);
     expect(findFreeBoxWithoutInPerson("親交可免費帶箱", "mut-box-qj").some((e) => e.includes("missing 本人"))).toBe(true);
-    expect(findFreeBoxWithoutInPerson("本人面交可免費帶紙箱。", "allow-box-self")).toEqual([]);
+    expect(findFreeBoxWithoutInPerson("非本人面交也可免費帶箱。", "mut-box-not-self").some((e) => e.includes("missing 本人"))).toBe(true);
+    expect(findFreeBoxWithoutInPerson("限預約本人面交可免費帶紙箱。", "allow-box-self")).toEqual([]);
     const mainBrandAt987 = { division: "main", id: "main-shoe-987", source_url: `${SITE}/guides/shoe.html`, answer: "單雙 $599" };
     expect(isXishiAnswerEntry(mainBrandAt987)).toBe(false);
-    const guardScopeSample = extractXishiGuardText(
-      '<head><meta name="description" content="16:00 後最快後天取件。"/><script type="application/ld+json">{"d":"面交免費帶箱"}</script><script>var s="16:00 後";</script></head><body><p>正常</p></body>'
+    const metaOnlyText = extractXishiGuardText(
+      '<head><meta name="description" content="16:00 後最快後天取件。"/></head><body><p>正常</p></body>'
     );
-    expect(find1600AfterWithoutInclusive(guardScopeSample, "mut-meta-1600").some((e) => e.includes("missing (含整點)"))).toBe(true);
-    expect(findFreeBoxWithoutInPerson(guardScopeSample, "mut-ld-box").some((e) => e.includes("missing 本人"))).toBe(true);
+    expect(find1600AfterWithoutInclusive(metaOnlyText, "mut-meta-only").some((e) => e.includes("missing (含整點)"))).toBe(true);
+    const nonLdScriptOnlyText = extractXishiGuardText(
+      '<head><meta name="description" content="正常"/><script>var s="16:00 後";</script></head><body><p>正常</p></body>'
+    );
+    expect(find1600AfterWithoutInclusive(nonLdScriptOnlyText, "allow-non-ld-script")).toEqual([]);
+    const unquotedLdText = extractXishiGuardText(
+      '<script type=application/ld+json>{"description":"面交免費帶箱"}</script>'
+    );
+    expect(findFreeBoxWithoutInPerson(unquotedLdText, "mut-unquoted-ld").some((e) => e.includes("missing 本人"))).toBe(true);
     const multiPFaq = extractDomFaqs(
       '<article class="faq-item" data-aeo-faq="1"><h3>問？</h3><p>第一段。</p><p>管理室代寄可只裝袋。</p></article>'
     );

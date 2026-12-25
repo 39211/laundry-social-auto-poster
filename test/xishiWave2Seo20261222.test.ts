@@ -10,7 +10,9 @@ import { generatePublicSite, XISHI_LLMS_JSONL_RECORDS } from "../src/generatePub
 
 const ROOT = resolve(import.meta.dirname, "..");
 const SITE = "https://sixiangjialaundry.com";
-const PYTHON_EXE = "C:\\Users\\cyc39\\AppData\\Local\\Python\\pythoncore-3.14-64\\python.exe";
+const LOCAL_WIN_PYTHON = "C:\\Users\\cyc39\\AppData\\Local\\Python\\pythoncore-3.14-64\\python.exe";
+const PYTHON_EXE =
+  process.env.PYTHON || (existsSync(LOCAL_WIN_PYTHON) ? LOCAL_WIN_PYTHON : process.platform === "win32" ? "python" : "python3");
 const OA_MESSAGE_URL = "oaMessage/%40873axiro/?%E6%88%91%E8%A6%81%E6%B4%97%E9%9E%8B";
 const HANDBOOK_PDF_NAME = "xishi-taiwan-mail-in-shoe-care-handbook-2026.pdf";
 const TOOL2_FILE = "shoe-material-and-damage-risk-triage-tool.html";
@@ -827,7 +829,8 @@ describe("洗事上門 Wave 2 SEO／AEO／GEO／Tool #2／PDF／OKF 驗證（202
     const rawOut = execFileSync(PYTHON_EXE, ["-c", pyCode, pdfPath], {
       encoding: "utf8",
       windowsHide: true,
-      maxBuffer: 16 * 1024 * 1024
+      maxBuffer: 16 * 1024 * 1024,
+      env: { ...process.env, PYTHONUTF8: "1" }
     });
     const parsed = JSON.parse(rawOut) as { pages: number; text: string };
     expect(parsed.pages).toBeGreaterThanOrEqual(4);

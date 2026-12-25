@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { generatePublicSite } from "../src/generatePublicSite";
 import { repoRootFromHere } from "../scripts/check-sitemap-links";
 
-const TITLE = "合成皮掉屑處理：先停手、留屑，清潔補不回已掉的皮膜｜私享家洗衣店";
+const TITLE = "合成皮掉屑脫皮怎麼處理？先停手留屑・洗不回皮膜界線｜私享家洗衣店";
 /** 2026-11-10 核定 lead 第一句。舊開頭仍緊接在這句後面。 */
 const LEAD_OPENING = "合成皮掉屑處理，第一步是停手：不乾擦、不濕擦、不用膠布黏，屑先收進透明袋。";
 /** answers.json 摘要未改，仍以這句開頭。 */

@@ -1432,8 +1432,8 @@ describe("2026-12-20 洗事上門 Wave 1 SEO / AEO / GEO / GA4 整合與突變�
     expect(sitemapLocs.length).toBeGreaterThanOrEqual(698);
     expect(sitemapLocs).toHaveLength(702);
     expect(sitemap).not.toContain(`<loc>${SITE}/xishi/index.html</loc>`);
-    expect(sitemap).toContain(`<loc>${SITE}/xishi/</loc><lastmod>2026-12-23</lastmod>`);
-    expect(aiSitemap).toContain(`<loc>${SITE}/xishi/</loc><lastmod>2026-12-23</lastmod>`);
+    expect(sitemap).toContain(`<loc>${SITE}/xishi/</loc><lastmod>2026-12-26</lastmod>`);
+    expect(aiSitemap).toContain(`<loc>${SITE}/xishi/</loc><lastmod>2026-12-26</lastmod>`);
 
     for (const file of ALL_13_FILES) {
       expect(existsSync(join(tempRoot, "docs/xishi", file)), file).toBe(true);

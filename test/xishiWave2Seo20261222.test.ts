@@ -680,7 +680,7 @@ describe("洗事上門 Wave 2 SEO／AEO／GEO／Tool #2／PDF／OKF 驗證（202
     const indexHtml = readRel("seo-overrides/xishi/index.html");
     const indexGraph = extractJsonLdGraph(indexHtml);
     const indexWebPage = indexGraph.find((n) => n["@type"] === "WebPage")!;
-    expect(indexWebPage.dateModified).toBe("2026-12-23");
+    expect(indexWebPage.dateModified).toBe("2026-12-26");
 
     for (const sub of ALL_24_SUBPAGES) {
       expect(indexHtml, `xishi/index.html missing link to ${sub}`).toContain(sub);

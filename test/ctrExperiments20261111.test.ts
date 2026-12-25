@@ -16,13 +16,14 @@ const PAGES = [
     websiteDescription: true
   },
   {
+    // 2026-12-26 owner-approved CTR refresh & old mobile number cleanup
     path: "guides/pu-leather-peeling.html",
-    title: "合成皮掉屑處理：先停手、留屑，清潔補不回已掉的皮膜｜私享家洗衣店",
+    title: "合成皮掉屑脫皮怎麼處理？先停手留屑・洗不回皮膜界線｜私享家洗衣店",
     description:
-      "合成皮掉屑處理：已經掉下的膜，清洗補不回去，用力擦還會帶起鬆的膜。先停手，把屑收進袋子，拍外層與內裡傳 LINE（@454foyks／0968327653），門市看過實品再說明；不保證恢復皮面，也不保證不再掉屑。",
+      "合成皮掉屑、脫皮是表面膜水解老化，清洗補不回，擦拭會帶起鬆膜。停手把屑收進透明袋，拍外層內裡傳 LINE @454foyks（04-2452-7411）評估，免費收送、沒有最低消費。",
     h1: "<h1>合成皮掉屑怎麼處理？脫皮先停手，能做與不能做</h1>",
     line: 9,
-    phone: 1
+    phone: 0
   },
   {
     path: "guides/sticky-bag-lining.html",

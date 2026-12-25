@@ -176,4 +176,42 @@ describe("2026-12-26 SXJ + Xishi CTR 翻新、OKF 110 校正與獨立 /xishi/sit
     const freeBoxTitle = meta(readOv("xishi/inspection-quote-and-free-box-guide.html"), /<title>([^<]*)<\/title>/u);
     expect(freeBoxTitle).toContain("本人免費帶箱");
   });
+
+  it("8 份公開 AI/LLM 探索檔已清零舊手機 0968327653 與 +886-968-327-653，且結構與位元組一致", () => {
+    const seoDir = join(repoRootFromHere(), "seo-overrides");
+    const legacyRe = /0968[-\s]?327[-\s]?653|\+886[-\s]?968[-\s]?327[-\s]?653/u;
+    const files = [
+      "ai-discovery.json",
+      ".well-known/ai.json",
+      "answers.json",
+      "knowledge-graph.json",
+      "llms.txt",
+      ".well-known/llms.txt",
+      "llms-full.txt",
+      "services.json"
+    ] as const;
+
+    for (const rel of files) {
+      const txt = readFileSync(join(seoDir, rel), "utf8");
+      expect(txt, rel).not.toMatch(legacyRe);
+      if (rel.endsWith(".json")) {
+        expect(() => JSON.parse(txt), rel).not.toThrow();
+      }
+    }
+
+    expect(Buffer.compare(readFileSync(join(seoDir, "ai-discovery.json")), readFileSync(join(seoDir, ".well-known", "ai.json")))).toBe(0);
+    expect(Buffer.compare(readFileSync(join(seoDir, "llms.txt")), readFileSync(join(seoDir, ".well-known", "llms.txt")))).toBe(0);
+
+    const disc = JSON.parse(readFileSync(join(seoDir, "ai-discovery.json"), "utf8")) as {
+      business_profile: { line_id: string; mobile_or_line?: string; mobile_or_line_local?: string };
+      support_pages: unknown[];
+    };
+    expect(disc.business_profile.line_id).toBe("@454foyks");
+    expect(disc.business_profile.mobile_or_line).toBeUndefined();
+    expect(disc.business_profile.mobile_or_line_local).toBeUndefined();
+    expect(disc.support_pages).toHaveLength(624);
+
+    const ans = JSON.parse(readFileSync(join(seoDir, "answers.json"), "utf8")) as { answers: unknown[] };
+    expect(ans.answers).toHaveLength(987);
+  });
 });

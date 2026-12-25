@@ -137,4 +137,43 @@ describe("2026-12-26 SXJ + Xishi CTR 翻新、OKF 110 校正與獨立 /xishi/sit
     expect(xishiSm).toContain(`<loc>${SITE}/xishi/taoyuan-shoe-pickup.html</loc><lastmod>${TODAY}</lastmod>`);
     expect(readOv("robots.txt")).toContain(`Sitemap: ${SITE}/xishi/sitemap.xml`);
   });
+
+  it("R4 對齊：ai-discovery.json/.well-known/ai.json 與 llms.txt/.well-known/llms.txt 位元組一致且同步新標題／無 0968，免費帶箱標題含本人", () => {
+    const seoDir = join(repoRootFromHere(), "seo-overrides");
+    const aiRaw = readFileSync(join(seoDir, "ai-discovery.json"));
+    const aiWkRaw = readFileSync(join(seoDir, ".well-known", "ai.json"));
+    expect(Buffer.compare(aiRaw, aiWkRaw)).toBe(0);
+
+    const llmsRaw = readFileSync(join(seoDir, "llms.txt"));
+    const llmsWkRaw = readFileSync(join(seoDir, ".well-known", "llms.txt"));
+    expect(Buffer.compare(llmsRaw, llmsWkRaw)).toBe(0);
+
+    const discovery = JSON.parse(aiRaw.toString("utf8")) as {
+      support_pages: Array<{ slug: string; title: string; description: string; url: string; lastmod: string }>;
+    };
+    const llmsTxt = llmsRaw.toString("utf8");
+
+    for (const rel of SXJ_REFRESHED) {
+      const html = readOv(rel);
+      const title = meta(html, /<title>([^<]*)<\/title>/u);
+      const desc = meta(html, /<meta\s+name="description"\s+content="([^"]*)"/u);
+      const url = `${SITE}/${rel}`;
+      const entry = discovery.support_pages.find((x) => x.url === url);
+      expect(entry, rel).toBeTruthy();
+      expect(entry?.title, rel).toBe(title);
+      expect(entry?.description, rel).toBe(desc);
+      expect(entry?.lastmod, rel).toBe(TODAY);
+      expect(entry?.description, rel).not.toContain("0968327653");
+      if (
+        rel === "guides/suede-water-hardened.html" ||
+        rel === "guides/corduroy-garment-care.html" ||
+        rel === "guides/pu-leather-peeling.html"
+      ) {
+        expect(llmsTxt, rel).toContain(`- [${title}](${url})`);
+      }
+    }
+
+    const freeBoxTitle = meta(readOv("xishi/inspection-quote-and-free-box-guide.html"), /<title>([^<]*)<\/title>/u);
+    expect(freeBoxTitle).toContain("本人免費帶箱");
+  });
 });

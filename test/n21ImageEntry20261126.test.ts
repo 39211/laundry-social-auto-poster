@@ -28,7 +28,8 @@ const ENTRIES: Entry[] = [
   { page: "guides/plush-doll-cleaning", file: "plush-doll-seam-inspection-taichung.webp", width: 1200, height: 900, alt: "淺棕色絨毛泰迪熊坐在木桌上，一隻手捏起手臂的絨毛查看", howto: true, dateModified: "2026-10-15" },
   { page: "services/ironing-pressing", file: "dress-shirt-collar-ironing-taichung.webp", width: 1200, height: 900, alt: "淺藍色棉質襯衫平放在燙衣板上，用蒸氣熨斗整燙領子", howto: false, dateModified: "2026-10-26" },
   { page: "guides/blanket-washing", file: "fleece-blanket-thickness-check.webp", width: 1200, height: 900, alt: "一條摺好的灰色刷毛毛毯放在木桌上，用手捏起邊角看厚度", howto: false, dateModified: "2026-11-02" },
-  { page: "guides/pu-leather-peeling", file: "pu-leather-bag-handle-peeling.webp", width: 1200, height: 900, alt: "黑色合成皮手提包的提把表層龜裂掉屑，碎屑落在木桌上", howto: false, dateModified: "2026-10-26" },
+  // 2026-12-26 owner-authorized CTR refresh: pu-leather-peeling dateModified updated to 2026-12-26
+  { page: "guides/pu-leather-peeling", file: "pu-leather-bag-handle-peeling.webp", width: 1200, height: 900, alt: "黑色合成皮手提包的提把表層龜裂掉屑，碎屑落在木桌上", howto: false, dateModified: "2026-12-26" },
   { page: "guides/down-jacket-cleaning", file: "down-jacket-stitching-check.webp", width: 1200, height: 900, alt: "深藍色羽絨外套平放在木桌上，用手翻起袖口查看車縫線", howto: true, dateModified: "2026-10-22" },
   // 2026-12-16 Grok Bot headterm rescue: suede-jacket-cleaning & birkenstock-care dateModified updated to 2026-12-16
   { page: "guides/suede-jacket-cleaning", file: "suede-jacket-nap-brushing.webp", width: 1200, height: 900, alt: "深棕色麂皮外套平放在木桌上，用軟毛刷順著毛流刷袖子", howto: false, dateModified: "2026-12-16" },

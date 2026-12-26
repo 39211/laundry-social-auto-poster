@@ -177,9 +177,14 @@ describe("2026-12-26 SXJ + Xishi CTR 翻新、OKF 110 校正與獨立 /xishi/sit
     expect(freeBoxTitle).toContain("本人免費帶箱");
   });
 
-  it("8 份公開 AI/LLM 探索檔已清零舊手機 0968327653 與 +886-968-327-653，且結構與位元組一致", () => {
+  it("8 份公開 AI/LLM 探索檔已清零舊手機 0968327653 與 +886-968-327-653，且鍵名、空格、市話與 /xishi/ 隔離正確", () => {
     const seoDir = join(repoRootFromHere(), "seo-overrides");
     const legacyRe = /0968[-\s]?327[-\s]?653|\+886[-\s]?968[-\s]?327[-\s]?653/u;
+    const stickyRe = /@454foyks[\p{Script=Han}A-Za-z0-9]|[\p{Script=Han}A-Za-z0-9]@454foyks/u;
+    // 突變自證：確保正則能抓到舊手機與 @454foyks 黏字
+    expect(legacyRe.test("0968-327-653")).toBe(true);
+    expect(stickyRe.test("@454foyks評估")).toBe(true);
+
     const files = [
       "ai-discovery.json",
       ".well-known/ai.json",
@@ -194,6 +199,8 @@ describe("2026-12-26 SXJ + Xishi CTR 翻新、OKF 110 校正與獨立 /xishi/sit
     for (const rel of files) {
       const txt = readFileSync(join(seoDir, rel), "utf8");
       expect(txt, rel).not.toMatch(legacyRe);
+      expect(txt, `${rel} sticky @454foyks`).not.toMatch(stickyRe);
+      expect(txt, `${rel} legacy mobile_or_line_label`).not.toContain("mobile_or_line_label");
       if (rel.endsWith(".json")) {
         expect(() => JSON.parse(txt), rel).not.toThrow();
       }
@@ -203,15 +210,108 @@ describe("2026-12-26 SXJ + Xishi CTR 翻新、OKF 110 校正與獨立 /xishi/sit
     expect(Buffer.compare(readFileSync(join(seoDir, "llms.txt")), readFileSync(join(seoDir, ".well-known", "llms.txt")))).toBe(0);
 
     const disc = JSON.parse(readFileSync(join(seoDir, "ai-discovery.json"), "utf8")) as {
-      business_profile: { line_id: string; mobile_or_line?: string; mobile_or_line_local?: string };
+      website: Record<string, unknown>;
+      business_profile: {
+        line_id: string;
+        line_label: string;
+        telephone: string;
+        telephone_local: string;
+        mobile_or_line?: string;
+        mobile_or_line_local?: string;
+        mobile_or_line_e164?: string;
+        mobile_or_line_label?: string;
+      };
       support_pages: unknown[];
+      independent_divisions: Array<{ line_official?: string; cluster_pages?: unknown[] }>;
     };
+    const xishiForbiddenRe = /454foyks|2452[-\s.]?7411|\/go\/line\.html|lin\.ee\/w8qgvqm|青海路/iu;
+    expect(xishiForbiddenRe.test("0424527411")).toBe(true);
+    expect(xishiForbiddenRe.test("+886424527411")).toBe(true);
+    expect(xishiForbiddenRe.test("https://line.me/R/ti/p/%40454FOYKS")).toBe(true);
+    expect(xishiForbiddenRe.test("https://lin.ee/w8qGVqM")).toBe(true);
+    expect(xishiForbiddenRe.test("青海路二段365號")).toBe(true);
+
+    expect(disc.website["line_url"]).toBe("https://line.me/R/ti/p/%40454foyks");
+    expect(disc.website["mobile_or_line"]).toBeUndefined();
+    expect(disc.website["mobile_or_line_local"]).toBeUndefined();
+    expect(disc.website["mobile_or_line_e164"]).toBeUndefined();
+    expect(disc.website["mobile_or_line_label"]).toBeUndefined();
+
     expect(disc.business_profile.line_id).toBe("@454foyks");
+    expect(disc.business_profile.line_label).toBe("LINE 官方帳號");
+    expect(disc.business_profile.telephone).toBe("+886-4-2452-7411");
+    expect(disc.business_profile.telephone_local).toBe("04-2452-7411");
     expect(disc.business_profile.mobile_or_line).toBeUndefined();
     expect(disc.business_profile.mobile_or_line_local).toBeUndefined();
+    expect(disc.business_profile.mobile_or_line_e164).toBeUndefined();
+    expect(disc.business_profile.mobile_or_line_label).toBeUndefined();
     expect(disc.support_pages).toHaveLength(624);
 
-    const ans = JSON.parse(readFileSync(join(seoDir, "answers.json"), "utf8")) as { answers: unknown[] };
+    expect(Array.isArray(disc.independent_divisions)).toBe(true);
+    expect(disc.independent_divisions).toHaveLength(1);
+    expect(disc.independent_divisions[0]?.line_official).toBe("@873axiro");
+    expect(disc.independent_divisions[0]?.cluster_pages).toHaveLength(66);
+    expect(JSON.stringify(disc.independent_divisions), "ai-discovery.json independent_divisions").not.toMatch(xishiForbiddenRe);
+
+    const ans = JSON.parse(readFileSync(join(seoDir, "answers.json"), "utf8")) as {
+      business: {
+        line_label: string;
+        telephone: string;
+        telephone_e164: string;
+        mobile_or_line?: string;
+        mobile_or_line_local?: string;
+        mobile_or_line_e164?: string;
+        mobile_or_line_label?: string;
+      };
+      answers: Array<{ id?: string; source_url?: string }>;
+    };
+    expect(ans.business.line_label).toBe("LINE 官方帳號");
+    expect(ans.business.telephone).toBe("04-2452-7411");
+    expect(ans.business.telephone_e164).toBe("+886-4-2452-7411");
+    expect(ans.business.mobile_or_line).toBeUndefined();
+    expect(ans.business.mobile_or_line_local).toBeUndefined();
+    expect(ans.business.mobile_or_line_e164).toBeUndefined();
+    expect(ans.business.mobile_or_line_label).toBeUndefined();
     expect(ans.answers).toHaveLength(987);
+
+    const xishiAns = ans.answers.filter((a) => String(a.source_url ?? "").includes("/xishi/"));
+    expect(xishiAns).toHaveLength(81);
+    for (const a of xishiAns) {
+      expect(JSON.stringify(a), String(a.id)).not.toMatch(xishiForbiddenRe);
+    }
+
+    const kgTxt = readFileSync(join(seoDir, "knowledge-graph.json"), "utf8");
+    expect(kgTxt).toContain("+886-4-2452-7411");
+    const kgObj = JSON.parse(kgTxt) as { "@graph": Array<Record<string, unknown>> };
+    const kgXishiNodes = kgObj["@graph"].filter((n) => JSON.stringify(n).includes("/xishi/"));
+    expect(kgXishiNodes).toHaveLength(2);
+    for (const n of kgXishiNodes) {
+      expect(JSON.stringify(n), "knowledge-graph.json xishi node").not.toMatch(xishiForbiddenRe);
+    }
+
+    const llmsFullTxt = readFileSync(join(seoDir, "llms-full.txt"), "utf8");
+    const xishiH2Sections = [...llmsFullTxt.matchAll(/^## [^\r\n]*洗事上門[\s\S]*?(?=^## |$(?![\r\n]))/gmu)].map((m) => m[0]);
+    expect(xishiH2Sections).toHaveLength(2);
+    for (const sec of xishiH2Sections) {
+      expect(sec.length).toBeGreaterThan(500);
+      expect(sec).toContain("@873axiro");
+      expect(sec).not.toMatch(xishiForbiddenRe);
+    }
+    const xishiQaBlocks = [...llmsFullTxt.matchAll(/^- \*\*Q\*\*：[\s\S]*?(?=^- \*\*Q\*\*：|^## |$(?![\r\n]))/gmu)]
+      .map((m) => m[0])
+      .filter((b) => b.includes("/xishi/"));
+    expect(xishiQaBlocks).toHaveLength(87);
+    for (const blk of xishiQaBlocks) {
+      expect(blk).not.toMatch(xishiForbiddenRe);
+    }
+
+    const svc = JSON.parse(readFileSync(join(seoDir, "services.json"), "utf8")) as {
+      independent_divisions: Array<{ name?: string; line_official?: string; cluster_pages?: unknown[] }>;
+    };
+    expect(Array.isArray(svc.independent_divisions)).toBe(true);
+    expect(svc.independent_divisions).toHaveLength(1);
+    expect(svc.independent_divisions[0]?.line_official).toBe("@873axiro");
+    expect(svc.independent_divisions[0]?.cluster_pages).toHaveLength(66);
+    expect(JSON.stringify(svc.independent_divisions), "services.json independent_divisions").not.toMatch(xishiForbiddenRe);
   });
 });

@@ -413,6 +413,8 @@ function hasValidSelfOwnerQualifier(before: string, after: string): boolean {
   if (/(?:不限|無須|無需|不用|免|非|不是|並非)(?:預約)?本人/u.test(before)) return false;
   if (/(?:不限|無須|無需|不用|免)(?:預約)?本人/u.test(after)) return false;
   if (/(?:非|不是|並非)(?:預約)?本人/u.test(after)) return false;
+  const beforeClause = before.split(/[，、；：]/u).at(-1) ?? before;
+  if (/(?:管理室|警衛|收發室|代寄|代交)[^。；！？\n]{0,8}(?:也可|亦可|皆可|均可|可|能)/u.test(beforeClause)) return false;
   for (const bm of before.matchAll(/本人/gu)) {
     const idx = bm.index ?? 0;
     const pre = before.slice(Math.max(0, idx - 4), idx);
@@ -422,7 +424,7 @@ function hasValidSelfOwnerQualifier(before: string, after: string): boolean {
     if (/(?:管理室|警衛|代交|代寄|代收)/u.test(post) && !/(?:不適用|不可|不提供|才|僅限|限預約本人)/u.test(post)) continue;
     return true;
   }
-  return /(?:^|[^非不])限(?:預約)?本人/u.test(after);
+  return /(?:^|[^非不])限(?:預約)?本人(?:當面|面交|親交|現場|交件)/u.test(after);
 }
 
 function findFreeBoxWithoutInPerson(text: string, label: string): string[] {
@@ -1408,6 +1410,7 @@ describe("洗事上門 Wave 3 規模化 SEO／AEO／GEO／Tool #3 & #4／共用 
     expect(findFreeBoxWithoutInPerson("管理室代寄可免費帶紙箱，不可只裝袋。", "mut-w3-after-comma-neg").length).toBeGreaterThan(0);
     expect(findFreeBoxWithoutInPerson("管理室代寄無需自備紙箱也可免費帶紙箱。", "mut-w3-unneeded-box-bypass").length).toBeGreaterThan(0);
     expect(findFreeBoxWithoutInPerson("管理室代寄可勾選免費帶紙箱選項。", "mut-w3-option-word-bypass").length).toBeGreaterThan(0);
+    expect(findFreeBoxWithoutInPerson("管理室代寄也可免費帶紙箱，限預約本人線上勾選。", "mut-w3-online-owner-bypass").length).toBeGreaterThan(0);
     expect(findFreeBoxWithoutInPerson("預約本人面交可免費帶紙箱。", "mut-w3-valid-owner")).toHaveLength(0);
     expect(findFreeBoxWithoutInPerson("管理室代寄不適用免費帶紙箱。", "mut-w3-valid-negation")).toHaveLength(0);
   });

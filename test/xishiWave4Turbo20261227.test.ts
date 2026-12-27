@@ -198,6 +198,13 @@ function createVmEnv(els: Record<string, MockElement>, useDeferredClipboard = fa
   return { win, doc, nav, tracked, copiedTexts, clipboardQueue };
 }
 
+function normalizeSchemaType(raw: string): string {
+  return raw
+    .trim()
+    .replace(/^https?:\/\/schema\.org\//iu, "")
+    .replace(/^schema:/iu, "");
+}
+
 function collectJsonLdTypes(node: unknown, out: Set<string>): void {
   if (Array.isArray(node)) {
     for (const item of node) collectJsonLdTypes(item, out);
@@ -206,8 +213,8 @@ function collectJsonLdTypes(node: unknown, out: Set<string>): void {
   if (node && typeof node === "object") {
     const rec = node as Record<string, unknown>;
     const t = rec["@type"];
-    if (typeof t === "string") out.add(t);
-    else if (Array.isArray(t)) for (const x of t) if (typeof x === "string") out.add(x);
+    if (typeof t === "string") out.add(normalizeSchemaType(t));
+    else if (Array.isArray(t)) for (const x of t) if (typeof x === "string") out.add(normalizeSchemaType(x));
     for (const v of Object.values(rec)) collectJsonLdTypes(v, out);
   }
 }
@@ -217,13 +224,17 @@ function extractJsonLdGraphsAndTypes(
 ): { blockCount: number; types: Set<string>; graphs: Array<Record<string, unknown>> } {
   const blocks = [
     ...htmlInput.matchAll(
-      /<script\b(?:"[^"]*"|'[^']*'|[^>"'])*?\btype\s*=\s*(?:"application\/ld\+json"|'application\/ld\+json'|application\/ld\+json)(?:"[^"]*"|'[^']*'|[^>"'])*>([\s\S]*?)<\/script>/giu
+      /<script\b((?:"[^"]*"|'[^']*'|[^>"'])*)>([\s\S]*?)<\/script>/giu
     )
-  ];
+  ].filter((m) =>
+    /(?:^|\s)type\s*=\s*(?:"application\/ld\+json"|'application\/ld\+json'|application\/ld\+json)(?=$|\s)/iu.test(
+      m[1] ?? ""
+    )
+  );
   const types = new Set<string>();
   const graphs: Array<Record<string, unknown>> = [];
   for (const ldm of blocks) {
-    const parsed = JSON.parse(ldm[1]!) as { "@graph"?: Array<Record<string, unknown>> };
+    const parsed = JSON.parse(ldm[2]!) as { "@graph"?: Array<Record<string, unknown>> };
     collectJsonLdTypes(parsed, types);
     if (Array.isArray(parsed["@graph"])) graphs.push(...parsed["@graph"]);
   }
@@ -284,13 +295,16 @@ describe("洗事上門 Wave 4 Turbo（155 頁・121 主站導流・6 圖卡・To
       const stripped = htmlInput
         .replace(/<style\b[^>]*>[\s\S]*?<\/style>/giu, "")
         .replace(/<script\b[^>]*>[\s\S]*?<\/script>/giu, "");
-      for (const am of stripped.matchAll(/<a\b(?:"[^"]*"|'[^']*'|[^>"'])*?\bhref\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))/giu)) {
-        const href = (am[1] ?? am[2] ?? am[3] ?? "").trim();
-        if (!href || href.startsWith("#") || href.startsWith("mailto:") || href.startsWith("tel:")) continue;
-        const resolved = new URL(href, `${SITE}/xishi/`);
-        if (resolved.origin === SITE) {
-          if (!resolved.pathname.startsWith("/xishi/") && !resolved.pathname.startsWith("/assets/xishi/")) {
-            throw new Error(`Wave 4 page ${file} internal link escaped /xishi/: href=${href} -> ${resolved.pathname}`);
+      for (const tagM of stripped.matchAll(/<a\b((?:"[^"]*"|'[^']*'|[^>"'])*)>/giu)) {
+        const attrs = tagM[1] ?? "";
+        for (const hm of attrs.matchAll(/(?:^|\s)href\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))/giu)) {
+          const href = (hm[1] ?? hm[2] ?? hm[3] ?? "").trim();
+          if (!href || href.startsWith("#") || href.startsWith("mailto:") || href.startsWith("tel:")) continue;
+          const resolved = new URL(href, `${SITE}/xishi/`);
+          if (resolved.origin === SITE) {
+            if (!resolved.pathname.startsWith("/xishi/") && !resolved.pathname.startsWith("/assets/xishi/")) {
+              throw new Error(`Wave 4 page ${file} internal link escaped /xishi/: href=${href} -> ${resolved.pathname}`);
+            }
           }
         }
       }
@@ -397,6 +411,9 @@ describe("洗事上門 Wave 4 Turbo（155 頁・121 主站導流・6 圖卡・To
     ).toThrow(/escaped \/xishi\//u);
     expect(() =>
       assertWave4NoReverseMainSiteLinks("mut-gt-attr.html", `<a title="3 > 2" href="/">回主站</a>`, validBc)
+    ).toThrow(/escaped \/xishi\//u);
+    expect(() =>
+      assertWave4NoReverseMainSiteLinks("mut-data-href.html", `<a data-href="/xishi/" href="/">回主站</a>`, validBc)
     ).toThrow(/escaped \/xishi\//u);
     expect(() =>
       assertWave4NoReverseMainSiteLinks("mut-abs.html", `<a href="${SITE}/">回主站</a>`, validBc)
@@ -689,11 +706,12 @@ describe("洗事上門 Wave 4 Turbo（155 頁・121 主站導流・6 圖卡・To
     expect(isStrictXishiUrl("../")).toBe(false);
     expect(isStrictXishiUrl("/xishi/index.html")).toBe(true);
 
-    // Negative mutation proof (Astra R5 #3): shared HTML JSON-LD extractor catches single-quoted <script type='application/ld+json'> with Product
-    const mutHtmlLd = `<script type="application/ld+json">{"@graph":[{"@type":"Service"}]}</script><script type='application/ld+json'>{"@context":"https://schema.org","@type": "Product"}</script>`;
+    // Negative mutation proof (Astra R5 #3 + R6 #2): shared HTML JSON-LD extractor catches single-quoted & full Schema IRI Product/Review
+    const mutHtmlLd = `<script type="application/ld+json">{"@graph":[{"@type":"Service"}]}</script><script type='application/ld+json'>{"@context":"https://schema.org","@type": "https://schema.org/Product"}</script><script data-type="text/plain" type="application/ld+json">{"@type":"schema:Review"}</script>`;
     const mutExtracted = extractJsonLdGraphsAndTypes(mutHtmlLd);
-    expect(mutExtracted.blockCount).toBe(2);
+    expect(mutExtracted.blockCount).toBe(3);
     expect(mutExtracted.types.has("Product")).toBe(true);
+    expect(mutExtracted.types.has("Review")).toBe(true);
 
     const ansJson = JSON.parse(readRel("seo-overrides/answers.json")) as {
       answers: Array<{ id: string; question: string; answer: string; source_url: string; division?: string }>;

@@ -198,6 +198,38 @@ function createVmEnv(els: Record<string, MockElement>, useDeferredClipboard = fa
   return { win, doc, nav, tracked, copiedTexts, clipboardQueue };
 }
 
+function collectJsonLdTypes(node: unknown, out: Set<string>): void {
+  if (Array.isArray(node)) {
+    for (const item of node) collectJsonLdTypes(item, out);
+    return;
+  }
+  if (node && typeof node === "object") {
+    const rec = node as Record<string, unknown>;
+    const t = rec["@type"];
+    if (typeof t === "string") out.add(t);
+    else if (Array.isArray(t)) for (const x of t) if (typeof x === "string") out.add(x);
+    for (const v of Object.values(rec)) collectJsonLdTypes(v, out);
+  }
+}
+
+function extractJsonLdGraphsAndTypes(
+  htmlInput: string
+): { blockCount: number; types: Set<string>; graphs: Array<Record<string, unknown>> } {
+  const blocks = [
+    ...htmlInput.matchAll(
+      /<script\b(?:"[^"]*"|'[^']*'|[^>"'])*?\btype\s*=\s*(?:"application\/ld\+json"|'application\/ld\+json'|application\/ld\+json)(?:"[^"]*"|'[^']*'|[^>"'])*>([\s\S]*?)<\/script>/giu
+    )
+  ];
+  const types = new Set<string>();
+  const graphs: Array<Record<string, unknown>> = [];
+  for (const ldm of blocks) {
+    const parsed = JSON.parse(ldm[1]!) as { "@graph"?: Array<Record<string, unknown>> };
+    collectJsonLdTypes(parsed, types);
+    if (Array.isArray(parsed["@graph"])) graphs.push(...parsed["@graph"]);
+  }
+  return { blockCount: blocks.length, types, graphs };
+}
+
 describe("洗事上門 Wave 4 Turbo（155 頁・121 主站導流・6 圖卡・Tool #5–#7・10 OKF・1023 Q&A・152 JSONL）", () => {
   it("模組 A：主站 121 頁非凍結鞋靴頁已安全掛載單向 /xishi/ 導流塊，0 WAVE8 禁詞、0 金額外洩主站、0 免費字樣且不碰 O04 凍結頁", () => {
     const seoDir = join(ROOT, "seo-overrides");
@@ -252,7 +284,7 @@ describe("洗事上門 Wave 4 Turbo（155 頁・121 主站導流・6 圖卡・To
       const stripped = htmlInput
         .replace(/<style\b[^>]*>[\s\S]*?<\/style>/giu, "")
         .replace(/<script\b[^>]*>[\s\S]*?<\/script>/giu, "");
-      for (const am of stripped.matchAll(/<a\b[^>]*\bhref\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))/giu)) {
+      for (const am of stripped.matchAll(/<a\b(?:"[^"]*"|'[^']*'|[^>"'])*?\bhref\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))/giu)) {
         const href = (am[1] ?? am[2] ?? am[3] ?? "").trim();
         if (!href || href.startsWith("#") || href.startsWith("mailto:") || href.startsWith("tel:")) continue;
         const resolved = new URL(href, `${SITE}/xishi/`);
@@ -314,28 +346,8 @@ describe("洗事上門 Wave 4 Turbo（155 頁・121 主站導流・6 圖卡・To
         seenCtas.set(cta, file);
       }
 
-      const collectJsonLdTypes = (node: unknown, out: Set<string>): void => {
-        if (Array.isArray(node)) {
-          for (const item of node) collectJsonLdTypes(item, out);
-          return;
-        }
-        if (node && typeof node === "object") {
-          const rec = node as Record<string, unknown>;
-          const t = rec["@type"];
-          if (typeof t === "string") out.add(t);
-          else if (Array.isArray(t)) for (const x of t) if (typeof x === "string") out.add(x);
-          for (const v of Object.values(rec)) collectJsonLdTypes(v, out);
-        }
-      };
-      const ldBlocks = [...html.matchAll(/<script\b[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/giu)];
-      expect(ldBlocks.length, `${file} JSON-LD`).toBeGreaterThanOrEqual(1);
-      const allLdTypes = new Set<string>();
-      const allGraphs: Array<Record<string, unknown>> = [];
-      for (const ldm of ldBlocks) {
-        const parsed = JSON.parse(ldm[1]!) as { "@graph"?: Array<Record<string, unknown>> };
-        collectJsonLdTypes(parsed, allLdTypes);
-        if (Array.isArray(parsed["@graph"])) allGraphs.push(...parsed["@graph"]);
-      }
+      const { blockCount, types: allLdTypes, graphs: allGraphs } = extractJsonLdGraphsAndTypes(html);
+      expect(blockCount, `${file} JSON-LD`).toBeGreaterThanOrEqual(1);
       for (const badType of ["Product", "AggregateRating", "Review"]) {
         expect(allLdTypes.has(badType), `${file} forbidden JSON-LD @type ${badType}`).toBe(false);
       }
@@ -382,6 +394,9 @@ describe("洗事上門 Wave 4 Turbo（155 頁・121 主站導流・6 圖卡・To
     ];
     expect(() =>
       assertWave4NoReverseMainSiteLinks("mut-rel.html", `<a data-xishi-cta='w4_demo' href='../'>回首頁</a>`, validBc)
+    ).toThrow(/escaped \/xishi\//u);
+    expect(() =>
+      assertWave4NoReverseMainSiteLinks("mut-gt-attr.html", `<a title="3 > 2" href="/">回主站</a>`, validBc)
     ).toThrow(/escaped \/xishi\//u);
     expect(() =>
       assertWave4NoReverseMainSiteLinks("mut-abs.html", `<a href="${SITE}/">回主站</a>`, validBc)
@@ -490,6 +505,8 @@ describe("洗事上門 Wave 4 Turbo（155 頁・121 主站導流・6 圖卡・To
     els["xcv-pairs"]!.value = "other";
     els["xcv-pairs"]!.dispatch("change");
     expect(els["xcv-status-pill"]!.className).toContain("warn");
+    expect(env.tracked.at(-1)?.payload).toHaveProperty("estimated_commute_cost_twd");
+    expect(env.tracked.at(-1)?.payload).not.toHaveProperty("net_save");
 
     // Stale clipboard race guard
     els["xcv-copy-btn"]!.dispatch("click");
@@ -672,19 +689,11 @@ describe("洗事上門 Wave 4 Turbo（155 頁・121 主站導流・6 圖卡・To
     expect(isStrictXishiUrl("../")).toBe(false);
     expect(isStrictXishiUrl("/xishi/index.html")).toBe(true);
 
-    // Negative mutation proof: whitespace-padded forbidden JSON-LD {"@type": "Product"} must be detected
-    const mutatedLd = JSON.parse('{"@graph":[{"@type":"Service"},{"@type": "Product"}]}') as unknown;
-    const mutTypes = new Set<string>();
-    const walkMut = (n: unknown): void => {
-      if (Array.isArray(n)) { for (const x of n) walkMut(x); return; }
-      if (n && typeof n === "object") {
-        const r = n as Record<string, unknown>;
-        if (typeof r["@type"] === "string") mutTypes.add(r["@type"]);
-        for (const v of Object.values(r)) walkMut(v);
-      }
-    };
-    walkMut(mutatedLd);
-    expect(mutTypes.has("Product")).toBe(true);
+    // Negative mutation proof (Astra R5 #3): shared HTML JSON-LD extractor catches single-quoted <script type='application/ld+json'> with Product
+    const mutHtmlLd = `<script type="application/ld+json">{"@graph":[{"@type":"Service"}]}</script><script type='application/ld+json'>{"@context":"https://schema.org","@type": "Product"}</script>`;
+    const mutExtracted = extractJsonLdGraphsAndTypes(mutHtmlLd);
+    expect(mutExtracted.blockCount).toBe(2);
+    expect(mutExtracted.types.has("Product")).toBe(true);
 
     const ansJson = JSON.parse(readRel("seo-overrides/answers.json")) as {
       answers: Array<{ id: string; question: string; answer: string; source_url: string; division?: string }>;

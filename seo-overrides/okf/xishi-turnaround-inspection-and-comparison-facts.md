@@ -1,7 +1,7 @@
 ---
 type: Concept
-title: 洗事上門 2026 工期（5～7 工作天）、行情比較、污漬急救與 3 款新互動工具事實正本
-description: 彙整洗事上門 5～7 個工作天完整作業節點、順豐 vs 實體店與超商對照、20 篇實務決策與污漬救災指南，以及 Tool #5、#6、#7 三款免費線上工具。
+title: "洗事上門 2026 工期（5～7 工作天）、行情比較、污漬急救與 3 款新互動工具事實正本"
+description: "彙整洗事上門 5～7 個工作天完整作業節點、順豐 vs 實體店與超商對照、20 篇實務決策與污漬救災指南，以及 Tool #5、#6、#7 三款免費線上工具。"
 resource: https://sixiangjialaundry.com/okf/xishi-turnaround-inspection-and-comparison-facts.md
 tags: [okf, 洗事上門, 洗鞋價格, 洗鞋天數, 污漬急救, 互動工具, 團購拆帳]
 timestamp: 2026-12-27T23:30:00+08:00

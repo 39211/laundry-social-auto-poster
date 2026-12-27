@@ -238,10 +238,48 @@ describe("洗事上門 Wave 4 Turbo（155 頁・121 主站導流・6 圖卡・To
     const xishiDir = join(ROOT, "seo-overrides/xishi");
     const allFiles = readdirSync(xishiDir).filter((f) => f.endsWith(".html")).sort();
     expect(allFiles).toHaveLength(155);
+    // Exact 88 Wave 4 slugs from XISHI_LLMS_JSONL_RECORDS[64..151] (independent of HTML CTA attribute syntax)
+    const wave4FileSet = new Set(
+      XISHI_LLMS_JSONL_RECORDS.slice(64).map((r) => String(r.url).replace(`${SITE}/xishi/`, ""))
+    );
+    expect(wave4FileSet.size).toBe(88);
+
+    const assertWave4NoReverseMainSiteLinks = (
+      file: string,
+      htmlInput: string,
+      graphs: Array<Record<string, unknown>>
+    ): void => {
+      const stripped = htmlInput
+        .replace(/<style\b[^>]*>[\s\S]*?<\/style>/giu, "")
+        .replace(/<script\b[^>]*>[\s\S]*?<\/script>/giu, "");
+      for (const am of stripped.matchAll(/<a\b[^>]*\bhref\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))/giu)) {
+        const href = (am[1] ?? am[2] ?? am[3] ?? "").trim();
+        if (!href || href.startsWith("#") || href.startsWith("mailto:") || href.startsWith("tel:")) continue;
+        const resolved = new URL(href, `${SITE}/xishi/`);
+        if (resolved.origin === SITE) {
+          if (!resolved.pathname.startsWith("/xishi/") && !resolved.pathname.startsWith("/assets/xishi/")) {
+            throw new Error(`Wave 4 page ${file} internal link escaped /xishi/: href=${href} -> ${resolved.pathname}`);
+          }
+        }
+      }
+      const bc = graphs.find((n) => n["@type"] === "BreadcrumbList") as
+        | { itemListElement?: Array<{ item?: string }> }
+        | undefined;
+      if (!bc?.itemListElement || bc.itemListElement.length < 2) {
+        throw new Error(`Wave 4 page ${file} missing BreadcrumbList`);
+      }
+      for (const item of bc.itemListElement) {
+        const u = new URL(String(item.item ?? ""));
+        if (u.origin !== SITE || !u.pathname.startsWith("/xishi/")) {
+          throw new Error(`Wave 4 page ${file} BreadcrumbList item leaked non-/xishi/ URL: ${String(item.item)} -> ${u.pathname}`);
+        }
+      }
+    };
 
     const seenTitles = new Map<string, string>();
     const seenCtas = new Map<string, string>();
     const inbound = new Map<string, Set<string>>(allFiles.map((f) => [f, new Set<string>()]));
+    let wave4CheckedCount = 0;
 
     for (const file of allFiles) {
       const html = readRel(`seo-overrides/xishi/${file}`);
@@ -264,19 +302,6 @@ describe("洗事上門 Wave 4 Turbo（155 頁・121 主站導流・6 圖卡・To
 
       expect(html, `${file} body visual card`).toContain('data-xishi-visual-card="1"');
       expect(html, `${file} quick estimate bar`).toContain('data-xishi-quickbar="1"');
-      if (html.includes('data-xishi-cta="w4_')) {
-        for (const am of noSs.matchAll(/<a\b[^>]*\bhref="([^"]+)"/giu)) {
-          const href = am[1]!;
-          if (href.startsWith("#") || href.startsWith("mailto:") || href.startsWith("tel:")) continue;
-          const resolved = new URL(href, `${SITE}/xishi/`);
-          if (resolved.origin === SITE) {
-            expect(
-              resolved.pathname.startsWith("/xishi/") || resolved.pathname.startsWith("/assets/xishi/"),
-              `Wave 4 page ${file} internal link escaped /xishi/: href="${href}" -> ${resolved.pathname}`
-            ).toBe(true);
-          }
-        }
-      }
 
       const title = html.match(/<title>([\s\S]*?)<\/title>/iu)?.[1]?.trim() ?? "";
       expect(title, `${file} empty title`).toBeTruthy();
@@ -318,19 +343,10 @@ describe("洗事上門 Wave 4 Turbo（155 頁・121 主站導流・6 圖卡・To
       expect(svc?.hasOfferCatalog, `${file} Service.hasOfferCatalog`).toBeTruthy();
       const wp = allGraphs.find((n) => n["@type"] === "WebPage");
       expect(wp?.primaryImageOfPage, `${file} WebPage.primaryImageOfPage`).toBeTruthy();
-      // Astra R2 #3 + R3 #3: verify Wave 4 BreadcrumbList JSON-LD items canonicalize strictly under /xishi/
-      if (html.includes('data-xishi-cta="w4_')) {
-        const bc = allGraphs.find((n) => n["@type"] === "BreadcrumbList") as
-          | { itemListElement?: Array<{ item?: string }> }
-          | undefined;
-        expect(bc?.itemListElement?.length, `${file} BreadcrumbList`).toBeGreaterThanOrEqual(2);
-        for (const item of bc?.itemListElement ?? []) {
-          const u = new URL(String(item.item ?? ""));
-          expect(
-            u.origin === SITE && u.pathname.startsWith("/xishi/"),
-            `Wave 4 page ${file} BreadcrumbList item leaked non-/xishi/ URL: ${String(item.item)} -> ${u.pathname}`
-          ).toBe(true);
-        }
+      // Astra R2 #3 + R3 #3 + R4 #1: verify ALL 88 Wave 4 pages via shared helper (independent of CTA quoting)
+      if (wave4FileSet.has(file)) {
+        wave4CheckedCount++;
+        assertWave4NoReverseMainSiteLinks(file, html, allGraphs);
       }
       // Every page description must have balanced parentheses/quotes and zero trailing dangling cuts
       const dm = html.match(/<meta\s+name="description"\s+content="([^"]*)"/u);
@@ -352,6 +368,35 @@ describe("洗事上門 Wave 4 Turbo（155 頁・121 主站導流・6 圖卡・To
         if (rel !== file) inbound.get(rel)?.add(file);
       }
     }
+
+    expect(wave4CheckedCount).toBe(88);
+    // Astra R4 #1 negative mutations: actual shared page checker rejects single-quoted CTA + relative ../ or root BreadcrumbList
+    const validBc = [
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "洗事上門", item: `${SITE}/xishi/` },
+          { "@type": "ListItem", position: 2, name: "測試頁", item: `${SITE}/xishi/demo.html` }
+        ]
+      }
+    ];
+    expect(() =>
+      assertWave4NoReverseMainSiteLinks("mut-rel.html", `<a data-xishi-cta='w4_demo' href='../'>回首頁</a>`, validBc)
+    ).toThrow(/escaped \/xishi\//u);
+    expect(() =>
+      assertWave4NoReverseMainSiteLinks("mut-abs.html", `<a href="${SITE}/">回主站</a>`, validBc)
+    ).toThrow(/escaped \/xishi\//u);
+    expect(() =>
+      assertWave4NoReverseMainSiteLinks("mut-bc.html", `<a href="/xishi/">總覽</a>`, [
+        {
+          "@type": "BreadcrumbList",
+          itemListElement: [
+            { "@type": "ListItem", position: 1, name: "首頁", item: `${SITE}/xishi/../` },
+            { "@type": "ListItem", position: 2, name: "測試頁", item: `${SITE}/xishi/demo.html` }
+          ]
+        }
+      ])
+    ).toThrow(/BreadcrumbList item leaked/u);
 
     for (const [file, srcs] of inbound.entries()) {
       expect(srcs.size, `${file} inbound links < 5 (got ${srcs.size})`).toBeGreaterThanOrEqual(5);
@@ -581,6 +626,14 @@ describe("洗事上門 Wave 4 Turbo（155 頁・121 主站導流・6 圖卡・To
     for (const rel of NEW_3_OKFS) {
       const txt = readRel(rel);
       expect(txt.length, rel).toBeGreaterThan(500);
+      // Astra R4 #3: YAML frontmatter description/title with '#' must be quoted so YAML parsers never truncate at '#'
+      const fmMatch = txt.match(/^---\r?\n([\s\S]*?)\r?\n---/u);
+      expect(fmMatch, `${rel} missing YAML frontmatter`).toBeTruthy();
+      for (const fmLine of (fmMatch?.[1] ?? "").split(/\r?\n/u)) {
+        if (/^(?:title|description):\s+/u.test(fmLine) && fmLine.includes("#")) {
+          expect(fmLine, `${rel} unquoted '#' in YAML frontmatter: ${fmLine}`).toMatch(/^(?:title|description):\s+"[^"]*"$/u);
+        }
+      }
       for (const w of BANNED_ALL) expect(txt.includes(w), `${rel} banned ${w}`).toBe(false);
       for (const tok of [...ISOLATION_TOKENS, "青海路"]) {
         expect(txt.includes(tok), `${rel} isolation leak ${tok}`).toBe(false);

@@ -440,9 +440,8 @@ function findFreeBoxWithoutInPerson(text: string, label: string): string[] {
     const afterLocal = (after.split(/[，、；：]/u)[0] ?? "").slice(0, 8);
     const isNegated =
       !isUnrestricted &&
-      (/(?:不適用|不可|不提供|無需|無須)/u.test(beforeLocal) ||
+      (/(?:不適用|不可|不提供|無需|無須|無法)(?:使用|申請|勾選|請順豐|由順豐|提供|司機|現場|免費)*$/u.test(beforeLocal) ||
         /(?:無|沒有)(?:司機)?(?:現場)?$/u.test(beforeLocal) ||
-        /無法(?:使用|申請|勾選|請順豐|由順豐|提供)?(?:免費)?$/u.test(beforeLocal) ||
         /^(?:[）)】]?\s*)?(?:不適用|不可|不提供)/u.test(afterLocal));
     const isQuestion = !isUnrestricted && Boolean(afterClause);
     const isTableHeader = /\|\s*(?:司機)?$/u.test(before) || /^(?:規定|選項)/u.test(after);
@@ -1405,6 +1404,7 @@ describe("洗事上門 Wave 3 規模化 SEO／AEO／GEO／Tool #3 & #4／共用 
     expect(findFreeBoxWithoutInPerson("本人無法面交，管理室代寄也可免費帶紙箱。", "mut-w3-owner-unable").length).toBeGreaterThan(0);
     expect(findFreeBoxWithoutInPerson("本人無法面交也可免費帶箱。", "mut-w3-owner-unable-inline").length).toBeGreaterThan(0);
     expect(findFreeBoxWithoutInPerson("管理室代寄可免費帶紙箱，不可只裝袋。", "mut-w3-after-comma-neg").length).toBeGreaterThan(0);
+    expect(findFreeBoxWithoutInPerson("管理室代寄無需自備紙箱也可免費帶紙箱。", "mut-w3-unneeded-box-bypass").length).toBeGreaterThan(0);
     expect(findFreeBoxWithoutInPerson("預約本人面交可免費帶紙箱。", "mut-w3-valid-owner")).toHaveLength(0);
     expect(findFreeBoxWithoutInPerson("管理室代寄不適用免費帶紙箱。", "mut-w3-valid-negation")).toHaveLength(0);
   });

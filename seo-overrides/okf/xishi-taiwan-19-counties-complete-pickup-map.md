@@ -1,7 +1,7 @@
 ---
 type: Concept
-title: 洗事上門台灣本島 19 縣市完整城鎮、科學園區、高鐵特區與大學宿舍順豐收送地圖
-description: 彙整洗事上門 Wave 4 新增 30 篇台灣本島次都會、縣市城鎮、科學園區、高鐵特區、大學宿舍、管理室 SOP 與 6 離島排除說明。
+title: "洗事上門台灣本島 19 縣市完整城鎮、科學園區、高鐵特區與大學宿舍順豐收送地圖"
+description: "彙整洗事上門 Wave 4 新增 30 篇台灣本島次都會、縣市城鎮、科學園區、高鐵特區、大學宿舍、管理室 SOP 與 6 離島排除說明。"
 resource: https://sixiangjialaundry.com/okf/xishi-taiwan-19-counties-complete-pickup-map.md
 tags: [okf, 洗事上門, 台灣本島19縣市, 科學園區, 高鐵特區, 管理室代收, 順豐]
 timestamp: 2026-12-27T23:30:00+08:00

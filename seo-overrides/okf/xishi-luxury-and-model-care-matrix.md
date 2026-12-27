@@ -1,7 +1,7 @@
 ---
 type: Concept
-title: 洗事上門 Wave 4 35 款熱門球鞋、精品鞋與工裝皮靴洗護材質索引
-description: 涵蓋 Air Jordan 1、Dunk、NB 990v6／1906R、Yeezy、ASICS Kayano 14、Red Wing、Clarks、Gucci、Balenciaga、Dior、LV、Chanel、Prada 等 35 篇專頁之分材質點驗原則與透明含運方案。
+title: "洗事上門 Wave 4 35 款熱門球鞋、精品鞋與工裝皮靴洗護材質索引"
+description: "涵蓋 Air Jordan 1、Dunk、NB 990v6／1906R、Yeezy、ASICS Kayano 14、Red Wing、Clarks、Gucci、Balenciaga、Dior、LV、Chanel、Prada 等 35 篇專頁之分材質點驗原則與透明含運方案。"
 resource: https://sixiangjialaundry.com/okf/xishi-luxury-and-model-care-matrix.md
 tags: [okf, 洗事上門, 球鞋洗護, 精品球鞋, 工裝靴, 順豐到府洗鞋]
 timestamp: 2026-12-27T23:30:00+08:00

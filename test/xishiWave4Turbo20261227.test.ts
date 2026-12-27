@@ -265,7 +265,17 @@ describe("洗事上門 Wave 4 Turbo（155 頁・121 主站導流・6 圖卡・To
       expect(html, `${file} body visual card`).toContain('data-xishi-visual-card="1"');
       expect(html, `${file} quick estimate bar`).toContain('data-xishi-quickbar="1"');
       if (html.includes('data-xishi-cta="w4_')) {
-        expect(noSs.includes('href="/"'), `Wave 4 page ${file} must not link back to main-site /`).toBe(false);
+        for (const am of noSs.matchAll(/<a\b[^>]*\bhref="([^"]+)"/giu)) {
+          const href = am[1]!;
+          if (href.startsWith("#") || href.startsWith("mailto:") || href.startsWith("tel:")) continue;
+          const resolved = new URL(href, `${SITE}/xishi/`);
+          if (resolved.origin === SITE) {
+            expect(
+              resolved.pathname.startsWith("/xishi/") || resolved.pathname.startsWith("/assets/xishi/"),
+              `Wave 4 page ${file} internal link escaped /xishi/: href="${href}" -> ${resolved.pathname}`
+            ).toBe(true);
+          }
+        }
       }
 
       const title = html.match(/<title>([\s\S]*?)<\/title>/iu)?.[1]?.trim() ?? "";
@@ -308,26 +318,32 @@ describe("洗事上門 Wave 4 Turbo（155 頁・121 主站導流・6 圖卡・To
       expect(svc?.hasOfferCatalog, `${file} Service.hasOfferCatalog`).toBeTruthy();
       const wp = allGraphs.find((n) => n["@type"] === "WebPage");
       expect(wp?.primaryImageOfPage, `${file} WebPage.primaryImageOfPage`).toBeTruthy();
-      // Astra R2 #3: verify Wave 4 BreadcrumbList JSON-LD items never link back to main-site root /
+      // Astra R2 #3 + R3 #3: verify Wave 4 BreadcrumbList JSON-LD items canonicalize strictly under /xishi/
       if (html.includes('data-xishi-cta="w4_')) {
         const bc = allGraphs.find((n) => n["@type"] === "BreadcrumbList") as
           | { itemListElement?: Array<{ item?: string }> }
           | undefined;
         expect(bc?.itemListElement?.length, `${file} BreadcrumbList`).toBeGreaterThanOrEqual(2);
         for (const item of bc?.itemListElement ?? []) {
+          const u = new URL(String(item.item ?? ""));
           expect(
-            typeof item.item === "string" && item.item.startsWith(`${SITE}/xishi/`),
-            `Wave 4 page ${file} BreadcrumbList item leaked non-/xishi/ URL: ${String(item.item)}`
+            u.origin === SITE && u.pathname.startsWith("/xishi/"),
+            `Wave 4 page ${file} BreadcrumbList item leaked non-/xishi/ URL: ${String(item.item)} -> ${u.pathname}`
           ).toBe(true);
         }
       }
-      // Every page description must have balanced parentheses
+      // Every page description must have balanced parentheses/quotes and zero trailing dangling cuts
       const dm = html.match(/<meta\s+name="description"\s+content="([^"]*)"/u);
       const descText = dm?.[1] ?? "";
       expect(
         (descText.match(/（/gu) ?? []).length,
         `${file} unbalanced parentheses in meta description: ${descText}`
       ).toBe((descText.match(/）/gu) ?? []).length);
+      expect(
+        (descText.match(/「/gu) ?? []).length,
+        `${file} unbalanced quotes in meta description: ${descText}`
+      ).toBe((descText.match(/」/gu) ?? []).length);
+      expect(descText, `${file} dangling punctuation in description`).not.toMatch(/[、，]）|與\s*[A-Za-z]+\s*。$|(?<![@a-zA-Z0-9.])[A-Za-z]\s*。$/u);
 
       for (const hm of noSs.matchAll(/href="(?:https:\/\/sixiangjialaundry\.com)?\/xishi\/([^"#?]*)"/gu)) {
         const rel = hm[1] || "index.html";
@@ -593,9 +609,15 @@ describe("洗事上門 Wave 4 Turbo（155 頁・121 主站導流・6 圖卡・To
     expect(String(islRec?.summary ?? "")).toContain("暫不提供順豐到府洗鞋");
     expect(String(islRec?.summary ?? "")).not.toContain("涵蓋澎湖");
 
-    // Astra R2 #3 negative mutation: root BreadcrumbList item must fail /xishi/ prefix guard
-    const badBreadcrumb = [{ item: `${SITE}/` }, { item: `${SITE}/xishi/demo.html` }];
-    expect(badBreadcrumb.every((x) => x.item.startsWith(`${SITE}/xishi/`))).toBe(false);
+    // Astra R2 #3 + R3 #3 negative mutations: absolute root href and dot-segment BreadcrumbList must fail URL guard
+    const isStrictXishiUrl = (raw: string): boolean => {
+      const u = new URL(raw, `${SITE}/xishi/`);
+      return u.origin === SITE && u.pathname.startsWith("/xishi/");
+    };
+    expect(isStrictXishiUrl(`${SITE}/`)).toBe(false);
+    expect(isStrictXishiUrl(`${SITE}/xishi/../`)).toBe(false);
+    expect(isStrictXishiUrl("../")).toBe(false);
+    expect(isStrictXishiUrl("/xishi/index.html")).toBe(true);
 
     // Negative mutation proof: whitespace-padded forbidden JSON-LD {"@type": "Product"} must be detected
     const mutatedLd = JSON.parse('{"@graph":[{"@type":"Service"},{"@type": "Product"}]}') as unknown;
@@ -660,7 +682,7 @@ describe("洗事上門 Wave 4 Turbo（155 頁・121 主站導流・6 圖卡・To
     onTestFinished(async () => {
       await unlink(tempOverrides).catch(() => undefined);
       rmSync(tempRoot, { recursive: true, force: true });
-    });
+    }, 30_000);
 
     await generatePublicSite({ root: tempRoot, baseUrl: SITE, now: "2026-12-27T15:30:00.000Z" });
     const builtXishiJsonl = readFileSync(join(tempRoot, "docs/llms.jsonl"), "utf8")

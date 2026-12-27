@@ -429,13 +429,17 @@ function find1600AfterWithoutInclusive(text: string, label: string): string[] {
 }
 
 function hasValidSelfOwnerQualifier(before: string, after: string): boolean {
-  if (/(?:不限|無須|無需|免|非|不是|並非)(?:預約)?本人/u.test(before)) return false;
-  if (/(?:不限|無須|無需|免)(?:預約)?本人/u.test(after)) return false;
+  if (/(?:不限|無須|無需|不用|免|非|不是|並非)(?:預約)?本人/u.test(before)) return false;
+  if (/(?:不限|無須|無需|不用|免)(?:預約)?本人/u.test(after)) return false;
   if (/(?:非|不是|並非)(?:預約)?本人/u.test(after)) return false;
   for (const bm of before.matchAll(/本人/gu)) {
     const idx = bm.index ?? 0;
     const pre = before.slice(Math.max(0, idx - 4), idx);
-    if (!/(?:非|不是|並非|非預約|不限)$/u.test(pre)) return true;
+    const post = before.slice(idx + 2);
+    if (/(?:非|不是|並非|非預約|不限|無須|無需|不用|免)$/u.test(pre)) continue;
+    if (/^(?:不在家|不在|無法|不能|沒空|未在場|不到場|沒辦法)/u.test(post)) continue;
+    if (/(?:管理室|警衛|代交|代寄|代收)/u.test(post) && !/(?:不適用|不可|不提供|才|僅限|限預約本人)/u.test(post)) continue;
+    return true;
   }
   return /(?:^|[^非不])限(?:預約)?本人/u.test(after);
 }
@@ -449,7 +453,8 @@ function findFreeBoxWithoutInPerson(text: string, label: string): string[] {
     const afterSentence = afterFull.split(/[。；！？?!\n]/u)[0] ?? "";
     const after = afterSentence.slice(0, 18);
     const afterClause = afterFull.match(/^[^。；！!\n]*[？?]/u);
-    const isUnrestricted = /(?:不限|無須|無需|免)(?:預約)?本人/u.test(afterSentence);
+    const fullSentence = before + m[0] + afterSentence;
+    const isUnrestricted = /(?:不限|無須|無需|不用|免)(?:預約)?本人|非本人(?:面交)?也(?:可|能)/u.test(fullSentence);
     const isNegated = !isUnrestricted && (/(?:不適用|不可|無法|無需|不提供)/u.test(before) || /(?:不適用|不可)/u.test(after));
     const isQuestion = !isUnrestricted && Boolean(afterClause);
     const isTableHeader = /\|\s*(?:司機)?$/u.test(before) || /^(?:規定|選項)/u.test(after);
@@ -1000,6 +1005,10 @@ describe("洗事上門 Wave 2 SEO／AEO／GEO／Tool #2／PDF／OKF 驗證（202
       '<script type=application/ld+json>{"description":"面交免費帶箱"}</script>'
     );
     expect(findFreeBoxWithoutInPerson(unquotedLdText, "mut-unquoted-ld").some((e) => e.includes("missing 本人"))).toBe(true);
+    // Astra R1 #13 & #14 regression mutations: pre-clause unrestricted & absent-owner bypass must fail
+    expect(findFreeBoxWithoutInPerson("無需本人面交也可免費帶箱。", "mut-no-owner-needed").length).toBeGreaterThan(0);
+    expect(findFreeBoxWithoutInPerson("本人不在家，管理室代寄也可免費帶紙箱。", "mut-owner-absent").length).toBeGreaterThan(0);
+    expect(findFreeBoxWithoutInPerson("預約本人面交可免費帶紙箱。", "mut-valid-owner")).toHaveLength(0);
     const multiPFaq = extractDomFaqs(
       '<article class="faq-item" data-aeo-faq="1"><h3>問？</h3><p>第一段。</p><p>管理室代寄可只裝袋。</p></article>'
     );

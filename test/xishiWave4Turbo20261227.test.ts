@@ -254,12 +254,19 @@ describe("洗事上門 Wave 4 Turbo（155 頁・121 主站導流・6 圖卡・To
       for (const tok of ISOLATION_TOKENS) {
         expect(noStyle.includes(tok), `${file} isolation leak "${tok}"`).toBe(false);
       }
-      if (file !== "index.html") {
+      if (file === "index.html") {
+        // index.html may mention 青海路 ONLY inside .dept-note (parent-entity disclosure), never elsewhere
+        const withoutDeptNote = noStyle.replace(/<[^>]*class="[^"]*\bdept-note\b[^"]*"[^>]*>[\s\S]*?<\/(?:div|p|section|aside)>/giu, "");
+        expect(withoutDeptNote.includes("青海路"), "index.html leaked 青海路 outside .dept-note").toBe(false);
+      } else {
         expect(noStyle.includes("青海路"), `${file} leaked 青海路`).toBe(false);
       }
 
       expect(html, `${file} body visual card`).toContain('data-xishi-visual-card="1"');
       expect(html, `${file} quick estimate bar`).toContain('data-xishi-quickbar="1"');
+      if (html.includes('data-xishi-cta="w4_')) {
+        expect(noSs.includes('href="/"'), `Wave 4 page ${file} must not link back to main-site /`).toBe(false);
+      }
 
       const title = html.match(/<title>([\s\S]*?)<\/title>/iu)?.[1]?.trim() ?? "";
       expect(title, `${file} empty title`).toBeTruthy();
@@ -272,16 +279,34 @@ describe("洗事上門 Wave 4 Turbo（155 頁・121 主站導流・6 圖卡・To
         seenCtas.set(cta, file);
       }
 
-      const ldMatch = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/u);
-      expect(ldMatch?.[1], `${file} JSON-LD`).toBeTruthy();
-      const rawLd = ldMatch![1]!;
-      expect(rawLd, `${file} forbidden Product`).not.toContain('"@type":"Product"');
-      expect(rawLd, `${file} forbidden AggregateRating`).not.toContain('"@type":"AggregateRating"');
-      expect(rawLd, `${file} forbidden Review`).not.toContain('"@type":"Review"');
-      const graph = (JSON.parse(rawLd) as { "@graph": Array<Record<string, unknown>> })["@graph"];
-      const svc = graph.find((n) => n["@type"] === "Service");
+      const collectJsonLdTypes = (node: unknown, out: Set<string>): void => {
+        if (Array.isArray(node)) {
+          for (const item of node) collectJsonLdTypes(item, out);
+          return;
+        }
+        if (node && typeof node === "object") {
+          const rec = node as Record<string, unknown>;
+          const t = rec["@type"];
+          if (typeof t === "string") out.add(t);
+          else if (Array.isArray(t)) for (const x of t) if (typeof x === "string") out.add(x);
+          for (const v of Object.values(rec)) collectJsonLdTypes(v, out);
+        }
+      };
+      const ldBlocks = [...html.matchAll(/<script\b[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/giu)];
+      expect(ldBlocks.length, `${file} JSON-LD`).toBeGreaterThanOrEqual(1);
+      const allLdTypes = new Set<string>();
+      const allGraphs: Array<Record<string, unknown>> = [];
+      for (const ldm of ldBlocks) {
+        const parsed = JSON.parse(ldm[1]!) as { "@graph"?: Array<Record<string, unknown>> };
+        collectJsonLdTypes(parsed, allLdTypes);
+        if (Array.isArray(parsed["@graph"])) allGraphs.push(...parsed["@graph"]);
+      }
+      for (const badType of ["Product", "AggregateRating", "Review"]) {
+        expect(allLdTypes.has(badType), `${file} forbidden JSON-LD @type ${badType}`).toBe(false);
+      }
+      const svc = allGraphs.find((n) => n["@type"] === "Service");
       expect(svc?.hasOfferCatalog, `${file} Service.hasOfferCatalog`).toBeTruthy();
-      const wp = graph.find((n) => n["@type"] === "WebPage");
+      const wp = allGraphs.find((n) => n["@type"] === "WebPage");
       expect(wp?.primaryImageOfPage, `${file} WebPage.primaryImageOfPage`).toBeTruthy();
 
       for (const hm of noSs.matchAll(/href="(?:https:\/\/sixiangjialaundry\.com)?\/xishi\/([^"#?]*)"/gu)) {
@@ -346,6 +371,27 @@ describe("洗事上門 Wave 4 Turbo（155 頁・121 主站導流・6 圖卡・To
     els["xcv-pairs"]!.dispatch("change");
     expect(els["xcv-xishi-total"]!.textContent).toContain("NT$1,190");
     expect(env.tracked.at(-1)?.event).toBe("xishi_cost_compare_use");
+
+    // Astra R1 #2 regression: park = 0 (walking) must stay NT$0, NOT fallback to NT$60
+    els["xcv-pairs"]!.value = "3";
+    els["xcv-shop-price"]!.value = "250";
+    els["xcv-trip-mins"]!.value = "30";
+    els["xcv-hourly"]!.value = "200";
+    els["xcv-parking"]!.value = "0";
+    els["xcv-parking"]!.dispatch("change");
+    expect(els["xcv-shop-total"]!.textContent).toContain("NT$850");
+    expect(els["xcv-status-pill"]!.className).toContain("warn");
+    expect(els["xcv-status-pill"]!.textContent).toContain("綜合差額約 NT$40");
+
+    // Astra R1 #6 regression: negative diff separates total cost diff from cash diff
+    els["xcv-pairs"]!.value = "1";
+    els["xcv-shop-price"]!.value = "320";
+    els["xcv-trip-mins"]!.value = "60";
+    els["xcv-hourly"]!.value = "200";
+    els["xcv-parking"]!.value = "60";
+    els["xcv-parking"]!.dispatch("change");
+    expect(els["xcv-status-pill"]!.textContent).toContain("綜合差額約 NT$19");
+    expect(els["xcv-status-pill"]!.textContent).toContain("純現金差 NT$219");
 
     els["xcv-pairs"]!.value = "other";
     els["xcv-pairs"]!.dispatch("change");
@@ -434,12 +480,37 @@ describe("洗事上門 Wave 4 Turbo（155 頁・121 主站導流・6 圖卡・To
     expect(els["xgp-status-pill"]!.className).toContain("ok");
     expect(els["xgp-split-main"]!.textContent).toContain("NT$1,190");
 
-    // 6 excluded islands -> stop
-    els["xgp-county"]!.value = "金門縣";
-    els["xgp-county"]!.dispatch("change");
-    expect(els["xgp-status-pill"]!.className).toContain("stop");
+    // Astra R1 #7/#8/#11 regression: all 3..20 select options exist, all 6 islands red, 6/8/10/over20 accurate
+    for (let n = 3; n <= 20; n++) {
+      expect(html, `Tool #7 missing option value="${n}"`).toContain(`<option value="${n}"`);
+    }
+    for (const isl of ["澎湖縣", "金門縣", "連江縣", "屏東縣琉球鄉", "台東縣綠島鄉", "台東縣蘭嶼鄉"]) {
+      els["xgp-county"]!.value = isl;
+      els["xgp-county"]!.dispatch("change");
+      expect(els["xgp-status-pill"]!.className, `${isl} must be stop`).toContain("stop");
+    }
 
-    // Back to mainland + over20 -> warn + 找真人
+    // Back to mainland: 6 pairs (must NOT suggest multiple 5-pair packs or quote fake fixed NT$1,190)
+    els["xgp-county"]!.value = "台北市";
+    els["xgp-pairs"]!.value = "6";
+    els["xgp-people"]!.value = "6";
+    els["xgp-pairs"]!.dispatch("change");
+    expect(els["xgp-status-pill"]!.className).toContain("warn");
+    expect(els["xgp-split-main"]!.textContent).toContain("點驗後 LINE 正式報價");
+    expect(els["xgp-split-sub"]!.textContent).not.toContain("5 雙 NT$1,190");
+    expect(els["xgp-split-sub"]!.textContent).toContain("2 筆 3 雙 NT$890");
+
+    // 8 pairs -> 1x5 + 1x3 exact combo
+    els["xgp-pairs"]!.value = "8";
+    els["xgp-pairs"]!.dispatch("change");
+    expect(els["xgp-split-sub"]!.textContent).toContain("1 筆 5 雙 NT$1,190 ＋ 1 筆 3 雙 NT$890");
+
+    // 10 pairs -> 2x5 exact combo
+    els["xgp-pairs"]!.value = "10";
+    els["xgp-pairs"]!.dispatch("change");
+    expect(els["xgp-split-sub"]!.textContent).toContain("2 筆 5 雙 NT$1,190");
+
+    // over20 -> warn + 找真人
     els["xgp-county"]!.value = "高雄市";
     els["xgp-pairs"]!.value = "over20";
     els["xgp-pairs"]!.dispatch("change");
@@ -462,7 +533,29 @@ describe("洗事上門 Wave 4 Turbo（155 頁・121 主站導流・6 圖卡・To
       const txt = readRel(rel);
       expect(txt.length, rel).toBeGreaterThan(500);
       for (const w of BANNED_ALL) expect(txt.includes(w), `${rel} banned ${w}`).toBe(false);
+      for (const tok of [...ISOLATION_TOKENS, "青海路"]) {
+        expect(txt.includes(tok), `${rel} isolation leak ${tok}`).toBe(false);
+      }
+      expect(txt, `${rel} truncated domain`).not.toMatch(/sixiangjialaundry\.c(?!om)/u);
+      expect(txt, `${rel} truncated price`).not.toMatch(/NT\$1,(?!190)/u);
+      expect(txt, `${rel} truncated handle`).not.toMatch(/@8(?!73axiro)/u);
     }
+    const agentTxt = readRel("seo-overrides/.well-known/agent.json");
+    expect(agentTxt, "agent.json stale 16:00 後").not.toContain("16:00 後");
+
+    // Negative mutation proof: whitespace-padded forbidden JSON-LD {"@type": "Product"} must be detected
+    const mutatedLd = JSON.parse('{"@graph":[{"@type":"Service"},{"@type": "Product"}]}') as unknown;
+    const mutTypes = new Set<string>();
+    const walkMut = (n: unknown): void => {
+      if (Array.isArray(n)) { for (const x of n) walkMut(x); return; }
+      if (n && typeof n === "object") {
+        const r = n as Record<string, unknown>;
+        if (typeof r["@type"] === "string") mutTypes.add(r["@type"]);
+        for (const v of Object.values(r)) walkMut(v);
+      }
+    };
+    walkMut(mutatedLd);
+    expect(mutTypes.has("Product")).toBe(true);
 
     const ansJson = JSON.parse(readRel("seo-overrides/answers.json")) as {
       answers: Array<{ id: string; question: string; answer: string; source_url: string; division?: string }>;
@@ -519,7 +612,17 @@ describe("洗事上門 Wave 4 Turbo（155 頁・121 主站導流・6 圖卡・To
     const builtXishiJsonl = readFileSync(join(tempRoot, "docs/llms.jsonl"), "utf8")
       .split(/\r?\n/u)
       .filter((l) => l.trim().length > 0)
-      .filter((l) => (JSON.parse(l) as Record<string, unknown>).division === "xishi");
+      .map((l) => JSON.parse(l) as Record<string, unknown>)
+      .filter((o) => o.division === "xishi");
     expect(builtXishiJsonl).toHaveLength(152);
+    expect(builtXishiJsonl.map((o) => ({ id: o.id, url: o.url, summary: o.summary }))).toEqual(
+      XISHI_LLMS_JSONL_RECORDS.map((o) => ({ id: o.id, url: o.url, summary: o.summary }))
+    );
+    for (const o of builtXishiJsonl) {
+      const s = String(o.summary ?? "");
+      expect(s, `JSONL truncated domain in ${o.id}`).not.toMatch(/sixiangjialaundry\.c(?!om)/u);
+      expect(s, `JSONL truncated price in ${o.id}`).not.toMatch(/NT\$1,(?!190)/u);
+      expect(s, `JSONL truncated handle in ${o.id}`).not.toMatch(/@8(?!73axiro)/u);
+    }
   }, 60_000);
 });

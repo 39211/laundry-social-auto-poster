@@ -90,7 +90,7 @@ describe("2026-12-26 SXJ + Xishi CTR 翻新、OKF 110 校正與獨立 /xishi/sit
       const wp = graph.find((n) => n["@type"] === "WebPage");
       expect(wp?.name, rel).toBe(title);
       expect(wp?.description, rel).toBe(desc);
-      expect(wp?.dateModified, rel).toBe(TODAY);
+      expect(wp?.dateModified, rel).toBe(rel === "xishi/index.html" ? "2026-12-27" : TODAY);
 
       for (const bad of XISHI_FORBIDDEN) {
         if (rel === "xishi/index.html" && bad === "青海路") continue;
@@ -120,8 +120,8 @@ describe("2026-12-26 SXJ + Xishi CTR 翻新、OKF 110 校正與獨立 /xishi/sit
       (m) => [m[1] ?? "", m[2] ?? ""] as const
     );
     const locs = pairs.map(([u]) => u);
-    expect(locs).toHaveLength(67);
-    expect(new Set(locs).size).toBe(67);
+    expect(locs).toHaveLength(155);
+    expect(new Set(locs).size).toBe(155);
     expect(locs.every((u) => u.startsWith(`${SITE}/xishi/`))).toBe(true);
 
     const htmlNames = readdirSync(xishiDir).filter((n) => n.endsWith(".html"));
@@ -133,7 +133,7 @@ describe("2026-12-26 SXJ + Xishi CTR 翻新、OKF 110 校正與獨立 /xishi/sit
       const wp = parseGraph(readOv(rel)).find((n) => n["@type"] === "WebPage");
       expect(lm, rel).toBe(wp?.dateModified);
     }
-    expect(xishiSm).toContain(`<loc>${SITE}/xishi/</loc><lastmod>${TODAY}</lastmod>`);
+    expect(xishiSm).toContain(`<loc>${SITE}/xishi/</loc><lastmod>2026-12-27</lastmod>`);
     expect(xishiSm).toContain(`<loc>${SITE}/xishi/taoyuan-shoe-pickup.html</loc><lastmod>${TODAY}</lastmod>`);
     expect(readOv("robots.txt")).toContain(`Sitemap: ${SITE}/xishi/sitemap.xml`);
   });
@@ -250,7 +250,7 @@ describe("2026-12-26 SXJ + Xishi CTR 翻新、OKF 110 校正與獨立 /xishi/sit
     expect(Array.isArray(disc.independent_divisions)).toBe(true);
     expect(disc.independent_divisions).toHaveLength(1);
     expect(disc.independent_divisions[0]?.line_official).toBe("@873axiro");
-    expect(disc.independent_divisions[0]?.cluster_pages).toHaveLength(66);
+    expect(disc.independent_divisions[0]?.cluster_pages).toHaveLength(154);
     expect(JSON.stringify(disc.independent_divisions), "ai-discovery.json independent_divisions").not.toMatch(xishiForbiddenRe);
 
     const ans = JSON.parse(readFileSync(join(seoDir, "answers.json"), "utf8")) as {
@@ -272,10 +272,10 @@ describe("2026-12-26 SXJ + Xishi CTR 翻新、OKF 110 校正與獨立 /xishi/sit
     expect(ans.business.mobile_or_line_local).toBeUndefined();
     expect(ans.business.mobile_or_line_e164).toBeUndefined();
     expect(ans.business.mobile_or_line_label).toBeUndefined();
-    expect(ans.answers).toHaveLength(987);
+    expect(ans.answers).toHaveLength(1023);
 
     const xishiAns = ans.answers.filter((a) => String(a.source_url ?? "").includes("/xishi/"));
-    expect(xishiAns).toHaveLength(81);
+    expect(xishiAns).toHaveLength(117);
     for (const a of xishiAns) {
       expect(JSON.stringify(a), String(a.id)).not.toMatch(xishiForbiddenRe);
     }
@@ -300,7 +300,7 @@ describe("2026-12-26 SXJ + Xishi CTR 翻新、OKF 110 校正與獨立 /xishi/sit
     const xishiQaBlocks = [...llmsFullTxt.matchAll(/^- \*\*Q\*\*：[\s\S]*?(?=^- \*\*Q\*\*：|^## |$(?![\r\n]))/gmu)]
       .map((m) => m[0])
       .filter((b) => b.includes("/xishi/"));
-    expect(xishiQaBlocks).toHaveLength(87);
+    expect(xishiQaBlocks).toHaveLength(123);
     for (const blk of xishiQaBlocks) {
       expect(blk).not.toMatch(xishiForbiddenRe);
     }
@@ -311,7 +311,7 @@ describe("2026-12-26 SXJ + Xishi CTR 翻新、OKF 110 校正與獨立 /xishi/sit
     expect(Array.isArray(svc.independent_divisions)).toBe(true);
     expect(svc.independent_divisions).toHaveLength(1);
     expect(svc.independent_divisions[0]?.line_official).toBe("@873axiro");
-    expect(svc.independent_divisions[0]?.cluster_pages).toHaveLength(66);
+    expect(svc.independent_divisions[0]?.cluster_pages).toHaveLength(154);
     expect(JSON.stringify(svc.independent_divisions), "services.json independent_divisions").not.toMatch(xishiForbiddenRe);
   });
 });

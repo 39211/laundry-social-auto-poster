@@ -159,12 +159,14 @@ function toLf(text: string): string {
   return text.replace(/\r\n/gu, "\n");
 }
 
+const TAG_ATTRS_RE_SRC = `(?:[^>"']|"[^"]*"|'[^']*')*`;
+
 function stripStyle(html: string): string {
-  return html.replace(/<style\b[^>]*>[\s\S]*?<\/style>/giu, "");
+  return html.replace(new RegExp(`<style\\b${TAG_ATTRS_RE_SRC}>[\\s\\S]*?<\\/style>`, "giu"), "");
 }
 
 function stripStyleAndScript(html: string): string {
-  return stripStyle(html).replace(/<script\b[^>]*>[\s\S]*?<\/script>/giu, "");
+  return stripStyle(html).replace(new RegExp(`<script\\b${TAG_ATTRS_RE_SRC}>[\\s\\S]*?<\\/script>`, "giu"), "");
 }
 
 function decodeHtmlEntities(input: string): string {
@@ -347,15 +349,16 @@ function isXishiAnswerEntry(a: { division?: string; id?: string; source_url?: st
 
 function getEnclosingSentence(text: string, startIdx: number, endIdx: number): string {
   let s = startIdx;
-  while (s > 0 && !/[。；！？\n]/u.test(text[s - 1]!)) s--;
+  while (s > 0 && !/[。；！？?!\n]/u.test(text[s - 1]!)) s--;
   let e = endIdx;
-  while (e < text.length && !/[。；！？\n]/u.test(text[e]!)) e++;
+  while (e < text.length && !/[。；！？?!\n]/u.test(text[e]!)) e++;
   return text.slice(s, e);
 }
 
 function extractXishiGuardText(html: string): string {
   const parts: string[] = [];
-  for (const m of html.matchAll(/<meta\b[^>]*>/giu)) {
+  const metaRe = new RegExp(`<meta\\b${TAG_ATTRS_RE_SRC}>`, "giu");
+  for (const m of html.matchAll(metaRe)) {
     const attrs = parseStartTagAttributes(m[0]);
     const key = String(attrs.get("name") ?? attrs.get("property") ?? "").toLowerCase();
     const content = attrs.get("content");
@@ -363,21 +366,23 @@ function extractXishiGuardText(html: string): string {
       parts.push(content);
     }
   }
-  for (const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/giu)) {
+  const scriptRe = new RegExp(`<script\\b(${TAG_ATTRS_RE_SRC})>([\\s\\S]*?)<\\/script>`, "giu");
+  for (const m of html.matchAll(scriptRe)) {
     const attrs = parseStartTagAttributes(`<script ${m[1] ?? ""}>`);
     const typeVal = attrs.get("type");
     if (typeof typeVal === "string" && typeVal.trim().toLowerCase() === "application/ld+json" && m[2]) {
       parts.push(m[2]);
     }
   }
-  const visible = decodeHtmlEntities(stripStyleAndScript(html).replace(/<[^>]+>/gu, " "));
+  const anyTagRe = new RegExp(`<\\/?[a-zA-Z0-9:-]+${TAG_ATTRS_RE_SRC}>`, "gu");
+  const visible = decodeHtmlEntities(stripStyleAndScript(html).replace(anyTagRe, " "));
   parts.push(visible);
   return parts.join("\n");
 }
 
 function findXishiSundayWithoutHoliday(text: string, label: string): string[] {
   const errors: string[] = [];
-  for (const rawSentence of text.split(/[。；！？\n]+/u)) {
+  for (const rawSentence of text.split(/[。；！？?!\n]+/u)) {
     const sentence = rawSentence.trim();
     if (!sentence) continue;
     for (const m of sentence.matchAll(/週日.{0,4}順延(?:至)?週一|順延(?:至)?週一/gu)) {
@@ -396,7 +401,7 @@ function find1600AfterWithoutInclusive(text: string, label: string): string[] {
   for (const m of text.matchAll(/16:00\s*後/gu)) {
     const idx = m.index ?? 0;
     const immediateAfter = text.slice(idx + m[0].length, idx + m[0].length + 12);
-    if (!/^[^，。；！？\d]{0,4}[（(]含整點[)）]/u.test(immediateAfter)) {
+    if (!/^\s*[（(]含整點[)）]/u.test(immediateAfter)) {
       const sentence = getEnclosingSentence(text, idx, idx + m[0].length);
       errors.push(`${label}: "16:00 後" missing (含整點) immediately after match: "${sentence.replace(/\s+/gu, " ").trim()}"`);
     }
@@ -405,31 +410,35 @@ function find1600AfterWithoutInclusive(text: string, label: string): string[] {
 }
 
 function hasValidSelfOwnerQualifier(before: string, after: string): boolean {
-  if (/(?:非|不是|並非)(?:預約)?本人/u.test(before)) return false;
+  if (/(?:不限|無須|無需|免|非|不是|並非)(?:預約)?本人/u.test(before)) return false;
+  if (/(?:不限|無須|無需|免)(?:預約)?本人/u.test(after)) return false;
+  if (/(?:非|不是|並非)(?:預約)?本人/u.test(after)) return false;
   for (const bm of before.matchAll(/本人/gu)) {
     const idx = bm.index ?? 0;
     const pre = before.slice(Math.max(0, idx - 4), idx);
-    if (!/(?:非|不是|並非|非預約)$/u.test(pre)) return true;
+    if (!/(?:非|不是|並非|非預約|不限)$/u.test(pre)) return true;
   }
-  return /(?:^|[^非])限(?:預約)?本人/u.test(after);
+  return /(?:^|[^非不])限(?:預約)?本人/u.test(after);
 }
 
 function findFreeBoxWithoutInPerson(text: string, label: string): string[] {
   const errors: string[] = [];
   for (const m of text.matchAll(/免費帶(?:紙)?箱/gu)) {
     const idx = m.index ?? 0;
-    const before = text.slice(Math.max(0, idx - 25), idx).split(/[。；！？\n]/u).at(-1) ?? "";
+    const before = text.slice(Math.max(0, idx - 25), idx).split(/[。；！？?!\n]/u).at(-1) ?? "";
     const afterFull = text.slice(idx + m[0].length, idx + m[0].length + 40);
-    const after = afterFull.slice(0, 15);
-    const afterClause = afterFull.match(/^[^。；！\n]*[？?]/u);
-    const isNegated = /(?:不適用|不可|無法|無需|不提供)/u.test(before) || /(?:不適用|不可)/u.test(after);
-    const isQuestion = Boolean(afterClause);
+    const afterSentence = afterFull.split(/[。；！？?!\n]/u)[0] ?? "";
+    const after = afterSentence.slice(0, 18);
+    const afterClause = afterFull.match(/^[^。；！!\n]*[？?]/u);
+    const isUnrestricted = /(?:不限|無須|無需|免)(?:預約)?本人/u.test(afterSentence);
+    const isNegated = !isUnrestricted && (/(?:不適用|不可|無法|無需|不提供)/u.test(before) || /(?:不適用|不可)/u.test(after));
+    const isQuestion = !isUnrestricted && Boolean(afterClause);
     const isTableHeader = /\|\s*(?:司機)?$/u.test(before) || /^(?:規定|選項)/u.test(after);
     const isGuideRef =
-      /(?:沒紙箱[・]?|價目與|打包與順豐|同意報價與)$/u.test(before) ||
-      /^(?:規則|與管理室|流程|與雨天|與防潮|與封箱|・雨天)/u.test(after);
+      /(?:沒紙箱[・]?|價目與|打包與順豐|同意報價與|確認)$/u.test(before) ||
+      /^(?:規則|與管理室|流程|與雨天|與防潮|與封箱|・雨天|資格)/u.test(after);
     const hasInPersonOwner = hasValidSelfOwnerQualifier(before, after);
-    if (!isNegated && !isQuestion && !isTableHeader && !isGuideRef && !hasInPersonOwner) {
+    if (isUnrestricted || (!isNegated && !isQuestion && !isTableHeader && !isGuideRef && !hasInPersonOwner)) {
       errors.push(`${label}: 免費帶箱 missing 本人 qualifier in preceding 25 chars: "${before}${m[0]}"`);
     }
   }
@@ -461,7 +470,7 @@ function checkTextCompliance(text: string, label: string): string[] {
 function extractAnchors(html: string): Array<{ href: string; cta: string | null }> {
   const noStyleScript = stripStyleAndScript(html);
   const out: Array<{ href: string; cta: string | null }> = [];
-  for (const m of noStyleScript.matchAll(/<a\b([^>]*)>/giu)) {
+  for (const m of noStyleScript.matchAll(new RegExp(`<a\\b(${TAG_ATTRS_RE_SRC})>`, "giu"))) {
     const attrs = parseStartTagAttributes(`<a ${m[1] ?? ""}>`);
     const hrefVal = attrs.get("href");
     const ctaVal = attrs.get("data-xishi-cta");
@@ -858,7 +867,8 @@ describe("洗事上門 Wave 3 規模化 SEO／AEO／GEO／Tool #3 & #4／共用 
       const webPage = graph.find((n) => n["@type"] === "WebPage")!;
       expect(webPage.author, `${file} WebPage.author`).toBeTruthy();
       expect(webPage.publisher, `${file} WebPage.publisher`).toBeTruthy();
-      expect(webPage.dateModified, `${file} WebPage.dateModified`).toBe("2026-12-23");
+      const ctrRefreshedW3 = new Set(["midsole-hydrolysis-and-aged-glue-self-check-guide.html", "taoyuan-district-bade-guishan-pingzhen-shoe-pickup.html", "birkenstock-cork-suede-sandal-mail-in-care.html"]);
+      expect(webPage.dateModified, `${file} WebPage.dateModified`).toBe(ctrRefreshedW3.has(file) ? "2026-12-27" : "2026-12-23");
       expect((webPage.speakable as { "@type"?: string } | undefined)?.["@type"], `${file} SpeakableSpecification`).toBe(
         "SpeakableSpecification"
       );
@@ -1193,7 +1203,7 @@ describe("洗事上門 Wave 3 規模化 SEO／AEO／GEO／Tool #3 & #4／共用 
         local_intent?: string;
       }>;
     };
-    expect(ansJson.answers).toHaveLength(987);
+    expect(ansJson.answers).toHaveLength(1023);
     const refStore = ansJson.answers[871]?.store;
     expect(refStore).toBeDefined();
 
@@ -1218,7 +1228,7 @@ describe("洗事上門 Wave 3 規模化 SEO／AEO／GEO／Tool #3 & #4／共用 
 
     const llmsFullRaw = readRel("seo-overrides/llms-full.txt");
     for (const variant of [toLf(llmsFullRaw), toLf(llmsFullRaw).replace(/\n/gu, "\r\n")]) {
-      const qaHeader = "## Verified Structured Q&A Answers (987)";
+      const qaHeader = "## Verified Structured Q&A Answers (1023)";
       const qaStart = variant.indexOf(qaHeader);
       const qaEnd = variant.indexOf("\n## Independent Division:", qaStart);
       expect(qaStart).toBeGreaterThanOrEqual(0);
@@ -1227,7 +1237,7 @@ describe("洗事上門 Wave 3 規模化 SEO／AEO／GEO／Tool #3 & #4／共用 
         .slice(qaStart, qaEnd)
         .split(/^(?=- \*\*Q\*\*：)/mu)
         .filter((b) => b.startsWith("- **Q**："));
-      expect(blocks).toHaveLength(987);
+      expect(blocks).toHaveLength(1023);
       const actualTail30 = blocks.slice(957, 987).map((b) => toLf(b).trim());
       const expectedTail30 = tail30.map(
         (a) => `- **Q**：${a.question}\n  - A：${a.answer}\n  - Source：${a.source_url}`
@@ -1242,10 +1252,10 @@ describe("洗事上門 Wave 3 規模化 SEO／AEO／GEO／Tool #3 & #4／共用 
       expect(corpLine, "llms-full corporate line missing LINE Pay").toContain("LINE Pay");
     }
 
-    expect(XISHI_LLMS_JSONL_RECORDS).toHaveLength(64);
+    expect(XISHI_LLMS_JSONL_RECORDS).toHaveLength(152);
     const ids = XISHI_LLMS_JSONL_RECORDS.map((r) => String(r.id ?? ""));
     expect(ids.every((id) => id.length > 0)).toBe(true);
-    expect(new Set(ids).size).toBe(64);
+    expect(new Set(ids).size).toBe(152);
     for (const rec of XISHI_LLMS_JSONL_RECORDS) {
       expect(checkTextCompliance(JSON.stringify(rec), `jsonl:${String(rec.id)}`)).toEqual([]);
     }
@@ -1314,6 +1324,13 @@ describe("洗事上門 Wave 3 規模化 SEO／AEO／GEO／Tool #3 & #4／共用 
     expect(findFreeBoxWithoutInPerson("親交可免費帶箱", "mut-box-qj").some((e) => e.includes("missing 本人"))).toBe(true);
     expect(findFreeBoxWithoutInPerson("非本人面交也可免費帶箱。", "mut-box-not-self").some((e) => e.includes("missing 本人"))).toBe(true);
     expect(findFreeBoxWithoutInPerson("限預約本人面交可免費帶紙箱。", "allow-box-self")).toEqual([]);
+    // R6-TEST hardened negative mutations (T-H1, T-M1..T-M4)
+    expect(findFreeBoxWithoutInPerson("免費帶箱不限本人。", "mut-r6-h1-unrestricted").some((e) => e.includes("missing 本人"))).toBe(true);
+    expect(findFreeBoxWithoutInPerson("可免費帶箱，非本人須自備，限預約本人。", "mut-r6-m1-mixed").some((e) => e.includes("missing 本人"))).toBe(true);
+    expect(findXishiSundayWithoutHoliday("公休日順延至下一個開放日?順延至週一。", "mut-r6-m2-ascii-q").some((e) => e.includes("sunday shift"))).toBe(true);
+    expect(find1600AfterWithoutInclusive("16:00 後至十七點（含整點）最快後天。", "mut-r6-m3-intervening").some((e) => e.includes("missing (含整點)"))).toBe(true);
+    const quotedGtLd = extractXishiGuardText('<script data-note="a>b" type=application/ld+json>{"description":"面交免費帶箱"}</script>');
+    expect(findFreeBoxWithoutInPerson(quotedGtLd, "mut-r6-m4-quoted-gt").some((e) => e.includes("missing 本人"))).toBe(true);
     const mainBrandAt987 = { division: "main", id: "main-shoe-987", source_url: `${SITE}/guides/shoe.html`, answer: "單雙 $599" };
     expect(isXishiAnswerEntry(mainBrandAt987)).toBe(false);
     const metaOnlyText = extractXishiGuardText(
@@ -1374,8 +1391,8 @@ describe("洗事上門 Wave 3 規模化 SEO／AEO／GEO／Tool #3 & #4／共用 
 
   it("隔離建置 generatePublicSite 產出全部 67 篇 /xishi/*.html、xishi-page.css、2026 PDF 與 sitemap.xml(698 override / 702 built)", async () => {
     const report = checkSitemapLinks(ROOT);
-    expect(EXPECTED_LOC_COUNT).toBe(698);
-    expect(report.locCount).toBe(698);
+    expect(EXPECTED_LOC_COUNT).toBe(786);
+    expect(report.locCount).toBe(786);
     expect(sitemapLinkReportFailed(report)).toBe(false);
 
     const tempRoot = mkdtempSync(join(tmpdir(), "xishi-wave3-build-"));
@@ -1397,12 +1414,12 @@ describe("洗事上門 Wave 3 規模化 SEO／AEO／GEO／Tool #3 & #4／共用 
     const overrideSitemapLocs = [...readRel("seo-overrides/sitemap.xml").matchAll(/<loc>([^<]+)<\/loc>/gu)].map(
       (m) => m[1] ?? ""
     );
-    expect(overrideSitemapLocs).toHaveLength(698);
+    expect(overrideSitemapLocs).toHaveLength(786);
 
     const builtSitemap = readFileSync(join(tempRoot, "docs/sitemap.xml"), "utf8");
     const builtSitemapLocs = [...builtSitemap.matchAll(/<loc>([^<]+)<\/loc>/gu)].map((m) => m[1] ?? "");
-    expect(builtSitemapLocs.length).toBeGreaterThanOrEqual(698);
-    expect(builtSitemapLocs).toHaveLength(702);
+    expect(builtSitemapLocs.length).toBeGreaterThanOrEqual(786);
+    expect(builtSitemapLocs).toHaveLength(790);
 
     for (const file of ALL_67_XISHI_FILES) {
       expect(existsSync(join(tempRoot, "docs/xishi", file)), `missing built ${file}`).toBe(true);
@@ -1422,6 +1439,6 @@ describe("洗事上門 Wave 3 規模化 SEO／AEO／GEO／Tool #3 & #4／共用 
       .split(/\r?\n/u)
       .filter((l) => l.trim().length > 0)
       .filter((l) => (JSON.parse(l) as Record<string, unknown>).division === "xishi");
-    expect(builtXishiJsonl).toHaveLength(64);
+    expect(builtXishiJsonl).toHaveLength(152);
   }, 60_000);
 });

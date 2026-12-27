@@ -198,24 +198,64 @@ function createVmEnv(els: Record<string, MockElement>, useDeferredClipboard = fa
   return { win, doc, nav, tracked, copiedTexts, clipboardQueue };
 }
 
-function decodeHtmlEntities(raw: string): string {
-  return raw
-    .replace(/&#x([0-9a-f]+);?/giu, (m, hex: string) => {
-      const cp = parseInt(hex, 16);
-      return Number.isFinite(cp) && cp >= 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : m;
-    })
-    .replace(/&#([0-9]+);?/gu, (m, dec: string) => {
-      const cp = parseInt(dec, 10);
-      return Number.isFinite(cp) && cp >= 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : m;
-    })
-    .replace(/&sol;/giu, "/")
-    .replace(/&colon;/giu, ":")
-    .replace(/&period;/giu, ".")
-    .replace(/&amp;/giu, "&")
-    .replace(/&quot;/giu, '"')
-    .replace(/&apos;/giu, "'")
-    .replace(/&lt;/giu, "<")
-    .replace(/&gt;/giu, ">");
+interface ParsedHtmlAudit {
+  anchors: string[];
+  jsonLdScripts: string[];
+}
+
+const PY_HTML_AUDIT = `
+import json, sys
+from html.parser import HTMLParser
+
+class AuditParser(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.anchors = []
+        self.json_ld = []
+        self._in_json_ld = False
+        self._buf = []
+    def handle_starttag(self, tag, attrs):
+        t = tag.lower()
+        if t == "a":
+            for k, v in attrs:
+                if k.lower() == "href":
+                    self.anchors.append(v or "")
+        elif t == "script":
+            amap = {}
+            for k, v in attrs:
+                amap.setdefault(k.lower(), v or "")
+            stype = amap.get("type", "").strip().lower().split(";", 1)[0].strip()
+            if stype == "application/ld+json":
+                self._in_json_ld = True
+                self._buf = []
+    def handle_data(self, data):
+        if self._in_json_ld:
+            self._buf.append(data)
+    def handle_endtag(self, tag):
+        if tag.lower() == "script" and self._in_json_ld:
+            self.json_ld.append("".join(self._buf))
+            self._in_json_ld = False
+            self._buf = []
+
+items = json.loads(sys.stdin.read())
+out = {}
+for key, html_str in items.items():
+    p = AuditParser()
+    p.feed(html_str)
+    p.close()
+    out[key] = {"anchors": p.anchors, "jsonLdScripts": p.json_ld}
+print(json.dumps(out, ensure_ascii=False))
+`;
+
+function auditHtmlBatchWithHtml5Parser(docs: Record<string, string>): Record<string, ParsedHtmlAudit> {
+  const out = execFileSync(PYTHON_EXE, ["-B", "-c", PY_HTML_AUDIT], {
+    input: JSON.stringify(docs),
+    encoding: "utf8",
+    windowsHide: true,
+    maxBuffer: 32 * 1024 * 1024,
+    env: { ...process.env, PYTHONUTF8: "1" }
+  });
+  return JSON.parse(out) as Record<string, ParsedHtmlAudit>;
 }
 
 function normalizeSchemaType(raw: string): string {
@@ -250,30 +290,31 @@ function collectJsonLdNodes(
   }
 }
 
+function extractJsonLdGraphsAndTypesFromScripts(scripts: string[]): {
+  blockCount: number;
+  types: Set<string>;
+  graphs: Array<Record<string, unknown>>;
+  breadcrumbs: Array<{ itemListElement?: Array<{ item?: string }> }>;
+} {
+  const types = new Set<string>();
+  const graphs: Array<Record<string, unknown>> = [];
+  const breadcrumbs: Array<{ itemListElement?: Array<{ item?: string }> }> = [];
+  for (const raw of scripts) {
+    const parsed = JSON.parse(raw) as { "@graph"?: Array<Record<string, unknown>> };
+    collectJsonLdNodes(parsed, types, breadcrumbs);
+    if (Array.isArray(parsed["@graph"])) graphs.push(...parsed["@graph"]);
+  }
+  return { blockCount: scripts.length, types, graphs, breadcrumbs };
+}
+
 function extractJsonLdGraphsAndTypes(htmlInput: string): {
   blockCount: number;
   types: Set<string>;
   graphs: Array<Record<string, unknown>>;
   breadcrumbs: Array<{ itemListElement?: Array<{ item?: string }> }>;
 } {
-  const blocks = [
-    ...htmlInput.matchAll(
-      /<script\b((?:"[^"]*"|'[^']*'|[^>"'])*)>([\s\S]*?)<\/script>/giu
-    )
-  ].filter((m) =>
-    /(?:^|\s)type\s*=\s*(?:"application\/ld\+json"|'application\/ld\+json'|application\/ld\+json)(?=$|\s)/iu.test(
-      m[1] ?? ""
-    )
-  );
-  const types = new Set<string>();
-  const graphs: Array<Record<string, unknown>> = [];
-  const breadcrumbs: Array<{ itemListElement?: Array<{ item?: string }> }> = [];
-  for (const ldm of blocks) {
-    const parsed = JSON.parse(ldm[2]!) as { "@graph"?: Array<Record<string, unknown>> };
-    collectJsonLdNodes(parsed, types, breadcrumbs);
-    if (Array.isArray(parsed["@graph"])) graphs.push(...parsed["@graph"]);
-  }
-  return { blockCount: blocks.length, types, graphs, breadcrumbs };
+  const parsed = auditHtmlBatchWithHtml5Parser({ single: htmlInput }).single!;
+  return extractJsonLdGraphsAndTypesFromScripts(parsed.jsonLdScripts);
 }
 
 describe("洗事上門 Wave 4 Turbo（155 頁・121 主站導流・6 圖卡・Tool #5–#7・10 OKF・1023 Q&A・152 JSONL）", () => {
@@ -322,24 +363,26 @@ describe("洗事上門 Wave 4 Turbo（155 頁・121 主站導流・6 圖卡・To
     );
     expect(wave4FileSet.size).toBe(88);
 
+    // Batch-parse ALL 155 HTML pages once with Python's stdlib HTML5 parser (full WHATWG entities & closing tags)
+    const rawHtmlByFile: Record<string, string> = {};
+    for (const file of allFiles) {
+      rawHtmlByFile[file] = readRel(`seo-overrides/xishi/${file}`);
+    }
+    const parsedByFile = auditHtmlBatchWithHtml5Parser(rawHtmlByFile);
+
     const assertWave4NoReverseMainSiteLinks = (
       file: string,
-      htmlInput: string,
+      anchors: string[],
       breadcrumbs: Array<{ itemListElement?: Array<{ item?: string; [k: string]: unknown }>; [k: string]: unknown }>
     ): void => {
-      const stripped = htmlInput
-        .replace(/<style\b[^>]*>[\s\S]*?<\/style>/giu, "")
-        .replace(/<script\b[^>]*>[\s\S]*?<\/script>/giu, "");
-      for (const tagM of stripped.matchAll(/<a\b((?:"[^"]*"|'[^']*'|[^>"'])*)>/giu)) {
-        const attrs = tagM[1] ?? "";
-        for (const hm of attrs.matchAll(/(?:^|\s)href\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))/giu)) {
-          const href = decodeHtmlEntities((hm[1] ?? hm[2] ?? hm[3] ?? "").trim());
-          if (!href || href.startsWith("#") || href.startsWith("mailto:") || href.startsWith("tel:")) continue;
-          const resolved = new URL(href, `${SITE}/xishi/`);
-          if (resolved.origin === SITE) {
-            if (!resolved.pathname.startsWith("/xishi/") && !resolved.pathname.startsWith("/assets/xishi/")) {
-              throw new Error(`Wave 4 page ${file} internal link escaped /xishi/: href=${href} -> ${resolved.pathname}`);
-            }
+      for (const rawHref of anchors) {
+        // WHATWG URL Standard strips ASCII tab/LF/CR before parsing
+        const href = rawHref.replace(/[\t\r\n]+/gu, "").trim();
+        if (!href || href.startsWith("#") || href.startsWith("mailto:") || href.startsWith("tel:")) continue;
+        const resolved = new URL(href, `${SITE}/xishi/`);
+        if (resolved.origin === SITE) {
+          if (!resolved.pathname.startsWith("/xishi/") && !resolved.pathname.startsWith("/assets/xishi/")) {
+            throw new Error(`Wave 4 page ${file} internal link escaped /xishi/: href=${href} -> ${resolved.pathname}`);
           }
         }
       }
@@ -365,7 +408,8 @@ describe("洗事上門 Wave 4 Turbo（155 頁・121 主站導流・6 圖卡・To
     let wave4CheckedCount = 0;
 
     for (const file of allFiles) {
-      const html = readRel(`seo-overrides/xishi/${file}`);
+      const html = rawHtmlByFile[file]!;
+      const parsedHtml = parsedByFile[file]!;
       const noStyle = html.replace(/<style\b[^>]*>[\s\S]*?<\/style>/giu, "");
       const noSs = noStyle.replace(/<script\b[^>]*>[\s\S]*?<\/script>/giu, "");
 
@@ -397,7 +441,8 @@ describe("洗事上門 Wave 4 Turbo（155 頁・121 主站導流・6 圖卡・To
         seenCtas.set(cta, file);
       }
 
-      const { blockCount, types: allLdTypes, graphs: allGraphs, breadcrumbs: allBreadcrumbs } = extractJsonLdGraphsAndTypes(html);
+      const { blockCount, types: allLdTypes, graphs: allGraphs, breadcrumbs: allBreadcrumbs } =
+        extractJsonLdGraphsAndTypesFromScripts(parsedHtml.jsonLdScripts);
       expect(blockCount, `${file} JSON-LD`).toBeGreaterThanOrEqual(1);
       for (const badType of ["Product", "AggregateRating", "Review"]) {
         expect(allLdTypes.has(badType), `${file} forbidden JSON-LD @type ${badType}`).toBe(false);
@@ -406,10 +451,10 @@ describe("洗事上門 Wave 4 Turbo（155 頁・121 主站導流・6 圖卡・To
       expect(svc?.hasOfferCatalog, `${file} Service.hasOfferCatalog`).toBeTruthy();
       const wp = allGraphs.find((n) => n["@type"] === "WebPage");
       expect(wp?.primaryImageOfPage, `${file} WebPage.primaryImageOfPage`).toBeTruthy();
-      // Astra R2 #3 + R3 #3 + R4 #1 + R7 #1/#2: verify ALL 88 Wave 4 pages via shared helper (entity-decoded href + ALL BreadcrumbLists)
+      // Astra R2..R8: verify ALL 88 Wave 4 pages via real HTML5 parser + shared checker (all BreadcrumbLists & WHATWG URL rules)
       if (wave4FileSet.has(file)) {
         wave4CheckedCount++;
-        assertWave4NoReverseMainSiteLinks(file, html, allBreadcrumbs);
+        assertWave4NoReverseMainSiteLinks(file, parsedHtml.anchors, allBreadcrumbs);
       }
       // Every page description must have balanced parentheses/quotes and zero trailing dangling cuts
       const dm = html.match(/<meta\s+name="description"\s+content="([^"]*)"/u);
@@ -433,7 +478,7 @@ describe("洗事上門 Wave 4 Turbo（155 頁・121 主站導流・6 圖卡・To
     }
 
     expect(wave4CheckedCount).toBe(88);
-    // Astra R4 #1 negative mutations: actual shared page checker rejects single-quoted CTA + relative ../ or root BreadcrumbList
+    // Negative mutations through the EXACT same HTML5 parser + shared checker (relative, gt-attr, data-href, &#47;, &Tab;/, abs, second BreadcrumbList)
     const validBc = [
       {
         "@type": "BreadcrumbList",
@@ -443,23 +488,22 @@ describe("洗事上門 Wave 4 Turbo（155 頁・121 主站導流・6 圖卡・To
         ]
       }
     ];
+    const mutDocs = auditHtmlBatchWithHtml5Parser({
+      rel: `<a data-xishi-cta='w4_demo' href='../'>回首頁</a>`,
+      gtAttr: `<a title="3 > 2" href="/">回主站</a>`,
+      dataHref: `<a data-href="/xishi/" href="/">回主站</a>`,
+      entitySlash: `<a href="&#47;">回首頁</a>`,
+      tabSlash: `<a href="&Tab;/">回首頁</a>`,
+      absRoot: `<a href="${SITE}/">回主站</a>`,
+      safe: `<a href="/xishi/">總覽</a>`
+    });
+    for (const k of ["rel", "gtAttr", "dataHref", "entitySlash", "tabSlash", "absRoot"] as const) {
+      expect(() => assertWave4NoReverseMainSiteLinks(`mut-${k}.html`, mutDocs[k]!.anchors, validBc)).toThrow(
+        /escaped \/xishi\//u
+      );
+    }
     expect(() =>
-      assertWave4NoReverseMainSiteLinks("mut-rel.html", `<a data-xishi-cta='w4_demo' href='../'>回首頁</a>`, validBc)
-    ).toThrow(/escaped \/xishi\//u);
-    expect(() =>
-      assertWave4NoReverseMainSiteLinks("mut-gt-attr.html", `<a title="3 > 2" href="/">回主站</a>`, validBc)
-    ).toThrow(/escaped \/xishi\//u);
-    expect(() =>
-      assertWave4NoReverseMainSiteLinks("mut-data-href.html", `<a data-href="/xishi/" href="/">回主站</a>`, validBc)
-    ).toThrow(/escaped \/xishi\//u);
-    expect(() =>
-      assertWave4NoReverseMainSiteLinks("mut-entity-href.html", `<a href="&#47;">回首頁</a>`, validBc)
-    ).toThrow(/escaped \/xishi\//u);
-    expect(() =>
-      assertWave4NoReverseMainSiteLinks("mut-abs.html", `<a href="${SITE}/">回主站</a>`, validBc)
-    ).toThrow(/escaped \/xishi\//u);
-    expect(() =>
-      assertWave4NoReverseMainSiteLinks("mut-bc-second.html", `<a href="/xishi/">總覽</a>`, [
+      assertWave4NoReverseMainSiteLinks("mut-bc-second.html", mutDocs.safe!.anchors, [
         ...validBc,
         {
           "@type": "BreadcrumbList",
@@ -471,7 +515,7 @@ describe("洗事上門 Wave 4 Turbo（155 頁・121 主站導流・6 圖卡・To
       ])
     ).toThrow(/BreadcrumbList item leaked/u);
     expect(() =>
-      assertWave4NoReverseMainSiteLinks("mut-bc.html", `<a href="/xishi/">總覽</a>`, [
+      assertWave4NoReverseMainSiteLinks("mut-bc.html", mutDocs.safe!.anchors, [
         {
           "@type": "BreadcrumbList",
           itemListElement: [
@@ -670,11 +714,13 @@ describe("洗事上門 Wave 4 Turbo（155 頁・121 主站導流・6 圖卡・To
       expect(els["xgp-status-pill"]!.className, `${isl} must be stop`).toContain("stop");
     }
 
-    // Back to mainland: 6 pairs (must NOT suggest multiple 5-pair packs, and MUST include pickup/box rule in draft!)
+    // Back to mainland: 6 pairs using REAL option values ("concierge" / "hand_box") verified against HTML
+    expect(html).toContain('<option value="concierge"');
+    expect(html).toContain('<option value="hand_box"');
     els["xgp-county"]!.value = "台北市";
     els["xgp-pairs"]!.value = "6";
     els["xgp-people"]!.value = "6";
-    els["xgp-pickup"]!.value = "mgmt_box";
+    els["xgp-pickup"]!.value = "concierge";
     els["xgp-pairs"]!.dispatch("change");
     expect(els["xgp-status-pill"]!.className).toContain("warn");
     expect(els["xgp-split-main"]!.textContent).toContain("點驗後 LINE 正式報價");
@@ -763,8 +809,8 @@ describe("洗事上門 Wave 4 Turbo（155 頁・121 主站導流・6 圖卡・To
     expect(isStrictXishiUrl("../")).toBe(false);
     expect(isStrictXishiUrl("/xishi/index.html")).toBe(true);
 
-    // Negative mutation proof (Astra R5 #3 + R6 #2): shared HTML JSON-LD extractor catches single-quoted & full Schema IRI Product/Review
-    const mutHtmlLd = `<script type="application/ld+json">{"@graph":[{"@type":"Service"}]}</script><script type='application/ld+json'>{"@context":"https://schema.org","@type": "https://schema.org/Product"}</script><script data-type="text/plain" type="application/ld+json">{"@type":"schema:Review"}</script>`;
+    // Negative mutation proof (Astra R5 #3 + R6 #2 + R8 #2): real HTML5 parser catches single-quoted, Schema IRI & whitespace closing </script >
+    const mutHtmlLd = `<script type="application/ld+json">{"@graph":[{"@type":"Service"}]}</script><script type='application/ld+json'>{"@context":"https://schema.org","@type": "https://schema.org/Product"}</script ><script data-type="text/plain" type="application/ld+json">{"@type":"schema:Review"}</script>`;
     const mutExtracted = extractJsonLdGraphsAndTypes(mutHtmlLd);
     expect(mutExtracted.blockCount).toBe(3);
     expect(mutExtracted.types.has("Product")).toBe(true);

@@ -346,6 +346,9 @@
     var boxNote = pickup === "hand_box"
       ? "由預約主揪本人當面交給順豐司機，可免費勾選請順豐帶紙箱。"
       : "管理室／宿舍／公司收發室代寄不適用司機現場免費帶紙箱，請主揪先自備乾淨宅配紙箱以膠帶封妥。";
+    var pickupDraftNote = pickup === "hand_box"
+      ? "主揪預約本人面交可免費帶紙箱"
+      : "管理室／收發室代寄請主揪自備封妥紙箱（不適用現場免費帶紙箱）";
 
     if (isIsland) {
       pill.className = "status-pill stop";
@@ -382,7 +385,7 @@
       smain.textContent = n + " 雙總計 NT$" + total.toLocaleString("en-US") + "｜均約 NT$" + perPair + "／雙";
       ssub.textContent = "若 " + ppl + " 人平分約 NT$" + perPerson + "／人；若雙數不等請按每人出幾雙 × NT$" + perPair + " 拆帳（最後尾數差 1～2 塊由主揪協調）。";
       fillList(packList, tips);
-      draft.value = "【洗事上門" + county + "湊單揪團】湊滿 " + n + " 雙固定含運總計 NT$" + total.toLocaleString("en-US") + "（平均每雙約 NT$" + perPair + "，已含順豐來回運費，約 5～7 個工作天洗畢）！預計 " + ppl + " 人合箱，交件方式：" + (pickup === "hand_box" ? "主揪本人面交免費帶箱" : "收發室／管理室自備封妥紙箱代寄") + "。要跟團的請先拍愛鞋 3 角度照給我，由主揪統一於 LINE @873axiro 預約！";
+      draft.value = "【洗事上門" + county + "湊單揪團】湊滿 " + n + " 雙固定含運總計 NT$" + total.toLocaleString("en-US") + "（平均每雙約 NT$" + perPair + "，已含順豐來回運費，約 5～7 個工作天洗畢）！預計 " + ppl + " 人合箱，交件方式：" + pickupDraftNote + "。要跟團的請先拍愛鞋 3 角度照給我，由主揪統一於 LINE @873axiro 預約！";
       if (track && typeof window.__xishiTrack === "function") {
         window.__xishiTrack("xishi_group_split_use", { pairs: n, people: ppl, county: county, status: "ok" });
       }
@@ -398,7 +401,7 @@
       smain.textContent = "超過 20 雙｜點 LINE「找真人」專案規劃";
       ssub.textContent = "建議每箱裝 4～6 雙分箱以防擠壓，並附上清點名單方便回程分發。";
       fillList(packList, tips);
-      draft.value = "【洗事上門大團揪團】我們在" + county + "預計送洗超過 20 雙（約 " + ppl + " 人），請主揪至官方 LINE @873axiro 點選「找真人」請專人規劃分箱收送與點驗報價。";
+      draft.value = "【洗事上門大團揪團】我們在" + county + "預計送洗超過 20 雙（約 " + ppl + " 人），交件方式：" + pickupDraftNote + "；請主揪至官方 LINE @873axiro 點選「找真人」請專人規劃分箱收送與點驗報價。";
       if (track && typeof window.__xishiTrack === "function") {
         window.__xishiTrack("xishi_group_split_use", { pairs: "over20", people: ppl, county: county, status: "warn" });
       }
@@ -422,7 +425,7 @@
     }
     ssub.textContent = "參與人數 " + ppl + " 人，點驗報價出爐後再依各鞋明細拆帳最清楚。" + splitHint;
     fillList(packList, tips);
-    draft.value = "【洗事上門" + county + " " + m + " 雙團洗通知】共 " + ppl + " 人合寄 " + m + " 雙，採「其他雙數」順豐收送（台灣本島來回運費門市負擔），待台中工作室開箱四道點驗於 LINE @873axiro 發報價卡後再依明細拆帳、同意並完成 LINE Pay 才開洗！";
+    draft.value = "【洗事上門" + county + " " + m + " 雙團洗通知】共 " + ppl + " 人合寄 " + m + " 雙，採「其他雙數」順豐收送（台灣本島來回運費門市負擔），交件方式：" + pickupDraftNote + "；待台中工作室開箱四道點驗於 LINE @873axiro 發報價卡後再依明細拆帳、同意並完成 LINE Pay 才開洗！";
     if (track && typeof window.__xishiTrack === "function") {
       window.__xishiTrack("xishi_group_split_use", { pairs: m, people: ppl, county: county, status: "warn" });
     }

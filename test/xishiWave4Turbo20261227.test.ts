@@ -198,6 +198,26 @@ function createVmEnv(els: Record<string, MockElement>, useDeferredClipboard = fa
   return { win, doc, nav, tracked, copiedTexts, clipboardQueue };
 }
 
+function decodeHtmlEntities(raw: string): string {
+  return raw
+    .replace(/&#x([0-9a-f]+);?/giu, (m, hex: string) => {
+      const cp = parseInt(hex, 16);
+      return Number.isFinite(cp) && cp >= 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : m;
+    })
+    .replace(/&#([0-9]+);?/gu, (m, dec: string) => {
+      const cp = parseInt(dec, 10);
+      return Number.isFinite(cp) && cp >= 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : m;
+    })
+    .replace(/&sol;/giu, "/")
+    .replace(/&colon;/giu, ":")
+    .replace(/&period;/giu, ".")
+    .replace(/&amp;/giu, "&")
+    .replace(/&quot;/giu, '"')
+    .replace(/&apos;/giu, "'")
+    .replace(/&lt;/giu, "<")
+    .replace(/&gt;/giu, ">");
+}
+
 function normalizeSchemaType(raw: string): string {
   return raw
     .trim()
@@ -205,23 +225,37 @@ function normalizeSchemaType(raw: string): string {
     .replace(/^schema:/iu, "");
 }
 
-function collectJsonLdTypes(node: unknown, out: Set<string>): void {
+function collectJsonLdNodes(
+  node: unknown,
+  outTypes: Set<string>,
+  outBreadcrumbs: Array<{ itemListElement?: Array<{ item?: string }> }>
+): void {
   if (Array.isArray(node)) {
-    for (const item of node) collectJsonLdTypes(item, out);
+    for (const item of node) collectJsonLdNodes(item, outTypes, outBreadcrumbs);
     return;
   }
   if (node && typeof node === "object") {
     const rec = node as Record<string, unknown>;
     const t = rec["@type"];
-    if (typeof t === "string") out.add(normalizeSchemaType(t));
-    else if (Array.isArray(t)) for (const x of t) if (typeof x === "string") out.add(normalizeSchemaType(x));
-    for (const v of Object.values(rec)) collectJsonLdTypes(v, out);
+    const normTypes: string[] = [];
+    if (typeof t === "string") normTypes.push(normalizeSchemaType(t));
+    else if (Array.isArray(t)) for (const x of t) if (typeof x === "string") normTypes.push(normalizeSchemaType(x));
+    for (const nt of normTypes) {
+      outTypes.add(nt);
+      if (nt === "BreadcrumbList") {
+        outBreadcrumbs.push(rec as { itemListElement?: Array<{ item?: string }> });
+      }
+    }
+    for (const v of Object.values(rec)) collectJsonLdNodes(v, outTypes, outBreadcrumbs);
   }
 }
 
-function extractJsonLdGraphsAndTypes(
-  htmlInput: string
-): { blockCount: number; types: Set<string>; graphs: Array<Record<string, unknown>> } {
+function extractJsonLdGraphsAndTypes(htmlInput: string): {
+  blockCount: number;
+  types: Set<string>;
+  graphs: Array<Record<string, unknown>>;
+  breadcrumbs: Array<{ itemListElement?: Array<{ item?: string }> }>;
+} {
   const blocks = [
     ...htmlInput.matchAll(
       /<script\b((?:"[^"]*"|'[^']*'|[^>"'])*)>([\s\S]*?)<\/script>/giu
@@ -233,12 +267,13 @@ function extractJsonLdGraphsAndTypes(
   );
   const types = new Set<string>();
   const graphs: Array<Record<string, unknown>> = [];
+  const breadcrumbs: Array<{ itemListElement?: Array<{ item?: string }> }> = [];
   for (const ldm of blocks) {
     const parsed = JSON.parse(ldm[2]!) as { "@graph"?: Array<Record<string, unknown>> };
-    collectJsonLdTypes(parsed, types);
+    collectJsonLdNodes(parsed, types, breadcrumbs);
     if (Array.isArray(parsed["@graph"])) graphs.push(...parsed["@graph"]);
   }
-  return { blockCount: blocks.length, types, graphs };
+  return { blockCount: blocks.length, types, graphs, breadcrumbs };
 }
 
 describe("洗事上門 Wave 4 Turbo（155 頁・121 主站導流・6 圖卡・Tool #5–#7・10 OKF・1023 Q&A・152 JSONL）", () => {
@@ -290,7 +325,7 @@ describe("洗事上門 Wave 4 Turbo（155 頁・121 主站導流・6 圖卡・To
     const assertWave4NoReverseMainSiteLinks = (
       file: string,
       htmlInput: string,
-      graphs: Array<Record<string, unknown>>
+      breadcrumbs: Array<{ itemListElement?: Array<{ item?: string; [k: string]: unknown }>; [k: string]: unknown }>
     ): void => {
       const stripped = htmlInput
         .replace(/<style\b[^>]*>[\s\S]*?<\/style>/giu, "")
@@ -298,7 +333,7 @@ describe("洗事上門 Wave 4 Turbo（155 頁・121 主站導流・6 圖卡・To
       for (const tagM of stripped.matchAll(/<a\b((?:"[^"]*"|'[^']*'|[^>"'])*)>/giu)) {
         const attrs = tagM[1] ?? "";
         for (const hm of attrs.matchAll(/(?:^|\s)href\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))/giu)) {
-          const href = (hm[1] ?? hm[2] ?? hm[3] ?? "").trim();
+          const href = decodeHtmlEntities((hm[1] ?? hm[2] ?? hm[3] ?? "").trim());
           if (!href || href.startsWith("#") || href.startsWith("mailto:") || href.startsWith("tel:")) continue;
           const resolved = new URL(href, `${SITE}/xishi/`);
           if (resolved.origin === SITE) {
@@ -308,16 +343,18 @@ describe("洗事上門 Wave 4 Turbo（155 頁・121 主站導流・6 圖卡・To
           }
         }
       }
-      const bc = graphs.find((n) => n["@type"] === "BreadcrumbList") as
-        | { itemListElement?: Array<{ item?: string }> }
-        | undefined;
-      if (!bc?.itemListElement || bc.itemListElement.length < 2) {
+      if (breadcrumbs.length < 1) {
         throw new Error(`Wave 4 page ${file} missing BreadcrumbList`);
       }
-      for (const item of bc.itemListElement) {
-        const u = new URL(String(item.item ?? ""));
-        if (u.origin !== SITE || !u.pathname.startsWith("/xishi/")) {
-          throw new Error(`Wave 4 page ${file} BreadcrumbList item leaked non-/xishi/ URL: ${String(item.item)} -> ${u.pathname}`);
+      for (const bc of breadcrumbs) {
+        if (!bc.itemListElement || bc.itemListElement.length < 2) {
+          throw new Error(`Wave 4 page ${file} incomplete BreadcrumbList`);
+        }
+        for (const item of bc.itemListElement) {
+          const u = new URL(String(item.item ?? ""));
+          if (u.origin !== SITE || !u.pathname.startsWith("/xishi/")) {
+            throw new Error(`Wave 4 page ${file} BreadcrumbList item leaked non-/xishi/ URL: ${String(item.item)} -> ${u.pathname}`);
+          }
         }
       }
     };
@@ -360,7 +397,7 @@ describe("洗事上門 Wave 4 Turbo（155 頁・121 主站導流・6 圖卡・To
         seenCtas.set(cta, file);
       }
 
-      const { blockCount, types: allLdTypes, graphs: allGraphs } = extractJsonLdGraphsAndTypes(html);
+      const { blockCount, types: allLdTypes, graphs: allGraphs, breadcrumbs: allBreadcrumbs } = extractJsonLdGraphsAndTypes(html);
       expect(blockCount, `${file} JSON-LD`).toBeGreaterThanOrEqual(1);
       for (const badType of ["Product", "AggregateRating", "Review"]) {
         expect(allLdTypes.has(badType), `${file} forbidden JSON-LD @type ${badType}`).toBe(false);
@@ -369,10 +406,10 @@ describe("洗事上門 Wave 4 Turbo（155 頁・121 主站導流・6 圖卡・To
       expect(svc?.hasOfferCatalog, `${file} Service.hasOfferCatalog`).toBeTruthy();
       const wp = allGraphs.find((n) => n["@type"] === "WebPage");
       expect(wp?.primaryImageOfPage, `${file} WebPage.primaryImageOfPage`).toBeTruthy();
-      // Astra R2 #3 + R3 #3 + R4 #1: verify ALL 88 Wave 4 pages via shared helper (independent of CTA quoting)
+      // Astra R2 #3 + R3 #3 + R4 #1 + R7 #1/#2: verify ALL 88 Wave 4 pages via shared helper (entity-decoded href + ALL BreadcrumbLists)
       if (wave4FileSet.has(file)) {
         wave4CheckedCount++;
-        assertWave4NoReverseMainSiteLinks(file, html, allGraphs);
+        assertWave4NoReverseMainSiteLinks(file, html, allBreadcrumbs);
       }
       // Every page description must have balanced parentheses/quotes and zero trailing dangling cuts
       const dm = html.match(/<meta\s+name="description"\s+content="([^"]*)"/u);
@@ -416,8 +453,23 @@ describe("洗事上門 Wave 4 Turbo（155 頁・121 主站導流・6 圖卡・To
       assertWave4NoReverseMainSiteLinks("mut-data-href.html", `<a data-href="/xishi/" href="/">回主站</a>`, validBc)
     ).toThrow(/escaped \/xishi\//u);
     expect(() =>
+      assertWave4NoReverseMainSiteLinks("mut-entity-href.html", `<a href="&#47;">回首頁</a>`, validBc)
+    ).toThrow(/escaped \/xishi\//u);
+    expect(() =>
       assertWave4NoReverseMainSiteLinks("mut-abs.html", `<a href="${SITE}/">回主站</a>`, validBc)
     ).toThrow(/escaped \/xishi\//u);
+    expect(() =>
+      assertWave4NoReverseMainSiteLinks("mut-bc-second.html", `<a href="/xishi/">總覽</a>`, [
+        ...validBc,
+        {
+          "@type": "BreadcrumbList",
+          itemListElement: [
+            { "@type": "ListItem", position: 1, name: "主站", item: `${SITE}/` },
+            { "@type": "ListItem", position: 2, name: "測試頁", item: `${SITE}/xishi/demo.html` }
+          ]
+        }
+      ])
+    ).toThrow(/BreadcrumbList item leaked/u);
     expect(() =>
       assertWave4NoReverseMainSiteLinks("mut-bc.html", `<a href="/xishi/">總覽</a>`, [
         {
@@ -618,15 +670,20 @@ describe("洗事上門 Wave 4 Turbo（155 頁・121 主站導流・6 圖卡・To
       expect(els["xgp-status-pill"]!.className, `${isl} must be stop`).toContain("stop");
     }
 
-    // Back to mainland: 6 pairs (must NOT suggest multiple 5-pair packs or quote fake fixed NT$1,190)
+    // Back to mainland: 6 pairs (must NOT suggest multiple 5-pair packs, and MUST include pickup/box rule in draft!)
     els["xgp-county"]!.value = "台北市";
     els["xgp-pairs"]!.value = "6";
     els["xgp-people"]!.value = "6";
+    els["xgp-pickup"]!.value = "mgmt_box";
     els["xgp-pairs"]!.dispatch("change");
     expect(els["xgp-status-pill"]!.className).toContain("warn");
     expect(els["xgp-split-main"]!.textContent).toContain("點驗後 LINE 正式報價");
     expect(els["xgp-split-sub"]!.textContent).not.toContain("5 雙 NT$1,190");
     expect(els["xgp-split-sub"]!.textContent).toContain("2 筆 3 雙 NT$890");
+    expect(els["xgp-draft"]!.value).toContain("自備封妥紙箱");
+    els["xgp-pickup"]!.value = "hand_box";
+    els["xgp-pickup"]!.dispatch("change");
+    expect(els["xgp-draft"]!.value).toContain("預約本人面交可免費帶紙箱");
 
     // 8 pairs -> 1x5 + 1x3 exact combo
     els["xgp-pairs"]!.value = "8";

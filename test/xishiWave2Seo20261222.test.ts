@@ -469,8 +469,9 @@ function findFreeBoxWithoutInPerson(text: string, label: string): string[] {
       (/\|\s*(?:司機)?$/u.test(before) && /^(?:規定|選項)?\s*\|/u.test(afterSentence)) ||
       (/^\s*(?:司機)?$/u.test(before) && /^(?:規定|選項)(?:（[^）\n]+）)?\s*$/u.test(afterSentence));
     const isGuideRef =
-      /(?:沒紙箱[・]?|價目與|打包與順豐|同意報價與|確認)$/u.test(before) ||
-      /^(?:規則|與管理室|流程|與雨天|與防潮|與封箱|・雨天|資格)/u.test(after);
+      !/(?:管理室|警衛|收發室|代寄|代交|也有|享有|具備|可勾選|可免費)/u.test(beforeLocal) &&
+      (/(?:沒紙箱[・]?|價目與|打包與順豐|同意報價與|確認)$/u.test(before) ||
+        /^(?:規則|與管理室|流程|與雨天|與防潮|與封箱|・雨天|資格(?:說明|檢核|確認))/u.test(after));
     const hasInPersonOwner = hasValidSelfOwnerQualifier(before, after);
     if (isUnrestricted || (!isNegated && !isQuestion && !isTableHeader && !isGuideRef && !hasInPersonOwner)) {
       errors.push(`${label}: 免費帶箱 missing 本人 qualifier in preceding 25 chars: "${before}${m[0]}"`);
@@ -1024,6 +1025,7 @@ describe("洗事上門 Wave 2 SEO／AEO／GEO／Tool #2／PDF／OKF 驗證（202
     expect(findFreeBoxWithoutInPerson("管理室代寄無需自備紙箱也可免費帶紙箱。", "mut-unneeded-box-bypass").length).toBeGreaterThan(0);
     expect(findFreeBoxWithoutInPerson("管理室代寄可勾選免費帶紙箱選項。", "mut-option-word-bypass").length).toBeGreaterThan(0);
     expect(findFreeBoxWithoutInPerson("管理室代寄也可免費帶紙箱，限預約本人線上勾選。", "mut-online-owner-bypass").length).toBeGreaterThan(0);
+    expect(findFreeBoxWithoutInPerson("管理室代寄也有免費帶紙箱資格。", "mut-qual-word-bypass").length).toBeGreaterThan(0);
     expect(findFreeBoxWithoutInPerson("預約本人面交可免費帶紙箱。", "mut-valid-owner")).toHaveLength(0);
     expect(findFreeBoxWithoutInPerson("管理室代寄不適用免費帶紙箱。", "mut-valid-negation")).toHaveLength(0);
     const multiPFaq = extractDomFaqs(

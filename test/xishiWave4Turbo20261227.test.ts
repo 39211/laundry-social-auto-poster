@@ -200,6 +200,7 @@ function createVmEnv(els: Record<string, MockElement>, useDeferredClipboard = fa
 
 interface ParsedHtmlAudit {
   anchors: string[];
+  bases: string[];
   jsonLdScripts: string[];
 }
 
@@ -211,6 +212,7 @@ class AuditParser(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
         self.anchors = []
+        self.bases = []
         self.json_ld = []
         self._in_json_ld = False
         self._buf = []
@@ -220,6 +222,10 @@ class AuditParser(HTMLParser):
             for k, v in attrs:
                 if k.lower() == "href":
                     self.anchors.append(v or "")
+        elif t == "base":
+            for k, v in attrs:
+                if k.lower() == "href":
+                    self.bases.append(v or "")
         elif t == "script":
             amap = {}
             for k, v in attrs:
@@ -243,7 +249,7 @@ for key, html_str in items.items():
     p = AuditParser()
     p.feed(html_str)
     p.close()
-    out[key] = {"anchors": p.anchors, "jsonLdScripts": p.json_ld}
+    out[key] = {"anchors": p.anchors, "bases": p.bases, "jsonLdScripts": p.json_ld}
 print(json.dumps(out, ensure_ascii=False))
 `;
 
@@ -258,35 +264,65 @@ function auditHtmlBatchWithHtml5Parser(docs: Record<string, string>): Record<str
   return JSON.parse(out) as Record<string, ParsedHtmlAudit>;
 }
 
-function normalizeSchemaType(raw: string): string {
-  return raw
-    .trim()
-    .replace(/^https?:\/\/schema\.org\//iu, "")
-    .replace(/^schema:/iu, "");
+function extractSchemaPrefixes(ctx: unknown, inherited: Set<string>): Set<string> {
+  const next = new Set<string>(inherited);
+  if (Array.isArray(ctx)) {
+    for (const item of ctx) {
+      for (const p of extractSchemaPrefixes(item, next)) next.add(p);
+    }
+    return next;
+  }
+  if (ctx && typeof ctx === "object") {
+    for (const [k, v] of Object.entries(ctx as Record<string, unknown>)) {
+      if (typeof v === "string" && /^https?:\/\/schema\.org\/?$/iu.test(v.trim())) {
+        next.add(k.toLowerCase());
+      } else if (v && typeof v === "object") {
+        const idVal = (v as Record<string, unknown>)["@id"];
+        if (typeof idVal === "string" && /^https?:\/\/schema\.org\/?$/iu.test(idVal.trim())) {
+          next.add(k.toLowerCase());
+        }
+      }
+    }
+  }
+  return next;
+}
+
+function normalizeSchemaType(raw: string, schemaPrefixes: Set<string>): string {
+  const trimmed = raw.trim().replace(/^https?:\/\/schema\.org\//iu, "");
+  const colonIdx = trimmed.indexOf(":");
+  if (colonIdx > 0) {
+    const prefix = trimmed.slice(0, colonIdx).toLowerCase();
+    if (prefix === "schema" || schemaPrefixes.has(prefix)) {
+      return trimmed.slice(colonIdx + 1);
+    }
+  }
+  return trimmed;
 }
 
 function collectJsonLdNodes(
   node: unknown,
   outTypes: Set<string>,
-  outBreadcrumbs: Array<{ itemListElement?: Array<{ item?: string }> }>
+  outBreadcrumbs: Array<{ itemListElement?: Array<{ item?: string }> }>,
+  schemaPrefixes: Set<string> = new Set<string>(["schema"])
 ): void {
   if (Array.isArray(node)) {
-    for (const item of node) collectJsonLdNodes(item, outTypes, outBreadcrumbs);
+    for (const item of node) collectJsonLdNodes(item, outTypes, outBreadcrumbs, schemaPrefixes);
     return;
   }
   if (node && typeof node === "object") {
     const rec = node as Record<string, unknown>;
+    const activePrefixes = "@context" in rec ? extractSchemaPrefixes(rec["@context"], schemaPrefixes) : schemaPrefixes;
     const t = rec["@type"];
     const normTypes: string[] = [];
-    if (typeof t === "string") normTypes.push(normalizeSchemaType(t));
-    else if (Array.isArray(t)) for (const x of t) if (typeof x === "string") normTypes.push(normalizeSchemaType(x));
+    if (typeof t === "string") normTypes.push(normalizeSchemaType(t, activePrefixes));
+    else if (Array.isArray(t)) for (const x of t) if (typeof x === "string") normTypes.push(normalizeSchemaType(x, activePrefixes));
     for (const nt of normTypes) {
       outTypes.add(nt);
       if (nt === "BreadcrumbList") {
         outBreadcrumbs.push(rec as { itemListElement?: Array<{ item?: string }> });
       }
     }
-    for (const v of Object.values(rec)) collectJsonLdNodes(v, outTypes, outBreadcrumbs);
+    for (const v of Object.values(rec)) collectJsonLdNodes(v, outTypes, outBreadcrumbs, activePrefixes);
   }
 }
 
@@ -372,14 +408,23 @@ describe("洗事上門 Wave 4 Turbo（155 頁・121 主站導流・6 圖卡・To
 
     const assertWave4NoReverseMainSiteLinks = (
       file: string,
-      anchors: string[],
+      parsed: ParsedHtmlAudit,
       breadcrumbs: Array<{ itemListElement?: Array<{ item?: string; [k: string]: unknown }>; [k: string]: unknown }>
     ): void => {
-      for (const rawHref of anchors) {
+      let baseUrl = `${SITE}/xishi/`;
+      if (parsed.bases.length > 0) {
+        const firstBase = parsed.bases[0]!.replace(/[\t\r\n]+/gu, "").trim();
+        const resolvedBase = new URL(firstBase, `${SITE}/xishi/`);
+        if (resolvedBase.origin !== SITE || !resolvedBase.pathname.startsWith("/xishi/")) {
+          throw new Error(`Wave 4 page ${file} <base href> escaped /xishi/: ${firstBase} -> ${resolvedBase.href}`);
+        }
+        baseUrl = resolvedBase.href;
+      }
+      for (const rawHref of parsed.anchors) {
         // WHATWG URL Standard strips ASCII tab/LF/CR before parsing
         const href = rawHref.replace(/[\t\r\n]+/gu, "").trim();
         if (!href || href.startsWith("#") || href.startsWith("mailto:") || href.startsWith("tel:")) continue;
-        const resolved = new URL(href, `${SITE}/xishi/`);
+        const resolved = new URL(href, baseUrl);
         if (resolved.origin === SITE) {
           if (!resolved.pathname.startsWith("/xishi/") && !resolved.pathname.startsWith("/assets/xishi/")) {
             throw new Error(`Wave 4 page ${file} internal link escaped /xishi/: href=${href} -> ${resolved.pathname}`);
@@ -451,10 +496,10 @@ describe("洗事上門 Wave 4 Turbo（155 頁・121 主站導流・6 圖卡・To
       expect(svc?.hasOfferCatalog, `${file} Service.hasOfferCatalog`).toBeTruthy();
       const wp = allGraphs.find((n) => n["@type"] === "WebPage");
       expect(wp?.primaryImageOfPage, `${file} WebPage.primaryImageOfPage`).toBeTruthy();
-      // Astra R2..R8: verify ALL 88 Wave 4 pages via real HTML5 parser + shared checker (all BreadcrumbLists & WHATWG URL rules)
+      // Astra R2..R9: verify ALL 88 Wave 4 pages via real HTML5 parser + shared checker (incl. <base>, all BreadcrumbLists & WHATWG URL rules)
       if (wave4FileSet.has(file)) {
         wave4CheckedCount++;
-        assertWave4NoReverseMainSiteLinks(file, parsedHtml.anchors, allBreadcrumbs);
+        assertWave4NoReverseMainSiteLinks(file, parsedHtml, allBreadcrumbs);
       }
       // Every page description must have balanced parentheses/quotes and zero trailing dangling cuts
       const dm = html.match(/<meta\s+name="description"\s+content="([^"]*)"/u);
@@ -494,16 +539,17 @@ describe("洗事上門 Wave 4 Turbo（155 頁・121 主站導流・6 圖卡・To
       dataHref: `<a data-href="/xishi/" href="/">回主站</a>`,
       entitySlash: `<a href="&#47;">回首頁</a>`,
       tabSlash: `<a href="&Tab;/">回首頁</a>`,
+      baseEscape: `<head><base href="/"></head><body><a href="./">首頁</a></body>`,
       absRoot: `<a href="${SITE}/">回主站</a>`,
       safe: `<a href="/xishi/">總覽</a>`
     });
-    for (const k of ["rel", "gtAttr", "dataHref", "entitySlash", "tabSlash", "absRoot"] as const) {
-      expect(() => assertWave4NoReverseMainSiteLinks(`mut-${k}.html`, mutDocs[k]!.anchors, validBc)).toThrow(
+    for (const k of ["rel", "gtAttr", "dataHref", "entitySlash", "tabSlash", "baseEscape", "absRoot"] as const) {
+      expect(() => assertWave4NoReverseMainSiteLinks(`mut-${k}.html`, mutDocs[k]!, validBc)).toThrow(
         /escaped \/xishi\//u
       );
     }
     expect(() =>
-      assertWave4NoReverseMainSiteLinks("mut-bc-second.html", mutDocs.safe!.anchors, [
+      assertWave4NoReverseMainSiteLinks("mut-bc-second.html", mutDocs.safe!, [
         ...validBc,
         {
           "@type": "BreadcrumbList",
@@ -515,7 +561,7 @@ describe("洗事上門 Wave 4 Turbo（155 頁・121 主站導流・6 圖卡・To
       ])
     ).toThrow(/BreadcrumbList item leaked/u);
     expect(() =>
-      assertWave4NoReverseMainSiteLinks("mut-bc.html", mutDocs.safe!.anchors, [
+      assertWave4NoReverseMainSiteLinks("mut-bc.html", mutDocs.safe!, [
         {
           "@type": "BreadcrumbList",
           itemListElement: [
@@ -809,8 +855,8 @@ describe("洗事上門 Wave 4 Turbo（155 頁・121 主站導流・6 圖卡・To
     expect(isStrictXishiUrl("../")).toBe(false);
     expect(isStrictXishiUrl("/xishi/index.html")).toBe(true);
 
-    // Negative mutation proof (Astra R5 #3 + R6 #2 + R8 #2): real HTML5 parser catches single-quoted, Schema IRI & whitespace closing </script >
-    const mutHtmlLd = `<script type="application/ld+json">{"@graph":[{"@type":"Service"}]}</script><script type='application/ld+json'>{"@context":"https://schema.org","@type": "https://schema.org/Product"}</script ><script data-type="text/plain" type="application/ld+json">{"@type":"schema:Review"}</script>`;
+    // Negative mutation proof (Astra R5..R9): real HTML5 parser + @context alias expansion catches single-quoted, Schema IRI, custom prefix & </script >
+    const mutHtmlLd = `<script type="application/ld+json">{"@graph":[{"@type":"Service"}]}</script><script type='application/ld+json'>{"@context":{"s":"https://schema.org/"},"@type":"s:Product"}</script ><script data-type="text/plain" type="application/ld+json">{"@type":"schema:Review"}</script>`;
     const mutExtracted = extractJsonLdGraphsAndTypes(mutHtmlLd);
     expect(mutExtracted.blockCount).toBe(3);
     expect(mutExtracted.types.has("Product")).toBe(true);
@@ -874,9 +920,8 @@ describe("洗事上門 Wave 4 Turbo（155 頁・121 主站導流・6 圖卡・To
       .map((l) => JSON.parse(l) as Record<string, unknown>)
       .filter((o) => o.division === "xishi");
     expect(builtXishiJsonl).toHaveLength(152);
-    expect(builtXishiJsonl.map((o) => ({ id: o.id, url: o.url, summary: o.summary }))).toEqual(
-      XISHI_LLMS_JSONL_RECORDS.map((o) => ({ id: o.id, url: o.url, summary: o.summary }))
-    );
+    // Astra R9 #3: full-object deep equality across ALL fields (line_oa, division, official_channels, summary, etc.)
+    expect(builtXishiJsonl).toEqual(XISHI_LLMS_JSONL_RECORDS);
     for (const o of builtXishiJsonl) {
       const s = String(o.summary ?? "");
       expect(s, `JSONL truncated domain in ${o.id}`).not.toMatch(/sixiangjialaundry\.c(?!om)/u);

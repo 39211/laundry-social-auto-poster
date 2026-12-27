@@ -434,6 +434,7 @@ function hasValidSelfOwnerQualifier(before: string, after: string): boolean {
   if (/(?:非|不是|並非)(?:預約)?本人/u.test(after)) return false;
   const beforeClause = before.split(/[，、；：]/u).at(-1) ?? before;
   if (/(?:管理室|警衛|收發室|代寄|代交)[^。；！？\n]{0,8}(?:也可|亦可|皆可|均可|可|能)/u.test(beforeClause)) return false;
+  const hasProxyContext = /(?:管理室|警衛|收發室|代寄|代交)/u.test(before);
   for (const bm of before.matchAll(/本人/gu)) {
     const idx = bm.index ?? 0;
     const pre = before.slice(Math.max(0, idx - 4), idx);
@@ -441,6 +442,7 @@ function hasValidSelfOwnerQualifier(before: string, after: string): boolean {
     if (/(?:非|不是|並非|非預約|不限|無須|無需|不用|免)$/u.test(pre)) continue;
     if (/^(?:不|非|無|未|沒|免|勿|別)/u.test(post)) continue;
     if (/(?:管理室|警衛|代交|代寄|代收)/u.test(post) && !/(?:不適用|不可|不提供|才|僅限|限預約本人)/u.test(post)) continue;
+    if (hasProxyContext && !/(?:面交|當面|親交|親自|現場|交件)/u.test(post)) continue;
     return true;
   }
   return /(?:^|[^非不])限(?:預約)?本人(?:當面|面交|親交|現場|交件)/u.test(after);
@@ -1027,6 +1029,7 @@ describe("洗事上門 Wave 2 SEO／AEO／GEO／Tool #2／PDF／OKF 驗證（202
     expect(findFreeBoxWithoutInPerson("管理室代寄也可免費帶紙箱，限預約本人線上勾選。", "mut-online-owner-bypass").length).toBeGreaterThan(0);
     expect(findFreeBoxWithoutInPerson("管理室代寄也有免費帶紙箱資格。", "mut-qual-word-bypass").length).toBeGreaterThan(0);
     expect(findFreeBoxWithoutInPerson("本人不必面交也可免費帶紙箱。", "mut-needless-inperson-bypass").length).toBeGreaterThan(0);
+    expect(findFreeBoxWithoutInPerson("管理室代寄，只要本人線上勾選即可免費帶紙箱。", "mut-proxy-online-owner-bypass").length).toBeGreaterThan(0);
     expect(findFreeBoxWithoutInPerson("預約本人面交可免費帶紙箱。", "mut-valid-owner")).toHaveLength(0);
     expect(findFreeBoxWithoutInPerson("管理室代寄不適用免費帶紙箱。", "mut-valid-negation")).toHaveLength(0);
     const multiPFaq = extractDomFaqs(

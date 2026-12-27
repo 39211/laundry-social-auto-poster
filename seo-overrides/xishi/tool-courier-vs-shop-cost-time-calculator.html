@@ -346,8 +346,14 @@
       pill.className = "status-pill warn";
       pill.textContent = "巷口自送綜合成本略低・綜合差額約 " + fmt(Math.abs(diff)) + "（純現金差 " + fmt(Math.abs(cashDiff)) + "）";
       vbox.className = "verdict-box warn";
-      rtitle.textContent = n + " 雙巷口自送綜合成本略低約 " + fmt(Math.abs(diff)) + "（純現金差 " + fmt(Math.abs(cashDiff)) + "），湊 3 雙 NT$890 立刻反超";
-      rdesc.textContent = "若只洗少量且住巷口可自行評估；只要湊成 3 雙 NT$890（均約 NT$297）或 5 雙 NT$1,190（均 NT$238），就能兼顧荷包與免出門。";
+      rtitle.textContent = n + " 雙巷口自送綜合成本略低約 " + fmt(Math.abs(diff)) + "（純現金差 " + fmt(Math.abs(cashDiff)) + "）";
+      if (n === 1) {
+        rdesc.textContent = "以目前輸入條件，單雙就近自送綜合成本較低；若家裡還有其他髒鞋，可改試算 3 雙 NT$890（均約 NT$297）或 5 雙 NT$1,190（均 NT$238）含運方案再比較。";
+      } else if (n === 3) {
+        rdesc.textContent = "以目前輸入條件，3 雙就近自送綜合成本較低；若家裡有 5 雙可改試算 5 雙 NT$1,190（均 NT$238／雙），或依免搬運往返、開箱四道點驗與本人面交免費帶紙箱需求評估。";
+      } else {
+        rdesc.textContent = "以目前輸入條件，5 雙就近自送綜合成本較低；若以省去來回搬運 5 雙鞋、開箱拍照錄影四道點驗與本人面交免費帶紙箱為主，仍可依便利性評估。";
+      }
     }
     xtot.textContent = "洗事上門 " + n + " 雙含運：" + fmt(xishiPrice) + "（均約 " + fmt(Math.round(xishiPrice / n)) + "／雙）";
     stot.textContent = "實體店真實總成本：" + fmt(shopAll) + "（洗費 " + fmt(shopCash) + "＋油資停車 " + fmt(park) + "＋" + mins + " 分鐘時間值 " + fmt(timeCost) + "）。";

@@ -308,6 +308,26 @@ describe("洗事上門 Wave 4 Turbo（155 頁・121 主站導流・6 圖卡・To
       expect(svc?.hasOfferCatalog, `${file} Service.hasOfferCatalog`).toBeTruthy();
       const wp = allGraphs.find((n) => n["@type"] === "WebPage");
       expect(wp?.primaryImageOfPage, `${file} WebPage.primaryImageOfPage`).toBeTruthy();
+      // Astra R2 #3: verify Wave 4 BreadcrumbList JSON-LD items never link back to main-site root /
+      if (html.includes('data-xishi-cta="w4_')) {
+        const bc = allGraphs.find((n) => n["@type"] === "BreadcrumbList") as
+          | { itemListElement?: Array<{ item?: string }> }
+          | undefined;
+        expect(bc?.itemListElement?.length, `${file} BreadcrumbList`).toBeGreaterThanOrEqual(2);
+        for (const item of bc?.itemListElement ?? []) {
+          expect(
+            typeof item.item === "string" && item.item.startsWith(`${SITE}/xishi/`),
+            `Wave 4 page ${file} BreadcrumbList item leaked non-/xishi/ URL: ${String(item.item)}`
+          ).toBe(true);
+        }
+      }
+      // Every page description must have balanced parentheses
+      const dm = html.match(/<meta\s+name="description"\s+content="([^"]*)"/u);
+      const descText = dm?.[1] ?? "";
+      expect(
+        (descText.match(/（/gu) ?? []).length,
+        `${file} unbalanced parentheses in meta description: ${descText}`
+      ).toBe((descText.match(/）/gu) ?? []).length);
 
       for (const hm of noSs.matchAll(/href="(?:https:\/\/sixiangjialaundry\.com)?\/xishi\/([^"#?]*)"/gu)) {
         const rel = hm[1] || "index.html";
@@ -372,7 +392,7 @@ describe("洗事上門 Wave 4 Turbo（155 頁・121 主站導流・6 圖卡・To
     expect(els["xcv-xishi-total"]!.textContent).toContain("NT$1,190");
     expect(env.tracked.at(-1)?.event).toBe("xishi_cost_compare_use");
 
-    // Astra R1 #2 regression: park = 0 (walking) must stay NT$0, NOT fallback to NT$60
+    // Astra R1 #2 + R2 #1 regression: park = 0 stays NT$0 AND negative diff on 3 pairs never falsely claims 湊 3 雙反超
     els["xcv-pairs"]!.value = "3";
     els["xcv-shop-price"]!.value = "250";
     els["xcv-trip-mins"]!.value = "30";
@@ -382,6 +402,19 @@ describe("洗事上門 Wave 4 Turbo（155 頁・121 主站導流・6 圖卡・To
     expect(els["xcv-shop-total"]!.textContent).toContain("NT$850");
     expect(els["xcv-status-pill"]!.className).toContain("warn");
     expect(els["xcv-status-pill"]!.textContent).toContain("綜合差額約 NT$40");
+    expect(els["xcv-result-title"]!.textContent).not.toContain("反超");
+    expect(els["xcv-result-desc"]!.textContent).not.toContain("反超");
+
+    // 5 pairs negative diff also never claims 湊 3 雙反超
+    els["xcv-pairs"]!.value = "5";
+    els["xcv-shop-price"]!.value = "200";
+    els["xcv-trip-mins"]!.value = "15";
+    els["xcv-hourly"]!.value = "200";
+    els["xcv-parking"]!.value = "0";
+    els["xcv-parking"]!.dispatch("change");
+    expect(els["xcv-status-pill"]!.className).toContain("warn");
+    expect(els["xcv-result-title"]!.textContent).not.toContain("反超");
+    expect(els["xcv-result-desc"]!.textContent).not.toContain("3 雙 NT$890");
 
     // Astra R1 #6 regression: negative diff separates total cost diff from cash diff
     els["xcv-pairs"]!.value = "1";
@@ -542,6 +575,27 @@ describe("洗事上門 Wave 4 Turbo（155 頁・121 主站導流・6 圖卡・To
     }
     const agentTxt = readRel("seo-overrides/.well-known/agent.json");
     expect(agentTxt, "agent.json stale 16:00 後").not.toContain("16:00 後");
+
+    // Astra R2 #2 regression: offshore exclusion page, OKF row, and JSONL must never claim 涵蓋澎湖 or 離島含運
+    const islHtml = readRel("seo-overrides/xishi/taiwan-island-exclusion-penghu-kinmen-matsu-faq.html");
+    expect(islHtml).not.toContain("涵蓋澎湖");
+    expect(islHtml).not.toContain("台灣 6 離島說明順豐洗鞋");
+    expect(islHtml).toContain("6 離島暫不提供順豐到府洗鞋");
+    const okfRegionsTxt = readRel("seo-overrides/okf/xishi-taiwan-19-counties-complete-pickup-map.md");
+    expect(okfRegionsTxt).not.toContain("涵蓋澎湖");
+    expect(okfRegionsTxt).not.toContain("台灣 6 離島說明順豐洗鞋");
+    for (const ln of okfRegionsTxt.split(/\r?\n/u)) {
+      if (ln.startsWith("| ") && !ln.startsWith("| ---")) {
+        expect((ln.match(/（/gu) ?? []).length, `OKF unbalanced parens: ${ln}`).toBe((ln.match(/）/gu) ?? []).length);
+      }
+    }
+    const islRec = XISHI_LLMS_JSONL_RECORDS.find((r) => String(r.url).endsWith("taiwan-island-exclusion-penghu-kinmen-matsu-faq.html"));
+    expect(String(islRec?.summary ?? "")).toContain("暫不提供順豐到府洗鞋");
+    expect(String(islRec?.summary ?? "")).not.toContain("涵蓋澎湖");
+
+    // Astra R2 #3 negative mutation: root BreadcrumbList item must fail /xishi/ prefix guard
+    const badBreadcrumb = [{ item: `${SITE}/` }, { item: `${SITE}/xishi/demo.html` }];
+    expect(badBreadcrumb.every((x) => x.item.startsWith(`${SITE}/xishi/`))).toBe(false);
 
     // Negative mutation proof: whitespace-padded forbidden JSON-LD {"@type": "Product"} must be detected
     const mutatedLd = JSON.parse('{"@graph":[{"@type":"Service"},{"@type": "Product"}]}') as unknown;

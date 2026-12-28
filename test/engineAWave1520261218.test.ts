@@ -44,15 +44,15 @@ function parseGraph(html: string): Array<Record<string, unknown>> {
 describe("2026-12-18 Wave 15（互動工具 #9 ＋ 15 篇全國常青指南 ＋ Batch 8 八頁翻新）", () => {
   it("sitemap 560 頁、guides 484/484 收錄於 llms.txt、llms-full.txt 與 answers.json (820)", () => {
     const report = checkSitemapLinks();
-    expect(report.locCount).toBe(698);
-    expect(EXPECTED_LOC_COUNT).toBe(698);
+    expect(report.locCount).toBe(706);
+    expect(EXPECTED_LOC_COUNT).toBe(706);
     expect(sitemapLinkReportFailed(report)).toBe(false);
 
     const sitemap = readOv("sitemap.xml");
     const guideLocs = [...sitemap.matchAll(/<loc>(https:\/\/sixiangjialaundry\.com\/guides\/[^<]+)<\/loc>/gu)].map(
       (m) => m[1] ?? ""
     );
-    expect(guideLocs.length).toBe(560);
+    expect(guideLocs.length).toBe(568);
 
     const llms = readOv("llms.txt");
     expect(llms).toBe(readOv(".well-known/llms.txt"));
@@ -64,20 +64,20 @@ describe("2026-12-18 Wave 15（互動工具 #9 ＋ 15 篇全國常青指南 ＋ 
     const ans = JSON.parse(readOv("answers.json")) as {
       answers: Array<{ source_url: string }>;
     };
-    expect(ans.answers).toHaveLength(987);
+    expect(ans.answers).toHaveLength(995);
     const ansUrls = new Set(ans.answers.map((a) => a.source_url));
     for (const url of guideLocs) {
       expect(ansUrls.has(url), `answers.json missing ${url}`).toBe(true);
     }
 
     const llmsFull = readOv("llms-full.txt");
-    expect(llmsFull).toContain("Total indexed sitemap URLs: 698 | Total answers: 987");
-    expect(llmsFull).toContain("### Section: guides (560)");
-    expect(llmsFull).toContain("## Verified Structured Q&A Answers (987)");
+    expect(llmsFull).toContain("Total indexed sitemap URLs: 706 | Total answers: 995");
+    expect(llmsFull).toContain("### Section: guides (568)");
+    expect(llmsFull).toContain("## Verified Structured Q&A Answers (995)");
     expect(llmsFull).toContain(`${SITE}/guides/${TOOL9}.html`);
     const qaSection = llmsFull.split("## Independent Division:")[0] ?? "";
     const qaSources = [...qaSection.matchAll(/^  - Source：(https:\/\/sixiangjialaundry\.com\/\S*)$/gmu)].map((m) => m[1] ?? "");
-    expect(qaSources.length).toBe(987);
+    expect(qaSources.length).toBe(995);
     const qaSourceSet = new Set(qaSources);
     for (const url of guideLocs) {
       expect(llmsFull, `llms-full dir missing ${url}`).toContain(`- ${url}`);
@@ -475,14 +475,14 @@ describe("2026-12-18 Wave 15（互動工具 #9 ＋ 15 篇全國常青指南 ＋ 
         }
       }
 
-      const qaSectionStart = llmsFullText.indexOf("## Verified Structured Q&A Answers (987)");
+      const qaSectionStart = llmsFullText.indexOf("## Verified Structured Q&A Answers (995)");
       const qaSectionEnd = llmsFullText.indexOf("\n## Independent Division:", qaSectionStart);
       if (qaSectionStart === -1 || qaSectionEnd === -1) throw new Error("Missing llms-full.txt Q&A boundaries");
       const qaBody = llmsFullText.slice(qaSectionStart, qaSectionEnd);
       const blocks = qaBody
         .split(/^(?=- \*\*Q\*\*：)/mu)
         .filter((b) => b.startsWith("- **Q**："));
-      if (blocks.length !== 987) throw new Error(`llms-full.txt Q&A block count expected 987 got ${blocks.length}`);
+      if (blocks.length !== 995) throw new Error(`llms-full.txt Q&A block count expected 995 got ${blocks.length}`);
 
       const blocksBySource = new Map<string, string[]>();
       for (const blk of blocks) {

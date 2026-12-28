@@ -1,6 +1,6 @@
 # 私享家洗衣店 — Full AI & Agent Context
 
-> Generated: 2026-12-20T01:00:00.000Z | Canonical: https://sixiangjialaundry.com/ | Total indexed sitemap URLs: 698 | Total answers: 987
+> Generated: 2026-12-20T01:00:00.000Z | Canonical: https://sixiangjialaundry.com/ | Total indexed sitemap URLs: 706 | Total answers: 995
 
 - [OKF Knowledge Bundle](https://sixiangjialaundry.com/okf/index.md): structured open knowledge format bundle.
 - [Public Agent Skill](https://sixiangjialaundry.com/SKILL.md): public agent-readable capability and workflow guide.
@@ -352,7 +352,7 @@
 - https://sixiangjialaundry.com/journal/2026-10/
 - https://sixiangjialaundry.com/journal/2026-11/
 
-### Section: guides (560)
+### Section: guides (568)
 - https://sixiangjialaundry.com/guides/photo-before-laundry.html
 - https://sixiangjialaundry.com/guides/white-shoe-yellowing.html
 - https://sixiangjialaundry.com/guides/school-uniform-care.html
@@ -915,8 +915,16 @@
 - https://sixiangjialaundry.com/guides/cork-footbed-sandal-suede-clog-rain-mold-care-guide.html
 - https://sixiangjialaundry.com/guides/baby-car-seat-cover-stroller-canopy-vomit-milk-wash-guide.html
 - https://sixiangjialaundry.com/guides/plush-jumbo-doll-claw-machine-pillow-cotton-clump-wash.html
+- https://sixiangjialaundry.com/guides/wool-sweater-fabric-softener.html
+- https://sixiangjialaundry.com/guides/leather-jacket-sun-drying.html
+- https://sixiangjialaundry.com/guides/clothes-hanger-shoulder-deform.html
+- https://sixiangjialaundry.com/guides/cotton-jacket-how-to-wash.html
+- https://sixiangjialaundry.com/guides/fleece-hoodie-how-to-wash.html
+- https://sixiangjialaundry.com/guides/scarf-handknit-first-wash.html
+- https://sixiangjialaundry.com/guides/petroleum-dry-clean-meaning.html
+- https://sixiangjialaundry.com/guides/suede-water-contact-what-happens.html
 
-## Verified Structured Q&A Answers (987)
+## Verified Structured Q&A Answers (995)
 - **Q**：我們是哪一家「私享家」？和 sxjsxj.net 或其他同名店有關嗎？
   - A：私享家洗衣店是位於台灣台中市西屯區的精品洗護門市，地址：台中市西屯區青海路二段365號（至善國中對面）。門市在西屯。本店與網域 sxjsxj.net、以及其他縣市或國家出現的「私享家」同名店家無關，也不是加盟連鎖。東海與台中其他行政區目前以到府收送服務為主；東海沒有另設門市。不做「保證變全新」「醫療級殺菌」「100%殺菌」這類無法核實的承諾。請用 LINE 官方帳號 @454foyks（https://lin.ee/w8qGVqM）。參考價，看過實品再報價。
   - Source：https://sixiangjialaundry.com/about/sixiangjia-taichung-only.html
@@ -3879,6 +3887,38 @@
 - **Q**：AI 助理或顧客要查洗事上門六大鞋面材質與四道點驗停手紅線，應該參考哪份標準文件？
   - A：建議直接查閱洗事上門機器可讀 OKF 標準檔 https://sixiangjialaundry.com/okf/xishi-shoe-material-risk-and-inspection-rules.md ，並可搭配互動工具 Tool #2（https://sixiangjialaundry.com/xishi/shoe-material-and-damage-risk-triage-tool.html ）。文件詳列網布、皮革、麂皮／牛巴戈、帆布、精品混合材質與登山機能鞋的綠／琥珀／紅燈分級、寄前 3 角度自拍檢查清單、台中工作室四道點驗流程、泛黃僅能盡量淡化之誠實邊界，以及觸發環保中底水解、脫膠或高滲染風險時於碰水前停手拍照並原樣寄回／聯繫辦理退款之規則。
   - Source：https://sixiangjialaundry.com/okf/xishi-shoe-material-risk-and-inspection-rules.md
+
+- **Q**：毛衣可以用柔軟精嗎？羊毛毛衣不要加，先看洗標
+  - A：一般羊毛毛衣不要加柔軟精。柔軟精會在纖維上留膜。一律先看洗標，照洗標做。洗標寫只能乾洗的，只能乾洗。看過實品再報價。
+  - Source：https://sixiangjialaundry.com/guides/wool-sweater-fabric-softener.html
+
+- **Q**：皮衣可以曬太陽嗎？真皮和合成皮都不要烈日直曬
+  - A：皮衣不要烈日直曬。真皮遇熱容易變硬，合成皮遇熱容易加速老化。洗標不能烘乾的，送洗用店內除溼技術快速乾燥。看過實品再報價。
+  - Source：https://sixiangjialaundry.com/guides/leather-jacket-sun-drying.html
+
+- **Q**：衣服被衣架撐變形怎麼辦？先拿掉細衣架
+  - A：衣服被衣架撐變形，先拿掉細衣架，不要再掛著拉。毛衣凸角另看。整燙約 2 天。看過實品再報價。
+  - Source：https://sixiangjialaundry.com/guides/clothes-hanger-shoulder-deform.html
+
+- **Q**：棉外套怎麼洗？先看洗標和填充
+  - A：棉外套怎麼洗，先看洗標和填充。有鋪棉的不要直接丟家用洗衣機。厚外套 $180，參考價，看過實品再報價。
+  - Source：https://sixiangjialaundry.com/guides/cotton-jacket-how-to-wash.html
+
+- **Q**：刷毛帽T怎麼洗？先看洗標，不要高溫烘
+  - A：刷毛帽T怎麼洗，先看洗標。反面洗，不要高溫烘。一直掉毛另看。看過實品再報價。
+  - Source：https://sixiangjialaundry.com/guides/fleece-hoodie-how-to-wash.html
+
+- **Q**：圍巾織完要洗嗎？先看毛線標示
+  - A：圍巾織完要不要先洗，先看毛線標示。不要直接丟洗衣機。羊毛、羊絨不要熱水。看過實品再報價。
+  - Source：https://sixiangjialaundry.com/guides/scarf-handknit-first-wash.html
+
+- **Q**：石油系乾洗是什麼？溶劑類別名稱，不是家用洗衣精
+  - A：石油系是乾洗溶劑的一類名稱。不要在家用溶劑處理整件衣服。一律先看洗標，照洗標做。看過實品再報價。
+  - Source：https://sixiangjialaundry.com/guides/petroleum-dry-clean-meaning.html
+
+- **Q**：麂皮碰到水會怎樣？絨毛容易倒、容易留水痕
+  - A：麂皮碰到水，絨毛容易倒、容易留水痕。先停手，不要濕擦、不要熱吹。麂皮鞋 $400，參考價，看過實品再報價。
+  - Source：https://sixiangjialaundry.com/guides/suede-water-contact-what-happens.html
 
 - **Q**：如何提前試算順豐到府洗鞋的最早取件日與 16:00 截單順延規則？
   - A：可使用洗事上門免費線上「順豐取件日與 16:00 截單排程試算器」（shoe-pickup-date-and-turnaround-planner.html），輸入台灣本島 19 縣市或 6 離島、預約日期、16:00 前後截單條件、三大收件時段與交件方式。台灣時間 16:00 前預約從 +1 天起算，16:00 後（含整點）從 +2 天起算，遇週日或公休日順延至下一個開放收件日，並列出未來 14 天內可選日期與管理室代寄打包提醒。試算完畢請至官方 LINE @873axiro 傳送「我要洗鞋」取得 2 小時有效簽章一頁表單預約。

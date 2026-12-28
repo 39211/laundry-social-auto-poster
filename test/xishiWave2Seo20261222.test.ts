@@ -872,7 +872,7 @@ describe("洗事上門 Wave 2 SEO／AEO／GEO／Tool #2／PDF／OKF 驗證（202
         local_intent?: string;
       }>;
     };
-    expect(ansJson.answers).toHaveLength(987);
+    expect(ansJson.answers).toHaveLength(995);
     const tail24 = ansJson.answers.slice(933, 957);
     expect(tail24).toHaveLength(24);
     expect(new Set(tail24.map((a) => a.id)).size).toBe(24);
@@ -903,7 +903,7 @@ describe("洗事上門 Wave 2 SEO／AEO／GEO／Tool #2／PDF／OKF 驗證（202
 
     const llmsFullRaw = readRel("seo-overrides/llms-full.txt");
     for (const variant of [toLf(llmsFullRaw), toLf(llmsFullRaw).replace(/\n/gu, "\r\n")]) {
-      const qaHeader = "## Verified Structured Q&A Answers (987)";
+      const qaHeader = "## Verified Structured Q&A Answers (995)";
       const qaStart = variant.indexOf(qaHeader);
       const qaEnd = variant.indexOf("\n## Independent Division:", qaStart);
       expect(qaStart).toBeGreaterThanOrEqual(0);
@@ -912,7 +912,7 @@ describe("洗事上門 Wave 2 SEO／AEO／GEO／Tool #2／PDF／OKF 驗證（202
         .slice(qaStart, qaEnd)
         .split(/^(?=- \*\*Q\*\*：)/mu)
         .filter((b) => b.startsWith("- **Q**："));
-      expect(blocks).toHaveLength(987);
+      expect(blocks).toHaveLength(995);
       const actualTail24 = blocks.slice(933, 957).map((b) => toLf(b).trim());
       const expectedTail24 = tail24.map(
         (a) => `- **Q**：${a.question}\n  - A：${a.answer}\n  - Source：${a.source_url}`
@@ -991,10 +991,10 @@ describe("洗事上門 Wave 2 SEO／AEO／GEO／Tool #2／PDF／OKF 驗證（202
     expect(multiPFaq[0]?.answer).not.toBe("第一段。");
   });
 
-  it("隔離建置 generatePublicSite 產出全部 25 篇 /xishi/*.html、PDF 與 sitemap.xml(698 override / 702 built)", async () => {
+  it("隔離建置 generatePublicSite 產出全部 25 篇 /xishi/*.html、PDF 與 sitemap.xml(706 override / 710 built)", async () => {
     const report = checkSitemapLinks(ROOT);
-    expect(EXPECTED_LOC_COUNT).toBe(698);
-    expect(report.locCount).toBe(698);
+    expect(EXPECTED_LOC_COUNT).toBe(706);
+    expect(report.locCount).toBe(706);
     expect(sitemapLinkReportFailed(report)).toBe(false);
 
     const tempRoot = mkdtempSync(join(tmpdir(), "xishi-wave2-build-"));
@@ -1016,12 +1016,12 @@ describe("洗事上門 Wave 2 SEO／AEO／GEO／Tool #2／PDF／OKF 驗證（202
     const overrideSitemapLocs = [...readRel("seo-overrides/sitemap.xml").matchAll(/<loc>([^<]+)<\/loc>/gu)].map(
       (m) => m[1] ?? ""
     );
-    expect(overrideSitemapLocs).toHaveLength(698);
+    expect(overrideSitemapLocs).toHaveLength(706);
 
     const builtSitemap = readFileSync(join(tempRoot, "docs/sitemap.xml"), "utf8");
     const builtSitemapLocs = [...builtSitemap.matchAll(/<loc>([^<]+)<\/loc>/gu)].map((m) => m[1] ?? "");
-    expect(builtSitemapLocs.length).toBeGreaterThanOrEqual(698);
-    expect(builtSitemapLocs).toHaveLength(702);
+    expect(builtSitemapLocs.length).toBeGreaterThanOrEqual(706);
+    expect(builtSitemapLocs).toHaveLength(710);
 
     for (const file of ALL_25_XISHI_FILES) {
       expect(existsSync(join(tempRoot, "docs/xishi", file)), `missing built ${file}`).toBe(true);

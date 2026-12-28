@@ -1234,7 +1234,7 @@ describe("2026-12-20 洗事上門 Wave 1 SEO / AEO / GEO / GA4 整合與突變�
     expect(hf.byId.get("xc-copy-msg")!.textContent).toContain("自動複製失敗");
   });
 
-  it("全套 AI 探索檔同步更新：pricing.md 無漏 $、llms 雙檔同位元組、698 sitemap、987 answers、ai-catalog 含 OKF/SKILL/agent", () => {
+  it("全套 AI 探索檔同步更新：pricing.md 無漏 $、llms 雙檔同位元組、706 sitemap、995 answers、ai-catalog 含 OKF/SKILL/agent", () => {
     const pricing = readRel("seo-overrides/pricing.md");
     const llmsFull = readRel("seo-overrides/llms-full.txt");
     for (const [label, txt] of [["pricing.md", pricing], ["llms-full.txt", llmsFull]] as const) {
@@ -1259,12 +1259,12 @@ describe("2026-12-20 洗事上門 Wave 1 SEO / AEO / GEO / GA4 整合與突變�
     expect(llmsLite).toContain("/SKILL.md");
     expect(llmsLite).toContain("/.well-known/agent.json");
 
-    expect(llmsFull).toContain("Total indexed sitemap URLs: 698 | Total answers: 987");
+    expect(llmsFull).toContain("Total indexed sitemap URLs: 706 | Total answers: 995");
     expect(llmsFull).toContain("### Section: xishi (67)");
-    expect(llmsFull).toContain("## Verified Structured Q&A Answers (987)");
+    expect(llmsFull).toContain("## Verified Structured Q&A Answers (995)");
     const qaSection = llmsFull.split("## Independent Division:")[0] ?? "";
     const qaSources = [...qaSection.matchAll(/^  - Source：(https:\/\/sixiangjialaundry\.com\/\S*)$/gmu)];
-    expect(qaSources).toHaveLength(987);
+    expect(qaSources).toHaveLength(995);
 
     const aiCat = JSON.parse(readRel("seo-overrides/.well-known/ai-catalog.json")) as {
       discovery_resources: Record<string, string>;
@@ -1374,7 +1374,7 @@ describe("2026-12-20 洗事上門 Wave 1 SEO / AEO / GEO / GA4 整合與突變�
     }
 
     const ans = JSON.parse(readRel("seo-overrides/answers.json")) as { answers: Array<Record<string, unknown>> };
-    expect(ans.answers).toHaveLength(987);
+    expect(ans.answers).toHaveLength(995);
     const wave1 = ans.answers.filter((a) => String(a.id ?? "").startsWith("xishi-wave1-"));
     expect(wave1).toHaveLength(16);
     for (const rec of wave1) {
@@ -1394,12 +1394,12 @@ describe("2026-12-20 洗事上門 Wave 1 SEO / AEO / GEO / GA4 整合與突變�
     }
 
     const report = checkSitemapLinks(ROOT);
-    expect(EXPECTED_LOC_COUNT).toBe(698);
-    expect(report.locCount).toBe(698);
+    expect(EXPECTED_LOC_COUNT).toBe(706);
+    expect(report.locCount).toBe(706);
     expect(sitemapLinkReportFailed(report)).toBe(false);
   });
 
-  it("隔離建置 generatePublicSite 產出全部 13 篇 /xishi/*.html、xishi-analytics.js、sitemap(698) 與 ai-sitemap 含全部 13 頁且修正尾斜線 lastmod", async () => {
+  it("隔離建置 generatePublicSite 產出全部 13 篇 /xishi/*.html、xishi-analytics.js、sitemap(706) 與 ai-sitemap 含全部 13 頁且修正尾斜線 lastmod", async () => {
     const tempRoot = mkdtempSync(join(tmpdir(), "xishi-wave1-build-"));
     mkdirSync(join(tempRoot, "data"), { recursive: true });
     writeFileSync(join(tempRoot, "data", "business-profile.json"), readRel("data/business-profile.json"), "utf8");
@@ -1424,13 +1424,13 @@ describe("2026-12-20 洗事上門 Wave 1 SEO / AEO / GEO / GA4 整合與突變�
     const overrideSitemapLocs = [...readRel("seo-overrides/sitemap.xml").matchAll(/<loc>([^<]+)<\/loc>/gu)].map(
       (m) => m[1] ?? ""
     );
-    expect(overrideSitemapLocs).toHaveLength(698);
+    expect(overrideSitemapLocs).toHaveLength(706);
     // generatePublicSite unions seo-overrides/sitemap.xml with non-noindex override HTML files;
     // pre-existing 4 baseline pages exist in seo-overrides/ HTML but not yet in seo-overrides/sitemap.xml:
     // washing-machine-tub-clean-black-flakes, curtain-carpet-cleaning, down-jacket-cleaning, plush-doll-cleaning.
     expect(overrideSitemapLocs.filter((u) => !sitemapLocSet.has(u))).toEqual([]);
-    expect(sitemapLocs.length).toBeGreaterThanOrEqual(698);
-    expect(sitemapLocs).toHaveLength(702);
+    expect(sitemapLocs.length).toBeGreaterThanOrEqual(706);
+    expect(sitemapLocs).toHaveLength(710);
     expect(sitemap).not.toContain(`<loc>${SITE}/xishi/index.html</loc>`);
     expect(sitemap).toContain(`<loc>${SITE}/xishi/</loc><lastmod>2026-12-26</lastmod>`);
     expect(aiSitemap).toContain(`<loc>${SITE}/xishi/</loc><lastmod>2026-12-26</lastmod>`);

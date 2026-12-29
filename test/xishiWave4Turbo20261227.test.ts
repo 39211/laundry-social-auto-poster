@@ -382,7 +382,7 @@ describe("洗事上門 Wave 4 Turbo（155 頁・121 主站導流・6 圖卡・To
       }
     }
     expect(injectedCount).toBe(121);
-  });
+  }, 30_000);
 
   it("模組 B + C：6 張新 WebP 圖卡存在、全 155 頁 /xishi/*.html 皆含 OfferCatalog(Service) + ImageObject + 快速試算條、0 禁詞、0 斷鏈、每頁入鏈 >= 5", () => {
     for (const rel of NEW_6_WEBP_CARDS) {

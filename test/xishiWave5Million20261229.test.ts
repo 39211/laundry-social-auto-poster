@@ -39,6 +39,8 @@ const ISOLATION_TOKENS = [
   "@454foyks", "04-2452-7411", "0968327653", "0968-327-653", "/go/line.html", "lin.ee/w8qGVqM", "青海路"
 ] as const;
 
+const TRUNCATED_TOKEN_RE = /sixiangjialaundry\.c(?!om)|NT\$(?!0(?:\D|$)|\d{3,}(?!\d)|\d,\d{3}(?!\d))|@8(?!73axiro)|多穿兩年|？。/u;
+
 function readRel(rel: string): string {
   return readFileSync(join(ROOT, rel), "utf8");
 }
@@ -407,7 +409,7 @@ describe("洗事上門 Wave 5 百萬曝光擴張（405 頁・+250 新頁・Tool 
       expect(descText.length, `${file} desc > 98`).toBeLessThanOrEqual(98);
       expect((descText.match(/（/gu) ?? []).length, `${file} unbalanced parens`).toBe((descText.match(/）/gu) ?? []).length);
       expect((descText.match(/「/gu) ?? []).length, `${file} unbalanced quotes`).toBe((descText.match(/」/gu) ?? []).length);
-      expect(descText, `${file} truncated token`).not.toMatch(/sixiangjialaundry\.c(?!om)|NT\$1,(?!190)|@8(?!73axiro)/u);
+      expect(descText, `${file} truncated token`).not.toMatch(TRUNCATED_TOKEN_RE);
 
       const { blockCount, types, graphs, breadcrumbs } = extractJsonLdGraphsAndTypesFromScripts(parsed.jsonLdScripts);
       expect(blockCount, `${file} JSON-LD`).toBeGreaterThanOrEqual(1);
@@ -452,6 +454,11 @@ describe("洗事上門 Wave 5 百萬曝光擴張（405 頁・+250 新頁・Tool 
       expect(() => assertWave5NoReverseMainSiteLinks(`mut-${k}.html`, mutDocs[k]!, validBc)).toThrow(/escaped \/xishi\//u);
     }
     expect(extractJsonLdGraphsAndTypesFromScripts(mutDocs.aliasedSchema!.jsonLdScripts).types.has("Product")).toBe(true);
+    // Negative mutation proof (Astra Wave 5 R1 #1): truncated price NT$5。 / NT$89 / NT$1, MUST be caught!
+    for (const badPrice of ["1雙 NT$5。", "3雙 NT$89。", "5雙 NT$1,。", "NT$。", "鞋齡直接多穿兩年"]) {
+      expect(TRUNCATED_TOKEN_RE.test(badPrice), `Must catch truncated/exaggerated token: ${badPrice}`).toBe(true);
+    }
+    expect(TRUNCATED_TOKEN_RE.test("1雙 NT$599、3雙 NT$890、5雙 NT$1,190，LINE @873axiro。")).toBe(false);
   }, 60_000);
 
   it("Tool #8（居家洗鞋踩雷急救診斷器）no-JS fail-closed、7 大情境燈號、追蹤與 stale-async 剪貼簿防競態全過", async () => {
@@ -536,6 +543,9 @@ describe("洗事上門 Wave 5 百萬曝光擴張（405 頁・+250 新頁・Tool 
   it("Tool #10（全台 19 縣市洗鞋行情對照器）no-JS fail-closed、正負差額與 3 雙不誤寫單雙反超全過", () => {
     const html = readRel(`seo-overrides/xishi/${TOOL10_FILE}`);
     expect(html).toContain('id="xcp-fieldset" disabled aria-disabled="true"');
+    // Astra Wave 5 R1 #4: Tool #10 meta/schema must honestly state it compares shop cleaning price only (excluding commute/fuel cost)
+    expect(html).not.toContain("加上通勤油資");
+    expect(html).toContain("尚未計入停車油資");
     const inlineJs = [...html.matchAll(/<script>([\s\S]*?)<\/script>/gu)].at(-1)![1]!;
 
     const ids = ["xcp-fieldset", "xcp-region", "xcp-tier", "xcp-pairs", "xcp-pill", "xcp-box", "xcp-title", "xcp-desc", "xcp-main", "xcp-sub"];
@@ -590,7 +600,7 @@ describe("洗事上門 Wave 5 百萬曝光擴張（405 頁・+250 新頁・Tool 
       }
       for (const w of BANNED_ALL) expect(txt.includes(w), `${rel} banned ${w}`).toBe(false);
       for (const tok of ISOLATION_TOKENS) expect(txt.includes(tok), `${rel} leak ${tok}`).toBe(false);
-      expect(txt, `${rel} truncated token`).not.toMatch(/sixiangjialaundry\.c(?!om)|NT\$1,(?!190)|@8(?!73axiro)/u);
+      expect(txt, `${rel} truncated token`).not.toMatch(TRUNCATED_TOKEN_RE);
       for (const ln of txt.split(/\r?\n/u)) {
         if (ln.startsWith("| ") && !ln.startsWith("| ---")) {
           expect((ln.match(/（/gu) ?? []).length, `OKF unbalanced parens: ${ln}`).toBe((ln.match(/）/gu) ?? []).length);

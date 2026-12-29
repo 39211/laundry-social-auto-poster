@@ -39,7 +39,23 @@ const ISOLATION_TOKENS = [
   "@454foyks", "04-2452-7411", "0968327653", "0968-327-653", "/go/line.html", "lin.ee/w8qGVqM", "青海路"
 ] as const;
 
-const TRUNCATED_TOKEN_RE = /sixiangjialaundry\.c(?!om)|NT\$(?!0(?:\D|$)|\d{3,}(?!\d)|\d,\d{3}(?!\d))|@8(?!73axiro)|多穿兩年|？。/u;
+const TRUNCATED_TOKEN_RE = /sixiangjialaundry\.c(?!om)|NT\$(?:(?=\D|$)|[1-9](?![\d,])|59(?!9)|89(?!0)|1,(?!\d{3}(?!\d))|23(?!8)|29(?!7))|@8(?!73axiro)|多穿兩年|？。/u;
+
+function auditXishiJsonlRecords(records: ReadonlyArray<Record<string, unknown>>): string[] {
+  const errs: string[] = [];
+  for (const o of records) {
+    const raw = JSON.stringify(o);
+    for (const w of BANNED_ALL) {
+      if (raw.includes(w)) errs.push(`${String(o.id)}: banned "${w}"`);
+    }
+    for (const tok of ISOLATION_TOKENS) {
+      if (raw.includes(tok)) errs.push(`${String(o.id)}: isolation leak "${tok}"`);
+    }
+    const tm = raw.match(TRUNCATED_TOKEN_RE);
+    if (tm) errs.push(`${String(o.id)}: truncated/exaggerated token "${tm[0]}"`);
+  }
+  return errs;
+}
 
 function readRel(rel: string): string {
   return readFileSync(join(ROOT, rel), "utf8");
@@ -409,7 +425,9 @@ describe("洗事上門 Wave 5 百萬曝光擴張（405 頁・+250 新頁・Tool 
       expect(descText.length, `${file} desc > 98`).toBeLessThanOrEqual(98);
       expect((descText.match(/（/gu) ?? []).length, `${file} unbalanced parens`).toBe((descText.match(/）/gu) ?? []).length);
       expect((descText.match(/「/gu) ?? []).length, `${file} unbalanced quotes`).toBe((descText.match(/」/gu) ?? []).length);
-      expect(descText, `${file} truncated token`).not.toMatch(TRUNCATED_TOKEN_RE);
+      // Astra R2 #3: scan FULL HTML DOM + Meta + ALL JSON-LD blocks (incl. FAQ acceptedAnswer) for truncated prices/handles/domains
+      expect(noSs, `${file} DOM/Meta truncated/exaggerated token`).not.toMatch(TRUNCATED_TOKEN_RE);
+      expect(parsed.jsonLdScripts.join("\n"), `${file} JSON-LD truncated/exaggerated token`).not.toMatch(TRUNCATED_TOKEN_RE);
 
       const { blockCount, types, graphs, breadcrumbs } = extractJsonLdGraphsAndTypesFromScripts(parsed.jsonLdScripts);
       expect(blockCount, `${file} JSON-LD`).toBeGreaterThanOrEqual(1);
@@ -454,9 +472,14 @@ describe("洗事上門 Wave 5 百萬曝光擴張（405 頁・+250 新頁・Tool 
       expect(() => assertWave5NoReverseMainSiteLinks(`mut-${k}.html`, mutDocs[k]!, validBc)).toThrow(/escaped \/xishi\//u);
     }
     expect(extractJsonLdGraphsAndTypesFromScripts(mutDocs.aliasedSchema!.jsonLdScripts).types.has("Product")).toBe(true);
-    // Negative mutation proof (Astra Wave 5 R1 #1): truncated price NT$5。 / NT$89 / NT$1, MUST be caught!
-    for (const badPrice of ["1雙 NT$5。", "3雙 NT$89。", "5雙 NT$1,。", "NT$。", "鞋齡直接多穿兩年"]) {
-      expect(TRUNCATED_TOKEN_RE.test(badPrice), `Must catch truncated/exaggerated token: ${badPrice}`).toBe(true);
+    // Negative mutation proof (Astra Wave 5 R1 #1 & R2 #3): truncated price in FAQ / JSON-LD / meta MUST be caught!
+    for (const badHtml of [
+      `<p>1雙 NT$5。</p>`,
+      `<script type="application/ld+json">{"acceptedAnswer":{"text":"3 雙 NT$89。"}}</script>`,
+      `<meta name="description" content="5雙 NT$1,。" />`,
+      `<p>鞋齡直接多穿兩年</p>`
+    ]) {
+      expect(TRUNCATED_TOKEN_RE.test(badHtml), `Must catch truncated/exaggerated token: ${badHtml}`).toBe(true);
     }
     expect(TRUNCATED_TOKEN_RE.test("1雙 NT$599、3雙 NT$890、5雙 NT$1,190，LINE @873axiro。")).toBe(false);
   }, 60_000);
@@ -510,6 +533,19 @@ describe("洗事上門 Wave 5 百萬曝光擴張（405 頁・+250 新頁・Tool 
     await flushMicrotasks();
     expect(els["xhd-copy-msg"]!.textContent).toContain("已複製");
     expect(env.tracked.filter((e) => e.event === "xishi_disaster_triage_copy")).toHaveLength(1);
+
+    // Astra R2 #2: two rapid clicks on the SAME options (click #2 resolves first, click #1 rejects later -> must NOT overwrite success!)
+    els["xhd-copy-btn"]!.dispatch("click");
+    const firstClick = env.clipboardQueue[2]!;
+    els["xhd-copy-btn"]!.dispatch("click");
+    const secondClick = env.clipboardQueue[3]!;
+    secondClick.resolve();
+    await flushMicrotasks();
+    expect(els["xhd-copy-msg"]!.textContent).toContain("已複製");
+    firstClick.reject(new Error("late failure"));
+    await flushMicrotasks();
+    expect(els["xhd-copy-msg"]!.textContent).toContain("已複製");
+    expect(els["xhd-copy-msg"]!.textContent).not.toContain("複製失敗");
   });
 
   it("Tool #9（換季收鞋與送洗頻率試算器）no-JS fail-closed、高濕／都會／換季週期與方案試算全過", () => {
@@ -546,6 +582,9 @@ describe("洗事上門 Wave 5 百萬曝光擴張（405 頁・+250 新頁・Tool 
     // Astra Wave 5 R1 #4: Tool #10 meta/schema must honestly state it compares shop cleaning price only (excluding commute/fuel cost)
     expect(html).not.toContain("加上通勤油資");
     expect(html).toContain("尚未計入停車油資");
+    // Astra R2 #1: static no-JS default estimate must match default options (tp + suede NT$380 x 3 = NT$1,140)
+    expect(html).toContain("洗事上門含運 NT$890 vs 雙北地區實體參考約 NT$1,140");
+    expect(html).not.toContain("NT$1,050");
     const inlineJs = [...html.matchAll(/<script>([\s\S]*?)<\/script>/gu)].at(-1)![1]!;
 
     const ids = ["xcp-fieldset", "xcp-region", "xcp-tier", "xcp-pairs", "xcp-pill", "xcp-box", "xcp-title", "xcp-desc", "xcp-main", "xcp-sub"];
@@ -667,5 +706,12 @@ describe("洗事上門 Wave 5 百萬曝光擴張（405 頁・+250 新頁・Tool 
       .filter((o) => o.division === "xishi");
     expect(builtXishiJsonl).toHaveLength(402);
     expect(builtXishiJsonl).toEqual(XISHI_LLMS_JSONL_RECORDS);
+    // Astra R2 #4: independently audit ALL 402 built JSONL records for isolation leaks, banned words & truncated prices
+    expect(auditXishiJsonlRecords(builtXishiJsonl)).toEqual([]);
+    const mutJsonlErrs = auditXishiJsonlRecords([
+      { ...builtXishiJsonl[0]!, summary: "3 雙 NT$89，LINE @454foyks" }
+    ]);
+    expect(mutJsonlErrs.some((e) => e.includes("@454foyks"))).toBe(true);
+    expect(mutJsonlErrs.some((e) => e.includes("NT$89"))).toBe(true);
   }, 60_000);
 });

@@ -259,7 +259,7 @@ actEl.addEventListener("change",function(){render(true);});
 matEl.addEventListener("change",function(){render(true);});
 copyBtn.addEventListener("click",function(){
   if(!navigator.clipboard||typeof navigator.clipboard.writeText!=="function"){copyMsg.textContent="請手動全選上方草稿複製。";return;}
-  var myGen=copyGen;
+  var myGen=++copyGen;
   navigator.clipboard.writeText(draft.value).then(function(){
     if(myGen!==copyGen)return;
     copyMsg.textContent="已複製諮詢草稿，請貼到 LINE @873axiro 並附上 3 張照片！";

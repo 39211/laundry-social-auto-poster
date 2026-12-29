@@ -88,19 +88,34 @@ function extractDecodedJsonLdText(scripts: string[]): string {
   return parts.join("\n");
 }
 
+const BARE_TWD_RE = /(?<!NT\$)(?<!\d)(?:599|890|1190|1,190|238|297)(?!\d)|\d+元/u;
+const BAD_PACKAGE_PRICE_RE = /(?:(?<![\d／/、])1\s*雙\s*(?:固定含運\s*)?NT\$(?!599(?:\D|$))|(?<![\d／/、])3\s*雙\s*(?:固定含運\s*)?NT\$(?!890(?:\D|$))|(?<![\d／/、])5\s*雙\s*(?:固定含運\s*)?NT\$(?!(?:1,190|1190)(?:\D|$)))/u;
+
+function auditTextIsolationAndBanned(text: string, label: string): string[] {
+  const errs: string[] = [];
+  const decoded = decodePercentSafe(decodeHtmlEntities(text));
+  for (const w of BANNED_ALL) {
+    if (text.includes(w) || decoded.includes(w)) errs.push(`${label}: banned "${w}"`);
+  }
+  for (const tok of ISOLATION_TOKENS) {
+    if (text.includes(tok) || decoded.includes(tok)) errs.push(`${label}: isolation leak "${tok}"`);
+  }
+  return errs;
+}
+
 function auditXishiJsonlRecords(records: ReadonlyArray<Record<string, unknown>>): string[] {
   const errs: string[] = [];
   for (const o of records) {
     const raw = JSON.stringify(o);
-    const decoded = decodePercentSafe(raw);
-    for (const w of BANNED_ALL) {
-      if (raw.includes(w) || decoded.includes(w)) errs.push(`${String(o.id)}: banned "${w}"`);
-    }
-    for (const tok of ISOLATION_TOKENS) {
-      if (raw.includes(tok) || decoded.includes(tok)) errs.push(`${String(o.id)}: isolation leak "${tok}"`);
-    }
-    const tm = decoded.match(TRUNCATED_TOKEN_RE) ?? raw.match(TRUNCATED_TOKEN_RE);
+    const prose = collectJsonLdStrings(o).join("\n");
+    const decodedProse = decodePercentSafe(prose);
+    errs.push(...auditTextIsolationAndBanned(raw, String(o.id)));
+    const tm = decodedProse.match(TRUNCATED_TOKEN_RE) ?? prose.match(TRUNCATED_TOKEN_RE);
     if (tm) errs.push(`${String(o.id)}: truncated/exaggerated token "${tm[0]}"`);
+    const bm = decodedProse.match(BARE_TWD_RE);
+    if (bm) errs.push(`${String(o.id)}: bare TWD "${bm[0]}"`);
+    const pm = decodedProse.match(BAD_PACKAGE_PRICE_RE);
+    if (pm) errs.push(`${String(o.id)}: wrong package price "${pm[0]}"`);
   }
   return errs;
 }
@@ -365,6 +380,10 @@ function extractJsonLdGraphsAndTypesFromScripts(scripts: string[]) {
   return { blockCount: scripts.length, types, graphs, breadcrumbs };
 }
 
+function isSameMainHost(u: URL): boolean {
+  return u.hostname.toLowerCase() === "sixiangjialaundry.com";
+}
+
 function assertWave5NoReverseMainSiteLinks(
   file: string,
   parsed: ParsedHtmlAudit,
@@ -374,7 +393,10 @@ function assertWave5NoReverseMainSiteLinks(
   if (parsed.bases.length > 0) {
     const firstBase = parsed.bases[0]!.replace(/[\t\r\n]+/gu, "").trim();
     const resolvedBase = new URL(firstBase, `${SITE}/xishi/`);
-    if (resolvedBase.origin !== SITE || !resolvedBase.pathname.startsWith("/xishi/")) {
+    if (isSameMainHost(resolvedBase) && !resolvedBase.pathname.startsWith("/xishi/")) {
+      throw new Error(`Wave 5 page ${file} <base href> escaped /xishi/: ${firstBase} -> ${resolvedBase.href}`);
+    }
+    if (resolvedBase.origin !== SITE) {
       throw new Error(`Wave 5 page ${file} <base href> escaped /xishi/: ${firstBase} -> ${resolvedBase.href}`);
     }
     baseUrl = resolvedBase.href;
@@ -383,7 +405,7 @@ function assertWave5NoReverseMainSiteLinks(
     const href = rawHref.replace(/[\t\r\n]+/gu, "").trim();
     if (!href || href.startsWith("#") || href.startsWith("mailto:") || href.startsWith("tel:")) continue;
     const resolved = new URL(href, baseUrl);
-    if (resolved.origin === SITE) {
+    if (isSameMainHost(resolved)) {
       if (!resolved.pathname.startsWith("/xishi/") && !resolved.pathname.startsWith("/assets/xishi/")) {
         throw new Error(`Wave 5 page ${file} internal link escaped /xishi/: href=${href} -> ${resolved.pathname}`);
       }
@@ -455,18 +477,18 @@ describe("洗事上門 Wave 5 百萬曝光擴張（405 頁・+250 新頁・Tool 
       if (!wave5FileSet.has(file)) continue;
       w5Checked++;
 
-      for (const w of BANNED_ALL) {
-        expect(noStyle.includes(w), `${file} banned word "${w}"`).toBe(false);
-      }
-      for (const tok of ISOLATION_TOKENS) {
-        expect(noStyle.includes(tok), `${file} isolation leak "${tok}"`).toBe(false);
-      }
+      // Astra R4 #1: scan raw AND entity+percent-decoded DOM/Meta AND JSON-LD for banned words & isolation leaks
+      const decodedDom = decodeHtmlEntities(noSs);
+      const decodedJsonLd = extractDecodedJsonLdText(parsed.jsonLdScripts);
+      expect(auditTextIsolationAndBanned(noStyle, `${file}:raw`), `${file} raw banned/leak`).toEqual([]);
+      expect(auditTextIsolationAndBanned(decodedDom, `${file}:dom`), `${file} decoded DOM banned/leak`).toEqual([]);
+      expect(auditTextIsolationAndBanned(decodedJsonLd, `${file}:ld`), `${file} decoded JSON-LD banned/leak`).toEqual([]);
       expect(html, `${file} body visual card`).toContain('data-xishi-visual-card="1"');
       expect(html, `${file} quick estimate bar`).toContain('data-xishi-quickbar="1"');
 
       // Check bare TWD on visible text (strip JSON-LD structured price fields)
-      const visible = noSs.replace(/<[^>]+>/gu, " ");
-      expect(visible, `${file} bare TWD`).not.toMatch(/(?<!NT\$)(?<!\d)(?:599|890|1190|1,190|238|297)(?!\d)|\d+元/u);
+      const visible = decodedDom.replace(/<[^>]+>/gu, " ");
+      expect(visible, `${file} bare TWD`).not.toMatch(BARE_TWD_RE);
 
       const dm = html.match(/<meta\s+name="description"\s+content="([^"]*)"/u);
       const descText = dm?.[1] ?? "";
@@ -474,8 +496,6 @@ describe("洗事上門 Wave 5 百萬曝光擴張（405 頁・+250 新頁・Tool 
       expect((descText.match(/（/gu) ?? []).length, `${file} unbalanced parens`).toBe((descText.match(/）/gu) ?? []).length);
       expect((descText.match(/「/gu) ?? []).length, `${file} unbalanced quotes`).toBe((descText.match(/」/gu) ?? []).length);
       // Astra R2 #3 & R3 #2: scan DECODED HTML DOM/Meta (entities decoded) + JSON.parse-decoded JSON-LD strings (\u0024 decoded)
-      const decodedDom = decodeHtmlEntities(noSs);
-      const decodedJsonLd = extractDecodedJsonLdText(parsed.jsonLdScripts);
       expect(decodedDom, `${file} decoded DOM/Meta truncated/exaggerated token`).not.toMatch(TRUNCATED_TOKEN_RE);
       expect(decodedJsonLd, `${file} decoded JSON-LD truncated/exaggerated token`).not.toMatch(TRUNCATED_TOKEN_RE);
 
@@ -515,12 +535,16 @@ describe("洗事上門 Wave 5 百萬曝光擴張（405 頁・+250 新頁・Tool 
       tabSlash: `<a href="&Tab;/">回首頁</a>`,
       baseEscape: `<head><base href="/"></head><body><a href="./">首頁</a></body>`,
       absRoot: `<a href="${SITE}/">回主站</a>`,
+      httpRoot: `<a href="http://sixiangjialaundry.com/">回主站</a>`,
       safe: `<a href="/xishi/">總覽</a>`,
       aliasedSchema: `<script type='application/ld+json'>{"@context":{"s":"https://schema.org/"},"@type":"s:Product"}</script>`
     });
-    for (const k of ["rel", "dataHref", "entitySlash", "tabSlash", "baseEscape", "absRoot"] as const) {
+    for (const k of ["rel", "dataHref", "entitySlash", "tabSlash", "baseEscape", "absRoot", "httpRoot"] as const) {
       expect(() => assertWave5NoReverseMainSiteLinks(`mut-${k}.html`, mutDocs[k]!, validBc)).toThrow(/escaped \/xishi\//u);
     }
+    // Astra R4 #1 negative mutations: encoded %40454foyks & HTML entity &#64;454foyks MUST be caught
+    expect(auditTextIsolationAndBanned(`<a href="https://line.me/R/oaMessage/%40454foyks/">客服</a>`, "mut-pct").length).toBeGreaterThan(0);
+    expect(auditTextIsolationAndBanned(`<p>&#64;454foyks</p>`, "mut-ent").length).toBeGreaterThan(0);
     expect(extractJsonLdGraphsAndTypesFromScripts(mutDocs.aliasedSchema!.jsonLdScripts).types.has("Product")).toBe(true);
     // Negative mutation proof (Astra Wave 5 R1 #1, R2 #3, R3 #2): entity-encoded HTML (NT&#36;89) & Unicode-escaped JSON-LD (NT\u002489) MUST be caught!
     for (const badDom of [
@@ -771,12 +795,15 @@ describe("洗事上門 Wave 5 百萬曝光擴張（405 頁・+250 新頁・Tool 
       .filter((o) => o.division === "xishi");
     expect(builtXishiJsonl).toHaveLength(402);
     expect(builtXishiJsonl).toEqual(XISHI_LLMS_JSONL_RECORDS);
-    // Astra R2 #4 & R3 #1: independently audit ALL 402 built JSONL records (incl. percent-decoded URLs like %40454foyks)
+    // Astra R2 #4, R3 #1, R4 #3: independently audit ALL 402 built JSONL records (incl. %40454foyks, bare TWD, and wrong package prices like 5 雙 NT$119)
     expect(auditXishiJsonlRecords(builtXishiJsonl)).toEqual([]);
     const mutJsonlErrs = auditXishiJsonlRecords([
-      { ...builtXishiJsonl[0]!, summary: "3 雙 NT$89，LINE https://line.me/R/oaMessage/%40454foyks/" }
+      { ...builtXishiJsonl[0]!, summary: "3 雙 NT$89，LINE https://line.me/R/oaMessage/%40454foyks/" },
+      { ...builtXishiJsonl[0]!, summary: "5 雙 NT$119 含運、3 雙 890 含運" }
     ]);
     expect(mutJsonlErrs.some((e) => e.includes("@454foyks"))).toBe(true);
     expect(mutJsonlErrs.some((e) => e.includes("NT$89"))).toBe(true);
+    expect(mutJsonlErrs.some((e) => e.includes("wrong package price"))).toBe(true);
+    expect(mutJsonlErrs.some((e) => e.includes("bare TWD"))).toBe(true);
   }, 60_000);
 });

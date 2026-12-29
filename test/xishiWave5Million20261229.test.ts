@@ -71,6 +71,8 @@ function decodeHtmlEntities(input: string): string {
     .replace(/&quot;/giu, '"')
     .replace(/&#39;|&apos;/giu, "'")
     .replace(/&nbsp;/giu, " ")
+    .replace(/&tab;/giu, "\t")
+    .replace(/&newline;/giu, "\n")
     .replace(/&commat;/giu, "@")
     .replace(/&sol;/giu, "/")
     .replace(/&percnt;/giu, "%")
@@ -106,23 +108,27 @@ const BARE_TWD_RE = /(?<!NT\$)(?<!\d)(?:599|890|1190|1,190|238|297)(?!\d)|\d+元
 const VALID_PARALLEL_PACKAGE_RE = /1\s*[／/]\s*3\s*[／/]\s*5\s*雙[^。；，,\n$]{0,16}?NT\$599\s*[／/]\s*NT\$890\s*[／/]\s*NT\$(?:1,190|1190)(?!\d)/gu;
 const BAD_PARALLEL_PACKAGE_PRICE_RE = /1\s*[／/]\s*3\s*[／/]\s*5\s*雙[^。；，,\n$]{0,16}?NT\$(?!599\s*[／/]\s*NT\$890\s*[／/]\s*NT\$(?:1,190|1190)(?:\D|$))/u;
 const BAD_PACKAGE_PRICE_RE = /(?:(?<!\d)1\s*雙\s*(?:(?:固定)?含運(?:方案|價)?\s*)?NT\$(?!599(?:\D|$))|(?<!\d)3\s*雙\s*(?:(?:固定)?含運(?:方案|價)?\s*)?NT\$(?!890(?:\D|$))|(?<!\d)5\s*雙\s*(?:(?:固定)?含運(?:方案|價)?\s*)?NT\$(?!(?:1,190|1190)(?:\D|$)))/u;
+const BAD_NONFIXED_TIER_RE = /(?<!\d)(?:0|2|4|[6-9]|[1-9]\d+)\s*雙\s*(?:固定含運|含運固定|固定價|均一含運)(?:方案|價)?(?:\s*NT\$\s*[\d,]+)?/u;
 
 function findBadPackagePrice(text: string): string | null {
   const withoutValidParallel = text.replace(VALID_PARALLEL_PACKAGE_RE, " ");
   const pmParallel = withoutValidParallel.match(BAD_PARALLEL_PACKAGE_PRICE_RE);
   if (pmParallel) return pmParallel[0];
   const pmSingle = withoutValidParallel.match(BAD_PACKAGE_PRICE_RE);
-  return pmSingle ? pmSingle[0] : null;
+  if (pmSingle) return pmSingle[0];
+  const pmNonFixed = withoutValidParallel.match(BAD_NONFIXED_TIER_RE);
+  return pmNonFixed ? pmNonFixed[0] : null;
 }
 
 function auditTextIsolationAndBanned(text: string, label: string): string[] {
   const errs: string[] = [];
   const decoded = decodePercentSafe(decodeHtmlEntities(text));
+  const compact = decoded.replace(/[\t\r\n]+/gu, "");
   for (const w of BANNED_ALL) {
     if (text.includes(w) || decoded.includes(w)) errs.push(`${label}: banned "${w}"`);
   }
   for (const tok of ISOLATION_TOKENS) {
-    if (text.includes(tok) || decoded.includes(tok)) errs.push(`${label}: isolation leak "${tok}"`);
+    if (text.includes(tok) || decoded.includes(tok) || compact.includes(tok)) errs.push(`${label}: isolation leak "${tok}"`);
   }
   return errs;
 }
@@ -451,6 +457,32 @@ function assertWave5NoReverseMainSiteLinks(
   }
 }
 
+function assertValidOfferCatalog(file: string, svc: Record<string, unknown> | undefined): void {
+  const catalog = svc?.hasOfferCatalog as { itemListElement?: Array<Record<string, unknown>> } | undefined;
+  const offers = catalog?.itemListElement;
+  if (!Array.isArray(offers) || offers.length !== 3) {
+    throw new Error(`${file}: Service.hasOfferCatalog must have exactly 3 Offer items`);
+  }
+  const expected: Array<{ tierRe: RegExp; price: string; label: string }> = [
+    { tierRe: /1\s*雙/u, price: "599", label: "NT$599" },
+    { tierRe: /3\s*雙/u, price: "890", label: "NT$890" },
+    { tierRe: /5\s*雙/u, price: "1190", label: "NT$1,190" }
+  ];
+  for (const rule of expected) {
+    const matched = offers.filter((o) => rule.tierRe.test(String(o.name ?? "")));
+    if (matched.length !== 1) {
+      throw new Error(`${file}: Service.hasOfferCatalog missing unique Offer for ${rule.label}`);
+    }
+    const offer = matched[0]!;
+    if (offer["@type"] !== "Offer" || offer.priceCurrency !== "TWD" || String(offer.price ?? "") !== rule.price) {
+      throw new Error(`${file}: Service.hasOfferCatalog Offer mismatch for ${rule.label}: got price=${String(offer.price)} currency=${String(offer.priceCurrency)}`);
+    }
+    if (!String(offer.name ?? "").includes(rule.label)) {
+      throw new Error(`${file}: Service.hasOfferCatalog Offer name missing ${rule.label}`);
+    }
+  }
+}
+
 describe("洗事上門 Wave 5 百萬曝光擴張（405 頁・+250 新頁・Tool #8–#10・13 OKF・1073 Q&A・402 JSONL）", () => {
   it("全站 405 頁 /xishi/*.html（含 250 篇 Wave 5 新頁）0 禁詞、0 混線、0 反向主站外漏、0 斷鏈、唯一標題與入鏈 >= 5", () => {
     const xishiDir = join(ROOT, "seo-overrides/xishi");
@@ -506,6 +538,7 @@ describe("洗事上門 Wave 5 百萬曝光擴張（405 頁・+250 新頁・Tool 
       const decodedJsonLd = extractDecodedJsonLdText(parsed.jsonLdScripts);
       expect(auditTextIsolationAndBanned(noStyle, `${file}:raw`), `${file} raw banned/leak`).toEqual([]);
       expect(auditTextIsolationAndBanned(decodedDom, `${file}:dom`), `${file} decoded DOM banned/leak`).toEqual([]);
+      expect(auditTextIsolationAndBanned(parsed.anchors.join("\n"), `${file}:href`), `${file} HTML5-unescaped anchors banned/leak`).toEqual([]);
       expect(auditTextIsolationAndBanned(decodedJsonLd, `${file}:ld`), `${file} decoded JSON-LD banned/leak`).toEqual([]);
       expect(html, `${file} body visual card`).toContain('data-xishi-visual-card="1"');
       expect(html, `${file} quick estimate bar`).toContain('data-xishi-quickbar="1"');
@@ -531,7 +564,7 @@ describe("洗事上門 Wave 5 百萬曝光擴張（405 頁・+250 新頁・Tool 
         expect(types.has(badType), `${file} forbidden JSON-LD @type ${badType}`).toBe(false);
       }
       const svc = graphs.find((n) => n["@type"] === "Service");
-      expect(svc?.hasOfferCatalog, `${file} Service.hasOfferCatalog`).toBeTruthy();
+      assertValidOfferCatalog(file, svc);
       const wp = graphs.find((n) => n["@type"] === "WebPage");
       expect(wp?.primaryImageOfPage, `${file} WebPage.primaryImageOfPage`).toBeTruthy();
       expect(wp?.dateModified, `${file} WebPage.dateModified`).toBe("2026-12-29");
@@ -568,11 +601,28 @@ describe("洗事上門 Wave 5 百萬曝光擴張（405 頁・+250 新頁・Tool 
     for (const k of ["rel", "dataHref", "entitySlash", "tabSlash", "baseEscape", "absRoot", "httpRoot"] as const) {
       expect(() => assertWave5NoReverseMainSiteLinks(`mut-${k}.html`, mutDocs[k]!, validBc)).toThrow(/escaped \/xishi\//u);
     }
-    // Astra R4 #1 & R5 #3 negative mutations: encoded %40454foyks, decimal &#64;, uppercase hex &#X40;, named &commat; MUST be caught
+    // Astra R4 #1, R5 #3 & R6 #1 negative mutations: encoded %40454foyks, decimal &#64;, uppercase hex &#X40;, named &commat;, &Tab; URL split MUST be caught
     expect(auditTextIsolationAndBanned(`<a href="https://line.me/R/oaMessage/%40454foyks/">客服</a>`, "mut-pct").length).toBeGreaterThan(0);
     expect(auditTextIsolationAndBanned(`<p>&#64;454foyks</p>`, "mut-ent").length).toBeGreaterThan(0);
     expect(auditTextIsolationAndBanned(`<p>&#X40;454foyks</p>`, "mut-upper-hex").length).toBeGreaterThan(0);
     expect(auditTextIsolationAndBanned(`<p>&commat;454foyks</p>`, "mut-named-at").length).toBeGreaterThan(0);
+    expect(auditTextIsolationAndBanned(`<a href="https://lin.ee/w8q&Tab;GVqM">客服</a>`, "mut-tab-url").length).toBeGreaterThan(0);
+    const tabAnchorParsed = auditHtmlBatchWithHtml5Parser({ tabLeak: `<a href="https://lin.ee/w8q&Tab;GVqM">客服</a>` });
+    expect(auditTextIsolationAndBanned(tabAnchorParsed.tabLeak!.anchors.join("\n"), "mut-html5-tab").length).toBeGreaterThan(0);
+    // Astra R6 #3 negative mutation: Service.hasOfferCatalog 3-pair Offer price mismatch ("599" instead of "890") MUST throw
+    expect(() =>
+      assertValidOfferCatalog("mut-offer.html", {
+        hasOfferCatalog: {
+          itemListElement: [
+            { "@type": "Offer", name: "1 雙含運方案（NT$599）", price: "599", priceCurrency: "TWD" },
+            { "@type": "Offer", name: "3 雙含運方案（NT$890）", price: "599", priceCurrency: "TWD" },
+            { "@type": "Offer", name: "5 雙家庭含運方案（NT$1,190）", price: "1190", priceCurrency: "TWD" }
+          ]
+        }
+      })
+    ).toThrow(/Offer mismatch/u);
+    // Astra R6 #2 negative mutation: non-1/3/5 fixed-price claim MUST be caught
+    expect(findBadPackagePrice("2 雙固定含運 NT$890")).toBeTruthy();
     expect(extractJsonLdGraphsAndTypesFromScripts(mutDocs.aliasedSchema!.jsonLdScripts).types.has("Product")).toBe(true);
     // Negative mutation proof (Astra Wave 5 R1 #1, R2 #3, R3 #2): entity-encoded HTML (NT&#36;89) & Unicode-escaped JSON-LD (NT\u002489) MUST be caught!
     for (const badDom of [
@@ -702,6 +752,9 @@ describe("洗事上門 Wave 5 百萬曝光擴張（405 頁・+250 新頁・Tool 
     // Astra R2 #1: static no-JS default estimate must match default options (tp + suede NT$380 x 3 = NT$1,140)
     expect(html).toContain("洗事上門含運 NT$890 vs 雙北地區實體參考約 NT$1,140");
     expect(html).not.toContain("NT$1,050");
+    // Astra R6 MEDIUM: Tool #10 sub text must match completion-then-confirm-SF-return flow
+    expect(html).not.toContain("洗畢送回");
+    expect(html).toContain("約 5～7 個工作天完成，洗畢確認後交順豐寄回");
     const inlineJs = [...html.matchAll(/<script>([\s\S]*?)<\/script>/gu)].at(-1)![1]!;
 
     const ids = ["xcp-fieldset", "xcp-region", "xcp-tier", "xcp-pairs", "xcp-pill", "xcp-box", "xcp-title", "xcp-desc", "xcp-main", "xcp-sub"];

@@ -253,7 +253,7 @@ function render(tr){
     }
   }
   mainEl.textContent="洗事上門含運 NT$"+x.toLocaleString("en-US")+" vs "+r.nm+"實體參考約 NT$"+localEst.toLocaleString("en-US");
-  subEl.textContent="台灣本島 19 縣市均一含運（僅 6 離島暫不收送），預約本人面交可免費帶紙箱，約 5～7 個工作天洗畢送回。";
+  subEl.textContent="台灣本島 19 縣市均一含運（僅 6 離島暫不收送），預約本人面交可免費帶紙箱，約 5～7 個工作天完成，洗畢確認後交順豐寄回。";
   if(tr&&typeof window.__xishiTrack==="function")window.__xishiTrack("xishi_city_price_comp_use",{region:reg.value,tier:tier.value,pairs:n,diff:diff});
 }
 fs.disabled=false;fs.removeAttribute("disabled");fs.removeAttribute("aria-disabled");render(false);

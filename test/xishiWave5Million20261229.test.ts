@@ -41,17 +41,65 @@ const ISOLATION_TOKENS = [
 
 const TRUNCATED_TOKEN_RE = /sixiangjialaundry\.c(?!om)|NT\$(?:(?=\D|$)|[1-9](?![\d,])|59(?!9)|89(?!0)|1,(?!\d{3}(?!\d))|23(?!8)|29(?!7))|@8(?!73axiro)|多穿兩年|？。/u;
 
+function decodePercentSafe(input: string): string {
+  let out = input;
+  for (let i = 0; i < 3; i++) {
+    const next = out.replace(/(?:%[0-9a-fA-F]{2})+/gu, (seg) => {
+      try {
+        return decodeURIComponent(seg);
+      } catch {
+        return seg;
+      }
+    });
+    if (next === out) break;
+    out = next;
+  }
+  return out;
+}
+
+function decodeHtmlEntities(input: string): string {
+  return input
+    .replace(/&amp;/gu, "&")
+    .replace(/&lt;/gu, "<")
+    .replace(/&gt;/gu, ">")
+    .replace(/&quot;/gu, '"')
+    .replace(/&#39;/gu, "'")
+    .replace(/&nbsp;/gu, " ")
+    .replace(/&#(\d+);/gu, (_, dec: string) => String.fromCodePoint(Number(dec)))
+    .replace(/&#x([0-9a-fA-F]+);/gu, (_, hex: string) => String.fromCodePoint(Number.parseInt(hex, 16)));
+}
+
+function collectJsonLdStrings(node: unknown, out: string[] = []): string[] {
+  if (typeof node === "string") {
+    out.push(node);
+  } else if (Array.isArray(node)) {
+    for (const item of node) collectJsonLdStrings(item, out);
+  } else if (node && typeof node === "object") {
+    for (const v of Object.values(node as Record<string, unknown>)) collectJsonLdStrings(v, out);
+  }
+  return out;
+}
+
+function extractDecodedJsonLdText(scripts: string[]): string {
+  const parts: string[] = [];
+  for (const raw of scripts) {
+    collectJsonLdStrings(JSON.parse(raw), parts);
+  }
+  return parts.join("\n");
+}
+
 function auditXishiJsonlRecords(records: ReadonlyArray<Record<string, unknown>>): string[] {
   const errs: string[] = [];
   for (const o of records) {
     const raw = JSON.stringify(o);
+    const decoded = decodePercentSafe(raw);
     for (const w of BANNED_ALL) {
-      if (raw.includes(w)) errs.push(`${String(o.id)}: banned "${w}"`);
+      if (raw.includes(w) || decoded.includes(w)) errs.push(`${String(o.id)}: banned "${w}"`);
     }
     for (const tok of ISOLATION_TOKENS) {
-      if (raw.includes(tok)) errs.push(`${String(o.id)}: isolation leak "${tok}"`);
+      if (raw.includes(tok) || decoded.includes(tok)) errs.push(`${String(o.id)}: isolation leak "${tok}"`);
     }
-    const tm = raw.match(TRUNCATED_TOKEN_RE);
+    const tm = decoded.match(TRUNCATED_TOKEN_RE) ?? raw.match(TRUNCATED_TOKEN_RE);
     if (tm) errs.push(`${String(o.id)}: truncated/exaggerated token "${tm[0]}"`);
   }
   return errs;
@@ -425,9 +473,11 @@ describe("洗事上門 Wave 5 百萬曝光擴張（405 頁・+250 新頁・Tool 
       expect(descText.length, `${file} desc > 98`).toBeLessThanOrEqual(98);
       expect((descText.match(/（/gu) ?? []).length, `${file} unbalanced parens`).toBe((descText.match(/）/gu) ?? []).length);
       expect((descText.match(/「/gu) ?? []).length, `${file} unbalanced quotes`).toBe((descText.match(/」/gu) ?? []).length);
-      // Astra R2 #3: scan FULL HTML DOM + Meta + ALL JSON-LD blocks (incl. FAQ acceptedAnswer) for truncated prices/handles/domains
-      expect(noSs, `${file} DOM/Meta truncated/exaggerated token`).not.toMatch(TRUNCATED_TOKEN_RE);
-      expect(parsed.jsonLdScripts.join("\n"), `${file} JSON-LD truncated/exaggerated token`).not.toMatch(TRUNCATED_TOKEN_RE);
+      // Astra R2 #3 & R3 #2: scan DECODED HTML DOM/Meta (entities decoded) + JSON.parse-decoded JSON-LD strings (\u0024 decoded)
+      const decodedDom = decodeHtmlEntities(noSs);
+      const decodedJsonLd = extractDecodedJsonLdText(parsed.jsonLdScripts);
+      expect(decodedDom, `${file} decoded DOM/Meta truncated/exaggerated token`).not.toMatch(TRUNCATED_TOKEN_RE);
+      expect(decodedJsonLd, `${file} decoded JSON-LD truncated/exaggerated token`).not.toMatch(TRUNCATED_TOKEN_RE);
 
       const { blockCount, types, graphs, breadcrumbs } = extractJsonLdGraphsAndTypesFromScripts(parsed.jsonLdScripts);
       expect(blockCount, `${file} JSON-LD`).toBeGreaterThanOrEqual(1);
@@ -472,15 +522,17 @@ describe("洗事上門 Wave 5 百萬曝光擴張（405 頁・+250 新頁・Tool 
       expect(() => assertWave5NoReverseMainSiteLinks(`mut-${k}.html`, mutDocs[k]!, validBc)).toThrow(/escaped \/xishi\//u);
     }
     expect(extractJsonLdGraphsAndTypesFromScripts(mutDocs.aliasedSchema!.jsonLdScripts).types.has("Product")).toBe(true);
-    // Negative mutation proof (Astra Wave 5 R1 #1 & R2 #3): truncated price in FAQ / JSON-LD / meta MUST be caught!
-    for (const badHtml of [
+    // Negative mutation proof (Astra Wave 5 R1 #1, R2 #3, R3 #2): entity-encoded HTML (NT&#36;89) & Unicode-escaped JSON-LD (NT\u002489) MUST be caught!
+    for (const badDom of [
       `<p>1雙 NT$5。</p>`,
-      `<script type="application/ld+json">{"acceptedAnswer":{"text":"3 雙 NT$89。"}}</script>`,
+      `<p>3 雙 NT&#36;89。</p>`,
       `<meta name="description" content="5雙 NT$1,。" />`,
       `<p>鞋齡直接多穿兩年</p>`
     ]) {
-      expect(TRUNCATED_TOKEN_RE.test(badHtml), `Must catch truncated/exaggerated token: ${badHtml}`).toBe(true);
+      expect(TRUNCATED_TOKEN_RE.test(decodeHtmlEntities(badDom)), `Must catch decoded DOM token: ${badDom}`).toBe(true);
     }
+    const badLdDecoded = extractDecodedJsonLdText([`{"acceptedAnswer":{"text":"3 雙 NT\\u002489。"}}`]);
+    expect(TRUNCATED_TOKEN_RE.test(badLdDecoded), "Must catch Unicode-escaped JSON-LD NT\\u002489").toBe(true);
     expect(TRUNCATED_TOKEN_RE.test("1雙 NT$599、3雙 NT$890、5雙 NT$1,190，LINE @873axiro。")).toBe(false);
   }, 60_000);
 
@@ -495,13 +547,20 @@ describe("洗事上門 Wave 5 百萬曝光擴張（405 頁・+250 新頁・Tool 
       "xhd-title", "xhd-desc", "xhd-steps", "xhd-draft", "xhd-copy-btn", "xhd-copy-msg"
     ];
     const els: Record<string, MockElement> = Object.fromEntries(ids.map((id) => [id, makeMockEl(id)]));
+    // Astra R3 #3: mirror real no-JS HTML initial disabled + aria-disabled="true" state before script runs
+    els["xhd-fieldset"]!.disabled = true;
+    els["xhd-fieldset"]!.setAttribute("aria-disabled", "true");
+    els["xhd-copy-btn"]!.disabled = true;
+    els["xhd-copy-btn"]!.setAttribute("aria-disabled", "true");
     els["xhd-action"]!.value = "toothpaste";
     els["xhd-mat"]!.value = "mesh_canvas";
 
     const env = createVmEnv(els, true);
     vm.runInNewContext(inlineJs, { window: env.win, document: env.doc, navigator: env.nav, console });
     expect(els["xhd-fieldset"]!.disabled).toBe(false);
+    expect(els["xhd-fieldset"]!.attrs.get("aria-disabled")).toBeUndefined();
     expect(els["xhd-copy-btn"]!.disabled).toBe(false);
+    expect(els["xhd-copy-btn"]!.attrs.get("aria-disabled")).toBeUndefined();
     expect(els["xhd-pill"]!.className).toContain("ok");
     expect(els["xhd-steps"]!.children).toHaveLength(3);
     expect(env.tracked).toHaveLength(0);
@@ -555,6 +614,8 @@ describe("洗事上門 Wave 5 百萬曝光擴張（405 頁・+250 新頁・Tool 
 
     const ids = ["xfr-fieldset", "xfr-climate", "xfr-wear", "xfr-count", "xfr-pill", "xfr-box", "xfr-title", "xfr-desc", "xfr-plan", "xfr-tip"];
     const els: Record<string, MockElement> = Object.fromEntries(ids.map((id) => [id, makeMockEl(id)]));
+    els["xfr-fieldset"]!.disabled = true;
+    els["xfr-fieldset"]!.setAttribute("aria-disabled", "true");
     els["xfr-climate"]!.value = "humid";
     els["xfr-wear"]!.value = "heavy";
     els["xfr-count"]!.value = "3";
@@ -562,6 +623,7 @@ describe("洗事上門 Wave 5 百萬曝光擴張（405 頁・+250 新頁・Tool 
     const env = createVmEnv(els);
     vm.runInNewContext(inlineJs, { window: env.win, document: env.doc, navigator: env.nav, console });
     expect(els["xfr-fieldset"]!.disabled).toBe(false);
+    expect(els["xfr-fieldset"]!.attrs.get("aria-disabled")).toBeUndefined();
     expect(els["xfr-pill"]!.className).toContain("warn");
     expect(els["xfr-pill"]!.textContent).toContain("4 週");
     expect(els["xfr-plan"]!.textContent).toContain("NT$890");
@@ -589,6 +651,8 @@ describe("洗事上門 Wave 5 百萬曝光擴張（405 頁・+250 新頁・Tool 
 
     const ids = ["xcp-fieldset", "xcp-region", "xcp-tier", "xcp-pairs", "xcp-pill", "xcp-box", "xcp-title", "xcp-desc", "xcp-main", "xcp-sub"];
     const els: Record<string, MockElement> = Object.fromEntries(ids.map((id) => [id, makeMockEl(id)]));
+    els["xcp-fieldset"]!.disabled = true;
+    els["xcp-fieldset"]!.setAttribute("aria-disabled", "true");
     els["xcp-region"]!.value = "tp";
     els["xcp-tier"]!.value = "suede";
     els["xcp-pairs"]!.value = "3";
@@ -596,6 +660,7 @@ describe("洗事上門 Wave 5 百萬曝光擴張（405 頁・+250 新頁・Tool 
     const env = createVmEnv(els);
     vm.runInNewContext(inlineJs, { window: env.win, document: env.doc, navigator: env.nav, console });
     expect(els["xcp-fieldset"]!.disabled).toBe(false);
+    expect(els["xcp-fieldset"]!.attrs.get("aria-disabled")).toBeUndefined();
     // tp suede = 380 * 3 = 1140 vs 890 -> save 250
     expect(els["xcp-pill"]!.className).toContain("ok");
     expect(els["xcp-pill"]!.textContent).toContain("NT$250");
@@ -706,10 +771,10 @@ describe("洗事上門 Wave 5 百萬曝光擴張（405 頁・+250 新頁・Tool 
       .filter((o) => o.division === "xishi");
     expect(builtXishiJsonl).toHaveLength(402);
     expect(builtXishiJsonl).toEqual(XISHI_LLMS_JSONL_RECORDS);
-    // Astra R2 #4: independently audit ALL 402 built JSONL records for isolation leaks, banned words & truncated prices
+    // Astra R2 #4 & R3 #1: independently audit ALL 402 built JSONL records (incl. percent-decoded URLs like %40454foyks)
     expect(auditXishiJsonlRecords(builtXishiJsonl)).toEqual([]);
     const mutJsonlErrs = auditXishiJsonlRecords([
-      { ...builtXishiJsonl[0]!, summary: "3 雙 NT$89，LINE @454foyks" }
+      { ...builtXishiJsonl[0]!, summary: "3 雙 NT$89，LINE https://line.me/R/oaMessage/%40454foyks/" }
     ]);
     expect(mutJsonlErrs.some((e) => e.includes("@454foyks"))).toBe(true);
     expect(mutJsonlErrs.some((e) => e.includes("NT$89"))).toBe(true);

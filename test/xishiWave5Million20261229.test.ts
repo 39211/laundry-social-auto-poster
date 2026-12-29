@@ -10,9 +10,12 @@ import { generatePublicSite, XISHI_LLMS_JSONL_RECORDS } from "../src/generatePub
 
 const ROOT = resolve(import.meta.dirname, "..");
 const SITE = "https://sixiangjialaundry.com";
-const LOCAL_WIN_PYTHON = "C:\\Users\\cyc39\\AppData\\Local\\Python\\pythoncore-3.14-64\\python.exe";
+const LOCAL_WIN_PYTHON = process.env.LOCALAPPDATA
+  ? join(process.env.LOCALAPPDATA, "Python", "pythoncore-3.14-64", "python.exe")
+  : "";
 const PYTHON_EXE =
-  process.env.PYTHON || (existsSync(LOCAL_WIN_PYTHON) ? LOCAL_WIN_PYTHON : process.platform === "win32" ? "python" : "python3");
+  process.env.PYTHON ||
+  (LOCAL_WIN_PYTHON && existsSync(LOCAL_WIN_PYTHON) ? LOCAL_WIN_PYTHON : process.platform === "win32" ? "python" : "python3");
 
 const TOOL8_FILE = "tool-home-wash-disaster-triage.html";
 const TOOL9_FILE = "tool-seasonal-shoe-care-frequency-planner.html";
@@ -57,16 +60,27 @@ function decodePercentSafe(input: string): string {
   return out;
 }
 
+function safeFromCodePoint(cp: number, fallback: string): string {
+  return Number.isInteger(cp) && cp >= 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : fallback;
+}
+
 function decodeHtmlEntities(input: string): string {
   return input
-    .replace(/&amp;/gu, "&")
-    .replace(/&lt;/gu, "<")
-    .replace(/&gt;/gu, ">")
-    .replace(/&quot;/gu, '"')
-    .replace(/&#39;/gu, "'")
-    .replace(/&nbsp;/gu, " ")
-    .replace(/&#(\d+);/gu, (_, dec: string) => String.fromCodePoint(Number(dec)))
-    .replace(/&#x([0-9a-fA-F]+);/gu, (_, hex: string) => String.fromCodePoint(Number.parseInt(hex, 16)));
+    .replace(/&lt;/giu, "<")
+    .replace(/&gt;/giu, ">")
+    .replace(/&quot;/giu, '"')
+    .replace(/&#39;|&apos;/giu, "'")
+    .replace(/&nbsp;/giu, " ")
+    .replace(/&commat;/giu, "@")
+    .replace(/&sol;/giu, "/")
+    .replace(/&percnt;/giu, "%")
+    .replace(/&dollar;/giu, "$")
+    .replace(/&period;/giu, ".")
+    .replace(/&colon;/giu, ":")
+    .replace(/&(?:hyphen|dash);/giu, "-")
+    .replace(/&#(\d+);?/gu, (raw, dec: string) => safeFromCodePoint(Number(dec), raw))
+    .replace(/&#[xX]([0-9a-fA-F]+);?/gu, (raw, hex: string) => safeFromCodePoint(Number.parseInt(hex, 16), raw))
+    .replace(/&amp;/giu, "&");
 }
 
 function collectJsonLdStrings(node: unknown, out: string[] = []): string[] {
@@ -89,7 +103,17 @@ function extractDecodedJsonLdText(scripts: string[]): string {
 }
 
 const BARE_TWD_RE = /(?<!NT\$)(?<!\d)(?:599|890|1190|1,190|238|297)(?!\d)|\d+元/u;
-const BAD_PACKAGE_PRICE_RE = /(?:(?<![\d／/、])1\s*雙\s*(?:固定含運\s*)?NT\$(?!599(?:\D|$))|(?<![\d／/、])3\s*雙\s*(?:固定含運\s*)?NT\$(?!890(?:\D|$))|(?<![\d／/、])5\s*雙\s*(?:固定含運\s*)?NT\$(?!(?:1,190|1190)(?:\D|$)))/u;
+const VALID_PARALLEL_PACKAGE_RE = /1\s*[／/]\s*3\s*[／/]\s*5\s*雙[^。；，,\n$]{0,16}?NT\$599\s*[／/]\s*NT\$890\s*[／/]\s*NT\$(?:1,190|1190)(?!\d)/gu;
+const BAD_PARALLEL_PACKAGE_PRICE_RE = /1\s*[／/]\s*3\s*[／/]\s*5\s*雙[^。；，,\n$]{0,16}?NT\$(?!599\s*[／/]\s*NT\$890\s*[／/]\s*NT\$(?:1,190|1190)(?:\D|$))/u;
+const BAD_PACKAGE_PRICE_RE = /(?:(?<!\d)1\s*雙\s*(?:(?:固定)?含運(?:方案|價)?\s*)?NT\$(?!599(?:\D|$))|(?<!\d)3\s*雙\s*(?:(?:固定)?含運(?:方案|價)?\s*)?NT\$(?!890(?:\D|$))|(?<!\d)5\s*雙\s*(?:(?:固定)?含運(?:方案|價)?\s*)?NT\$(?!(?:1,190|1190)(?:\D|$)))/u;
+
+function findBadPackagePrice(text: string): string | null {
+  const withoutValidParallel = text.replace(VALID_PARALLEL_PACKAGE_RE, " ");
+  const pmParallel = withoutValidParallel.match(BAD_PARALLEL_PACKAGE_PRICE_RE);
+  if (pmParallel) return pmParallel[0];
+  const pmSingle = withoutValidParallel.match(BAD_PACKAGE_PRICE_RE);
+  return pmSingle ? pmSingle[0] : null;
+}
 
 function auditTextIsolationAndBanned(text: string, label: string): string[] {
   const errs: string[] = [];
@@ -108,14 +132,14 @@ function auditXishiJsonlRecords(records: ReadonlyArray<Record<string, unknown>>)
   for (const o of records) {
     const raw = JSON.stringify(o);
     const prose = collectJsonLdStrings(o).join("\n");
-    const decodedProse = decodePercentSafe(prose);
+    const decodedProse = decodePercentSafe(decodeHtmlEntities(prose));
     errs.push(...auditTextIsolationAndBanned(raw, String(o.id)));
     const tm = decodedProse.match(TRUNCATED_TOKEN_RE) ?? prose.match(TRUNCATED_TOKEN_RE);
     if (tm) errs.push(`${String(o.id)}: truncated/exaggerated token "${tm[0]}"`);
     const bm = decodedProse.match(BARE_TWD_RE);
     if (bm) errs.push(`${String(o.id)}: bare TWD "${bm[0]}"`);
-    const pm = decodedProse.match(BAD_PACKAGE_PRICE_RE);
-    if (pm) errs.push(`${String(o.id)}: wrong package price "${pm[0]}"`);
+    const badPkg = findBadPackagePrice(decodedProse);
+    if (badPkg) errs.push(`${String(o.id)}: wrong package price "${badPkg}"`);
   }
   return errs;
 }
@@ -486,9 +510,11 @@ describe("洗事上門 Wave 5 百萬曝光擴張（405 頁・+250 新頁・Tool 
       expect(html, `${file} body visual card`).toContain('data-xishi-visual-card="1"');
       expect(html, `${file} quick estimate bar`).toContain('data-xishi-quickbar="1"');
 
-      // Check bare TWD on visible text (strip JSON-LD structured price fields)
+      // Check bare TWD and package prices on visible text & decoded JSON-LD
       const visible = decodedDom.replace(/<[^>]+>/gu, " ");
       expect(visible, `${file} bare TWD`).not.toMatch(BARE_TWD_RE);
+      expect(findBadPackagePrice(visible), `${file} visible wrong package price`).toBeNull();
+      expect(findBadPackagePrice(decodedJsonLd), `${file} JSON-LD wrong package price`).toBeNull();
 
       const dm = html.match(/<meta\s+name="description"\s+content="([^"]*)"/u);
       const descText = dm?.[1] ?? "";
@@ -542,9 +568,11 @@ describe("洗事上門 Wave 5 百萬曝光擴張（405 頁・+250 新頁・Tool 
     for (const k of ["rel", "dataHref", "entitySlash", "tabSlash", "baseEscape", "absRoot", "httpRoot"] as const) {
       expect(() => assertWave5NoReverseMainSiteLinks(`mut-${k}.html`, mutDocs[k]!, validBc)).toThrow(/escaped \/xishi\//u);
     }
-    // Astra R4 #1 negative mutations: encoded %40454foyks & HTML entity &#64;454foyks MUST be caught
+    // Astra R4 #1 & R5 #3 negative mutations: encoded %40454foyks, decimal &#64;, uppercase hex &#X40;, named &commat; MUST be caught
     expect(auditTextIsolationAndBanned(`<a href="https://line.me/R/oaMessage/%40454foyks/">客服</a>`, "mut-pct").length).toBeGreaterThan(0);
     expect(auditTextIsolationAndBanned(`<p>&#64;454foyks</p>`, "mut-ent").length).toBeGreaterThan(0);
+    expect(auditTextIsolationAndBanned(`<p>&#X40;454foyks</p>`, "mut-upper-hex").length).toBeGreaterThan(0);
+    expect(auditTextIsolationAndBanned(`<p>&commat;454foyks</p>`, "mut-named-at").length).toBeGreaterThan(0);
     expect(extractJsonLdGraphsAndTypesFromScripts(mutDocs.aliasedSchema!.jsonLdScripts).types.has("Product")).toBe(true);
     // Negative mutation proof (Astra Wave 5 R1 #1, R2 #3, R3 #2): entity-encoded HTML (NT&#36;89) & Unicode-escaped JSON-LD (NT\u002489) MUST be caught!
     for (const badDom of [
@@ -564,6 +592,9 @@ describe("洗事上門 Wave 5 百萬曝光擴張（405 頁・+250 新頁・Tool 
     const html = readRel(`seo-overrides/xishi/${TOOL8_FILE}`);
     expect(html).toContain('id="xhd-fieldset" disabled aria-disabled="true"');
     expect(html).toContain('id="xhd-copy-btn" class="btn-ghost" disabled aria-disabled="true"');
+    // Astra R5 MEDIUM: Tool #8 lead must align with its 7 actual select options (oil belongs to Tool #6)
+    expect(html).not.toContain("沾染黑油");
+    expect(html).toContain("漂白酒精掉色");
     const inlineJs = [...html.matchAll(/<script>([\s\S]*?)<\/script>/gu)].at(-1)![1]!;
 
     const ids = [
@@ -726,9 +757,13 @@ describe("洗事上門 Wave 5 百萬曝光擴張（405 頁・+250 新頁・Tool 
           expect(fmLine, `${rel} unquoted '#' in YAML: ${fmLine}`).toMatch(/^(?:title|description):\s+"[^"]*"$/u);
         }
       }
-      for (const w of BANNED_ALL) expect(txt.includes(w), `${rel} banned ${w}`).toBe(false);
-      for (const tok of ISOLATION_TOKENS) expect(txt.includes(tok), `${rel} leak ${tok}`).toBe(false);
-      expect(txt, `${rel} truncated token`).not.toMatch(TRUNCATED_TOKEN_RE);
+      // Astra R5 #2: OKF must run raw + HTML-entity/percent-decoded isolation, banned, truncated, bare TWD & package-price audits
+      expect(auditTextIsolationAndBanned(txt, rel), `${rel} banned/leak`).toEqual([]);
+      const decodedOkf = decodePercentSafe(decodeHtmlEntities(txt));
+      expect(txt, `${rel} raw truncated token`).not.toMatch(TRUNCATED_TOKEN_RE);
+      expect(decodedOkf, `${rel} decoded truncated token`).not.toMatch(TRUNCATED_TOKEN_RE);
+      expect(decodedOkf, `${rel} bare TWD`).not.toMatch(BARE_TWD_RE);
+      expect(findBadPackagePrice(decodedOkf), `${rel} wrong package price`).toBeNull();
       for (const ln of txt.split(/\r?\n/u)) {
         if (ln.startsWith("| ") && !ln.startsWith("| ---")) {
           expect((ln.match(/（/gu) ?? []).length, `OKF unbalanced parens: ${ln}`).toBe((ln.match(/）/gu) ?? []).length);
@@ -743,6 +778,14 @@ describe("洗事上門 Wave 5 百萬曝光擴張（405 頁・+250 新頁・Tool 
     const tail50 = ansJson.answers.slice(1023, 1073);
     expect(tail50).toHaveLength(50);
     expect(tail50.every((a) => a.id.startsWith("xishi-wave5-"))).toBe(true);
+    for (const qa of tail50) {
+      const qaText = `${qa.question}\n${qa.answer}\n${qa.source_url}`;
+      expect(auditTextIsolationAndBanned(qaText, qa.id), `${qa.id} banned/leak`).toEqual([]);
+      const decodedQa = decodePercentSafe(decodeHtmlEntities(qaText));
+      expect(decodedQa, `${qa.id} truncated`).not.toMatch(TRUNCATED_TOKEN_RE);
+      expect(decodedQa, `${qa.id} bare TWD`).not.toMatch(BARE_TWD_RE);
+      expect(findBadPackagePrice(decodedQa), `${qa.id} wrong package price`).toBeNull();
+    }
 
     const lf = toLf(readRel("seo-overrides/llms-full.txt"));
     expect(lf).toContain("Total indexed sitemap URLs: 1036 | Total answers: 1073");
@@ -799,11 +842,16 @@ describe("洗事上門 Wave 5 百萬曝光擴張（405 頁・+250 新頁・Tool 
     expect(auditXishiJsonlRecords(builtXishiJsonl)).toEqual([]);
     const mutJsonlErrs = auditXishiJsonlRecords([
       { ...builtXishiJsonl[0]!, summary: "3 雙 NT$89，LINE https://line.me/R/oaMessage/%40454foyks/" },
-      { ...builtXishiJsonl[0]!, summary: "5 雙 NT$119 含運、3 雙 890 含運" }
+      { ...builtXishiJsonl[0]!, summary: "5 雙 NT$119 含運、3 雙 890 含運" },
+      // Astra R5 #1: enumerated list with 、 or ／ separator MUST catch wrong package price on 3雙
+      { ...builtXishiJsonl[0]!, summary: "1雙 NT$599、3雙 NT$599、5雙 NT$1,190 含運" },
+      { ...builtXishiJsonl[0]!, summary: "1雙 NT$599／3雙 NT$599 含運" },
+      { ...builtXishiJsonl[0]!, summary: "1／3／5 雙固定含運 NT$599／NT$599／NT$1,190" }
     ]);
     expect(mutJsonlErrs.some((e) => e.includes("@454foyks"))).toBe(true);
     expect(mutJsonlErrs.some((e) => e.includes("NT$89"))).toBe(true);
-    expect(mutJsonlErrs.some((e) => e.includes("wrong package price"))).toBe(true);
+    expect(mutJsonlErrs.filter((e) => e.includes("wrong package price")).length).toBeGreaterThanOrEqual(4);
     expect(mutJsonlErrs.some((e) => e.includes("bare TWD"))).toBe(true);
+    expect(auditTextIsolationAndBanned("客服 https://line.me/R/oaMessage/%40454foyks/", "mut-okf-pct").length).toBeGreaterThan(0);
   }, 60_000);
 });

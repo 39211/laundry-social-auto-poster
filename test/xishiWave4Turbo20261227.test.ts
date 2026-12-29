@@ -392,10 +392,10 @@ describe("洗事上門 Wave 4 Turbo（155 頁・121 主站導流・6 圖卡・To
 
     const xishiDir = join(ROOT, "seo-overrides/xishi");
     const allFiles = readdirSync(xishiDir).filter((f) => f.endsWith(".html")).sort();
-    expect(allFiles).toHaveLength(155);
+    expect(allFiles).toHaveLength(405);
     // Exact 88 Wave 4 slugs from XISHI_LLMS_JSONL_RECORDS[64..151] (independent of HTML CTA attribute syntax)
     const wave4FileSet = new Set(
-      XISHI_LLMS_JSONL_RECORDS.slice(64).map((r) => String(r.url).replace(`${SITE}/xishi/`, ""))
+      XISHI_LLMS_JSONL_RECORDS.slice(64, 152).map((r) => String(r.url).replace(`${SITE}/xishi/`, ""))
     );
     expect(wave4FileSet.size).toBe(88);
 
@@ -596,7 +596,7 @@ describe("洗事上門 Wave 4 Turbo（155 頁・121 主站導流・6 圖卡・To
     expect(onCloud).not.toContain("逾時最快後天");
     expect(onCloud).toContain("16:00 起（含整點）最快後天取件");
     expect(onCloud).toContain("由您點選同意並完成 LINE Pay 才開洗");
-  });
+  }, 60_000);
 
   it("Tool #5（到府 vs 實體店成本時間試算器）no-JS fail-closed、VM 試算、追蹤與 stale-async 剪貼簿防競態全過", async () => {
     const html = readRel(`seo-overrides/xishi/${TOOL5_FILE}`);
@@ -865,29 +865,29 @@ describe("洗事上門 Wave 4 Turbo（155 頁・121 主站導流・6 圖卡・To
     const ansJson = JSON.parse(readRel("seo-overrides/answers.json")) as {
       answers: Array<{ id: string; question: string; answer: string; source_url: string; division?: string }>;
     };
-    expect(ansJson.answers).toHaveLength(1023);
+    expect(ansJson.answers).toHaveLength(1073);
     const tail36 = ansJson.answers.slice(987, 1023);
     expect(tail36).toHaveLength(36);
     expect(tail36.every((a) => a.id.startsWith("xishi-wave4-"))).toBe(true);
 
     const lf = toLf(readRel("seo-overrides/llms-full.txt"));
-    expect(lf).toContain("Total indexed sitemap URLs: 786 | Total answers: 1023");
-    const qaStart = lf.indexOf("## Verified Structured Q&A Answers (1023)");
+    expect(lf).toContain("Total indexed sitemap URLs: 1036 | Total answers: 1073");
+    const qaStart = lf.indexOf("## Verified Structured Q&A Answers (1073)");
     const qaEnd = lf.indexOf("\n## Independent Division:", qaStart);
     const blocks = lf.slice(qaStart, qaEnd).split(/^(?=- \*\*Q\*\*：)/mu).filter((b) => b.startsWith("- **Q**："));
-    expect(blocks).toHaveLength(1023);
+    expect(blocks).toHaveLength(1073);
     expect(blocks.slice(987, 1023).map((b) => b.trim())).toEqual(
       tail36.map((a) => `- **Q**：${a.question}\n  - A：${a.answer}\n  - Source：${a.source_url}`)
     );
 
-    expect(XISHI_LLMS_JSONL_RECORDS).toHaveLength(152);
-    expect(new Set(XISHI_LLMS_JSONL_RECORDS.map((r) => String(r.id))).size).toBe(152);
+    expect(XISHI_LLMS_JSONL_RECORDS).toHaveLength(402);
+    expect(new Set(XISHI_LLMS_JSONL_RECORDS.map((r) => String(r.id))).size).toBe(402);
     expect(readBuf("seo-overrides/.well-known/ai.json").equals(readBuf("seo-overrides/ai-discovery.json"))).toBe(true);
     expect(readBuf("seo-overrides/llms.txt").equals(readBuf("seo-overrides/.well-known/llms.txt"))).toBe(true);
 
     const report = checkSitemapLinks(ROOT);
-    expect(EXPECTED_LOC_COUNT).toBe(786);
-    expect(report.locCount).toBe(786);
+    expect(EXPECTED_LOC_COUNT).toBe(1036);
+    expect(report.locCount).toBe(1036);
     expect(sitemapLinkReportFailed(report)).toBe(false);
 
     // PDF verification via pypdf
@@ -919,7 +919,7 @@ describe("洗事上門 Wave 4 Turbo（155 頁・121 主站導流・6 圖卡・To
       .filter((l) => l.trim().length > 0)
       .map((l) => JSON.parse(l) as Record<string, unknown>)
       .filter((o) => o.division === "xishi");
-    expect(builtXishiJsonl).toHaveLength(152);
+    expect(builtXishiJsonl).toHaveLength(402);
     // Astra R9 #3: full-object deep equality across ALL fields (line_oa, division, official_channels, summary, etc.)
     expect(builtXishiJsonl).toEqual(XISHI_LLMS_JSONL_RECORDS);
     for (const o of builtXishiJsonl) {

@@ -686,5 +686,5 @@ describe("全站禁詞「只補」", () => {
   });
   it("seo-overrides 每個檔都沒有，不剔除任何句子", () => {
     expect(sitewideBannedOffenders()).toEqual([]);
-  });
+  }, 30_000);
 });

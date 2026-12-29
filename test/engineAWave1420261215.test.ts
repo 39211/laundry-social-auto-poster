@@ -44,8 +44,8 @@ function parseGraph(html: string): Array<Record<string, unknown>> {
 describe("2026-12-15 Wave 14（互動工具 #8 ＋ 15 篇全國常青指南 ＋ Batch 7 八頁翻新）", () => {
   it("sitemap 560 頁、guides 484/484 收錄於 llms.txt、llms-full.txt 與 answers.json (820)", () => {
     const report = checkSitemapLinks();
-    expect(report.locCount).toBe(786);
-    expect(EXPECTED_LOC_COUNT).toBe(786);
+    expect(report.locCount).toBe(1036);
+    expect(EXPECTED_LOC_COUNT).toBe(1036);
     expect(sitemapLinkReportFailed(report)).toBe(false);
 
     const sitemap = readOv("sitemap.xml");
@@ -64,20 +64,20 @@ describe("2026-12-15 Wave 14（互動工具 #8 ＋ 15 篇全國常青指南 ＋ 
     const ans = JSON.parse(readOv("answers.json")) as {
       answers: Array<{ source_url: string }>;
     };
-    expect(ans.answers).toHaveLength(1023);
+    expect(ans.answers).toHaveLength(1073);
     const ansUrls = new Set(ans.answers.map((a) => a.source_url));
     for (const url of guideLocs) {
       expect(ansUrls.has(url), `answers.json missing ${url}`).toBe(true);
     }
 
     const llmsFull = readOv("llms-full.txt");
-    expect(llmsFull).toContain("Total indexed sitemap URLs: 786 | Total answers: 1023");
+    expect(llmsFull).toContain("Total indexed sitemap URLs: 1036 | Total answers: 1073");
     expect(llmsFull).toContain("### Section: guides (560)");
-    expect(llmsFull).toContain("## Verified Structured Q&A Answers (1023)");
+    expect(llmsFull).toContain("## Verified Structured Q&A Answers (1073)");
     expect(llmsFull).toContain(`${SITE}/guides/${TOOL8}.html`);
     const qaSection = llmsFull.split("## Independent Division:")[0] ?? "";
     const qaSources = [...qaSection.matchAll(/^  - Source：(https:\/\/sixiangjialaundry\.com\/\S*)$/gmu)].map((m) => m[1] ?? "");
-    expect(qaSources.length).toBe(1023);
+    expect(qaSources.length).toBe(1073);
     const qaSourceSet = new Set(qaSources);
     for (const url of guideLocs) {
       expect(llmsFull, `llms-full dir missing ${url}`).toContain(`- ${url}`);

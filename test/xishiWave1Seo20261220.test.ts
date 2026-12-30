@@ -1259,12 +1259,12 @@ describe("2026-12-20 洗事上門 Wave 1 SEO / AEO / GEO / GA4 整合與突變�
     expect(llmsLite).toContain("/SKILL.md");
     expect(llmsLite).toContain("/.well-known/agent.json");
 
-    expect(llmsFull).toContain("Total indexed sitemap URLs: 1036 | Total answers: 1073");
+    expect(llmsFull).toContain("Total indexed sitemap URLs: 1066 | Total answers: 1093");
     expect(llmsFull).toContain("### Section: xishi (67)");
-    expect(llmsFull).toContain("## Verified Structured Q&A Answers (1073)");
+    expect(llmsFull).toContain("## Verified Structured Q&A Answers (1093)");
     const qaSection = llmsFull.split("## Independent Division:")[0] ?? "";
     const qaSources = [...qaSection.matchAll(/^  - Source：(https:\/\/sixiangjialaundry\.com\/\S*)$/gmu)];
-    expect(qaSources).toHaveLength(1073);
+    expect(qaSources).toHaveLength(1093);
 
     const aiCat = JSON.parse(readRel("seo-overrides/.well-known/ai-catalog.json")) as {
       discovery_resources: Record<string, string>;
@@ -1274,10 +1274,10 @@ describe("2026-12-20 洗事上門 Wave 1 SEO / AEO / GEO / GA4 整合與突變�
     for (const k of ["skill_md", "okf_index_md", "well_known_agent_json", "well_known_ai_json"]) {
       expect(aiCat.discovery_resources[k], k).toBeTruthy();
     }
-    expect(aiCat.okf_bundle.concept_files).toHaveLength(24);
+    expect(aiCat.okf_bundle.concept_files).toHaveLength(25);
     expect(aiCat.okf_bundle.concept_files).toContain(`${SITE}/okf/xishi-brand-identity-and-anti-fraud.md`);
     expect(aiCat.okf_bundle.concept_files).toContain(`${SITE}/okf/xishi-pricing-and-free-box-rules.md`);
-    expect(aiCat.independent_divisions[0]?.cluster_pages).toHaveLength(404);
+    expect(aiCat.independent_divisions[0]?.cluster_pages).toHaveLength(434);
     expect(aiCat.independent_divisions[0]?.interactive_tool).toContain("shoe-pickup-price-and-package-calculator.html");
     expect(aiCat.independent_divisions[0]?.description).toContain("含台灣本島順豐來回運費");
     expect(aiCat.independent_divisions[0]?.other_pairs_policy).toContain("台灣本島來回運費由門市負擔");
@@ -1316,7 +1316,8 @@ describe("2026-12-20 洗事上門 Wave 1 SEO / AEO / GEO / GA4 整合與突變�
       `${SITE}/okf/xishi-turnaround-inspection-and-comparison-facts.md`,
       `${SITE}/okf/xishi-home-wash-disaster-and-stain-rescue.md`,
       `${SITE}/okf/xishi-model-specific-problems-100-index.md`,
-      `${SITE}/okf/xishi-taiwan-living-zones-and-decision-index.md`
+      `${SITE}/okf/xishi-taiwan-living-zones-and-decision-index.md`,
+      `${SITE}/okf/xishi-taiwan-2026-recommendations-and-channel-comparisons.md`
     ]);
 
     for (const okfRel of [
@@ -1347,7 +1348,7 @@ describe("2026-12-20 洗事上門 Wave 1 SEO / AEO / GEO / GA4 整合與突變�
     const svc = JSON.parse(readRel("seo-overrides/services.json")) as {
       independent_divisions: Array<{ description: string; other_pairs_policy: string; cluster_pages: string[] }>;
     };
-    expect(svc.independent_divisions[0]?.cluster_pages).toHaveLength(404);
+    expect(svc.independent_divisions[0]?.cluster_pages).toHaveLength(434);
     expect(svc.independent_divisions[0]?.description).toContain("含台灣本島順豐來回運費");
     expect(svc.independent_divisions[0]?.other_pairs_policy).toContain("台灣本島來回運費由門市負擔");
 
@@ -1380,7 +1381,7 @@ describe("2026-12-20 洗事上門 Wave 1 SEO / AEO / GEO / GA4 整合與突變�
     }
 
     const ans = JSON.parse(readRel("seo-overrides/answers.json")) as { answers: Array<Record<string, unknown>> };
-    expect(ans.answers).toHaveLength(1073);
+    expect(ans.answers).toHaveLength(1093);
     const wave1 = ans.answers.filter((a) => String(a.id ?? "").startsWith("xishi-wave1-"));
     expect(wave1).toHaveLength(16);
     for (const rec of wave1) {
@@ -1400,8 +1401,8 @@ describe("2026-12-20 洗事上門 Wave 1 SEO / AEO / GEO / GA4 整合與突變�
     }
 
     const report = checkSitemapLinks(ROOT);
-    expect(EXPECTED_LOC_COUNT).toBe(1036);
-    expect(report.locCount).toBe(1036);
+    expect(EXPECTED_LOC_COUNT).toBe(1066);
+    expect(report.locCount).toBe(1066);
     expect(sitemapLinkReportFailed(report)).toBe(false);
   });
 
@@ -1430,16 +1431,16 @@ describe("2026-12-20 洗事上門 Wave 1 SEO / AEO / GEO / GA4 整合與突變�
     const overrideSitemapLocs = [...readRel("seo-overrides/sitemap.xml").matchAll(/<loc>([^<]+)<\/loc>/gu)].map(
       (m) => m[1] ?? ""
     );
-    expect(overrideSitemapLocs).toHaveLength(1036);
+    expect(overrideSitemapLocs).toHaveLength(1066);
     // generatePublicSite unions seo-overrides/sitemap.xml with non-noindex override HTML files;
     // pre-existing 4 baseline pages exist in seo-overrides/ HTML but not yet in seo-overrides/sitemap.xml:
     // washing-machine-tub-clean-black-flakes, curtain-carpet-cleaning, down-jacket-cleaning, plush-doll-cleaning.
     expect(overrideSitemapLocs.filter((u) => !sitemapLocSet.has(u))).toEqual([]);
-    expect(sitemapLocs.length).toBeGreaterThanOrEqual(1036);
-    expect(sitemapLocs).toHaveLength(1040);
+    expect(sitemapLocs.length).toBeGreaterThanOrEqual(1066);
+    expect(sitemapLocs).toHaveLength(1070);
     expect(sitemap).not.toContain(`<loc>${SITE}/xishi/index.html</loc>`);
-    expect(sitemap).toContain(`<loc>${SITE}/xishi/</loc><lastmod>2026-12-29</lastmod>`);
-    expect(aiSitemap).toContain(`<loc>${SITE}/xishi/</loc><lastmod>2026-12-29</lastmod>`);
+    expect(sitemap).toContain(`<loc>${SITE}/xishi/</loc><lastmod>2026-12-31</lastmod>`);
+    expect(aiSitemap).toContain(`<loc>${SITE}/xishi/</loc><lastmod>2026-12-31</lastmod>`);
 
     for (const file of ALL_13_FILES) {
       expect(existsSync(join(tempRoot, "docs/xishi", file)), file).toBe(true);
@@ -1455,8 +1456,8 @@ describe("2026-12-20 洗事上門 Wave 1 SEO / AEO / GEO / GA4 整合與突變�
       const r = JSON.parse(l) as Record<string, unknown>;
       return r.division === "xishi";
     });
-    expect(XISHI_LLMS_JSONL_RECORDS).toHaveLength(402);
-    expect(xishiLines).toHaveLength(402);
+    expect(XISHI_LLMS_JSONL_RECORDS).toHaveLength(432);
+    expect(xishiLines).toHaveLength(432);
     expect(xishiLines).toEqual(XISHI_LLMS_JSONL_RECORDS.map((r) => JSON.stringify(r)));
     for (const line of xishiLines) {
       const rec = JSON.parse(line) as Record<string, unknown>;

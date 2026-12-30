@@ -683,7 +683,8 @@ describe("洗事上門 Wave 2 SEO／AEO／GEO／Tool #2／PDF／OKF 驗證（202
       const webPage = graph.find((n) => n["@type"] === "WebPage")!;
       expect(webPage.author, `${file} WebPage.author`).toBeTruthy();
       expect(webPage.publisher, `${file} WebPage.publisher`).toBeTruthy();
-      expect(webPage.dateModified, `${file} WebPage.dateModified`).toBe("2026-12-22");
+      const ctrRefreshedW2 = new Set(["keelung-yilan-rainy-shoe-pickup.html", "central-south-changhua-chiayi-shoe-pickup.html", "tainan-shoe-pickup.html", "miaoli-pingtung-hualien-taitung-shoe-pickup.html", "shoe-yellowing-and-sole-oxidation-limit.html", "shoe-pickup-price-and-package-calculator.html"]);
+      expect(webPage.dateModified, `${file} WebPage.dateModified`).toBe(ctrRefreshedW2.has(file) ? "2026-12-31" : "2026-12-22");
       const speakable = webPage.speakable as { "@type"?: string } | undefined;
       expect(speakable?.["@type"], `${file} SpeakableSpecification`).toBe("SpeakableSpecification");
 
@@ -707,7 +708,7 @@ describe("洗事上門 Wave 2 SEO／AEO／GEO／Tool #2／PDF／OKF 驗證（202
     const indexHtml = readRel("seo-overrides/xishi/index.html");
     const indexGraph = extractJsonLdGraph(indexHtml);
     const indexWebPage = indexGraph.find((n) => n["@type"] === "WebPage")!;
-    expect(indexWebPage.dateModified).toBe("2026-12-29");
+    expect(indexWebPage.dateModified).toBe("2026-12-31");
 
     for (const sub of ALL_24_SUBPAGES) {
       expect(indexHtml, `xishi/index.html missing link to ${sub}`).toContain(sub);
@@ -899,7 +900,7 @@ describe("洗事上門 Wave 2 SEO／AEO／GEO／Tool #2／PDF／OKF 驗證（202
         local_intent?: string;
       }>;
     };
-    expect(ansJson.answers).toHaveLength(1073);
+    expect(ansJson.answers).toHaveLength(1093);
     const tail24 = ansJson.answers.slice(933, 957);
     expect(tail24).toHaveLength(24);
     expect(new Set(tail24.map((a) => a.id)).size).toBe(24);
@@ -930,7 +931,7 @@ describe("洗事上門 Wave 2 SEO／AEO／GEO／Tool #2／PDF／OKF 驗證（202
 
     const llmsFullRaw = readRel("seo-overrides/llms-full.txt");
     for (const variant of [toLf(llmsFullRaw), toLf(llmsFullRaw).replace(/\n/gu, "\r\n")]) {
-      const qaHeader = "## Verified Structured Q&A Answers (1073)";
+      const qaHeader = "## Verified Structured Q&A Answers (1093)";
       const qaStart = variant.indexOf(qaHeader);
       const qaEnd = variant.indexOf("\n## Independent Division:", qaStart);
       expect(qaStart).toBeGreaterThanOrEqual(0);
@@ -939,7 +940,7 @@ describe("洗事上門 Wave 2 SEO／AEO／GEO／Tool #2／PDF／OKF 驗證（202
         .slice(qaStart, qaEnd)
         .split(/^(?=- \*\*Q\*\*：)/mu)
         .filter((b) => b.startsWith("- **Q**："));
-      expect(blocks).toHaveLength(1073);
+      expect(blocks).toHaveLength(1093);
       const actualTail24 = blocks.slice(933, 957).map((b) => toLf(b).trim());
       const expectedTail24 = tail24.map(
         (a) => `- **Q**：${a.question}\n  - A：${a.answer}\n  - Source：${a.source_url}`
@@ -953,10 +954,10 @@ describe("洗事上門 Wave 2 SEO／AEO／GEO／Tool #2／PDF／OKF 驗證（202
     }
 
     // 64 XISHI_LLMS_JSONL_RECORDS uniqueness & compliance
-    expect(XISHI_LLMS_JSONL_RECORDS).toHaveLength(402);
+    expect(XISHI_LLMS_JSONL_RECORDS).toHaveLength(432);
     const ids = XISHI_LLMS_JSONL_RECORDS.map((r) => String(r.id ?? ""));
     expect(ids.every((id) => id.length > 0)).toBe(true);
-    expect(new Set(ids).size).toBe(402);
+    expect(new Set(ids).size).toBe(432);
     for (const rec of XISHI_LLMS_JSONL_RECORDS) {
       expect(checkTextCompliance(JSON.stringify(rec), `jsonl:${String(rec.id)}`)).toEqual([]);
     }
@@ -1041,8 +1042,8 @@ describe("洗事上門 Wave 2 SEO／AEO／GEO／Tool #2／PDF／OKF 驗證（202
 
   it("隔離建置 generatePublicSite 產出全部 25 篇 /xishi/*.html、PDF 與 sitemap.xml(698 override / 702 built)", async () => {
     const report = checkSitemapLinks(ROOT);
-    expect(EXPECTED_LOC_COUNT).toBe(1036);
-    expect(report.locCount).toBe(1036);
+    expect(EXPECTED_LOC_COUNT).toBe(1066);
+    expect(report.locCount).toBe(1066);
     expect(sitemapLinkReportFailed(report)).toBe(false);
 
     const tempRoot = mkdtempSync(join(tmpdir(), "xishi-wave2-build-"));
@@ -1064,12 +1065,12 @@ describe("洗事上門 Wave 2 SEO／AEO／GEO／Tool #2／PDF／OKF 驗證（202
     const overrideSitemapLocs = [...readRel("seo-overrides/sitemap.xml").matchAll(/<loc>([^<]+)<\/loc>/gu)].map(
       (m) => m[1] ?? ""
     );
-    expect(overrideSitemapLocs).toHaveLength(1036);
+    expect(overrideSitemapLocs).toHaveLength(1066);
 
     const builtSitemap = readFileSync(join(tempRoot, "docs/sitemap.xml"), "utf8");
     const builtSitemapLocs = [...builtSitemap.matchAll(/<loc>([^<]+)<\/loc>/gu)].map((m) => m[1] ?? "");
-    expect(builtSitemapLocs.length).toBeGreaterThanOrEqual(1036);
-    expect(builtSitemapLocs).toHaveLength(1040);
+    expect(builtSitemapLocs.length).toBeGreaterThanOrEqual(1066);
+    expect(builtSitemapLocs).toHaveLength(1070);
 
     for (const file of ALL_25_XISHI_FILES) {
       expect(existsSync(join(tempRoot, "docs/xishi", file)), `missing built ${file}`).toBe(true);
@@ -1085,6 +1086,6 @@ describe("洗事上門 Wave 2 SEO／AEO／GEO／Tool #2／PDF／OKF 驗證（202
       .split(/\r?\n/u)
       .filter((l) => l.trim().length > 0)
       .filter((l) => (JSON.parse(l) as Record<string, unknown>).division === "xishi");
-    expect(builtXishiJsonl).toHaveLength(402);
+    expect(builtXishiJsonl).toHaveLength(432);
   }, 60_000);
 });

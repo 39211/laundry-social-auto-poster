@@ -392,7 +392,7 @@ describe("洗事上門 Wave 4 Turbo（155 頁・121 主站導流・6 圖卡・To
 
     const xishiDir = join(ROOT, "seo-overrides/xishi");
     const allFiles = readdirSync(xishiDir).filter((f) => f.endsWith(".html")).sort();
-    expect(allFiles).toHaveLength(405);
+    expect(allFiles).toHaveLength(435);
     // Exact 88 Wave 4 slugs from XISHI_LLMS_JSONL_RECORDS[64..151] (independent of HTML CTA attribute syntax)
     const wave4FileSet = new Set(
       XISHI_LLMS_JSONL_RECORDS.slice(64, 152).map((r) => String(r.url).replace(`${SITE}/xishi/`, ""))
@@ -585,7 +585,7 @@ describe("洗事上門 Wave 4 Turbo（155 頁・121 主站導流・6 圖卡・To
       const wp = (JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/u)![1]!) as { "@graph": Array<Record<string, unknown>> })["@graph"].find((n) => n["@type"] === "WebPage");
       expect(wp?.name, file).toBe(t);
       expect(wp?.description, file).toBe(d);
-      expect(wp?.dateModified, file).toBe("2026-12-27");
+      expect(wp?.dateModified, file).toBe("2026-12-31");
     }
 
     // R6-W33 3 LOW fixes verified
@@ -865,29 +865,29 @@ describe("洗事上門 Wave 4 Turbo（155 頁・121 主站導流・6 圖卡・To
     const ansJson = JSON.parse(readRel("seo-overrides/answers.json")) as {
       answers: Array<{ id: string; question: string; answer: string; source_url: string; division?: string }>;
     };
-    expect(ansJson.answers).toHaveLength(1073);
+    expect(ansJson.answers).toHaveLength(1093);
     const tail36 = ansJson.answers.slice(987, 1023);
     expect(tail36).toHaveLength(36);
     expect(tail36.every((a) => a.id.startsWith("xishi-wave4-"))).toBe(true);
 
     const lf = toLf(readRel("seo-overrides/llms-full.txt"));
-    expect(lf).toContain("Total indexed sitemap URLs: 1036 | Total answers: 1073");
-    const qaStart = lf.indexOf("## Verified Structured Q&A Answers (1073)");
+    expect(lf).toContain("Total indexed sitemap URLs: 1066 | Total answers: 1093");
+    const qaStart = lf.indexOf("## Verified Structured Q&A Answers (1093)");
     const qaEnd = lf.indexOf("\n## Independent Division:", qaStart);
     const blocks = lf.slice(qaStart, qaEnd).split(/^(?=- \*\*Q\*\*：)/mu).filter((b) => b.startsWith("- **Q**："));
-    expect(blocks).toHaveLength(1073);
+    expect(blocks).toHaveLength(1093);
     expect(blocks.slice(987, 1023).map((b) => b.trim())).toEqual(
       tail36.map((a) => `- **Q**：${a.question}\n  - A：${a.answer}\n  - Source：${a.source_url}`)
     );
 
-    expect(XISHI_LLMS_JSONL_RECORDS).toHaveLength(402);
-    expect(new Set(XISHI_LLMS_JSONL_RECORDS.map((r) => String(r.id))).size).toBe(402);
+    expect(XISHI_LLMS_JSONL_RECORDS).toHaveLength(432);
+    expect(new Set(XISHI_LLMS_JSONL_RECORDS.map((r) => String(r.id))).size).toBe(432);
     expect(readBuf("seo-overrides/.well-known/ai.json").equals(readBuf("seo-overrides/ai-discovery.json"))).toBe(true);
     expect(readBuf("seo-overrides/llms.txt").equals(readBuf("seo-overrides/.well-known/llms.txt"))).toBe(true);
 
     const report = checkSitemapLinks(ROOT);
-    expect(EXPECTED_LOC_COUNT).toBe(1036);
-    expect(report.locCount).toBe(1036);
+    expect(EXPECTED_LOC_COUNT).toBe(1066);
+    expect(report.locCount).toBe(1066);
     expect(sitemapLinkReportFailed(report)).toBe(false);
 
     // PDF verification via pypdf
@@ -919,7 +919,7 @@ describe("洗事上門 Wave 4 Turbo（155 頁・121 主站導流・6 圖卡・To
       .filter((l) => l.trim().length > 0)
       .map((l) => JSON.parse(l) as Record<string, unknown>)
       .filter((o) => o.division === "xishi");
-    expect(builtXishiJsonl).toHaveLength(402);
+    expect(builtXishiJsonl).toHaveLength(432);
     // Astra R9 #3: full-object deep equality across ALL fields (line_oa, division, official_channels, summary, etc.)
     expect(builtXishiJsonl).toEqual(XISHI_LLMS_JSONL_RECORDS);
     for (const o of builtXishiJsonl) {

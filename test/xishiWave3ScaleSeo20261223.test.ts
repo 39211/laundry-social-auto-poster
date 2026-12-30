@@ -885,8 +885,8 @@ describe("洗事上門 Wave 3 規模化 SEO／AEO／GEO／Tool #3 & #4／共用 
       const webPage = graph.find((n) => n["@type"] === "WebPage")!;
       expect(webPage.author, `${file} WebPage.author`).toBeTruthy();
       expect(webPage.publisher, `${file} WebPage.publisher`).toBeTruthy();
-      const ctrRefreshedW3 = new Set(["midsole-hydrolysis-and-aged-glue-self-check-guide.html", "taoyuan-district-bade-guishan-pingzhen-shoe-pickup.html", "birkenstock-cork-suede-sandal-mail-in-care.html"]);
-      expect(webPage.dateModified, `${file} WebPage.dateModified`).toBe(ctrRefreshedW3.has(file) ? "2026-12-27" : "2026-12-23");
+      const ctrRefreshedW3 = new Set(["midsole-hydrolysis-and-aged-glue-self-check-guide.html", "taoyuan-district-bade-guishan-pingzhen-shoe-pickup.html", "birkenstock-cork-suede-sandal-mail-in-care.html", "taoyuan-zhongli-qingpu-hsr-shoe-pickup.html", "nike-air-force-1-dunk-leather-mail-in-care.html", "dr-martens-leather-boot-mail-in-care.html", "converse-1970s-canvas-foxing-mail-in-care.html", "tainan-stsp-shanhua-xinshi-shoe-pickup.html", "ugg-sheepskin-snow-boot-mail-in-care.html", "new-balance-2002r-990-suede-mesh-mail-in-care.html", "jeans-indigo-dye-transfer-on-suede-sneakers-mail-in.html", "hsinchu-zhubei-hsr-science-park-shoe-pickup.html", "adidas-samba-gazelle-spezial-suede-mail-in-care.html"]);
+      expect(webPage.dateModified, `${file} WebPage.dateModified`).toBe(ctrRefreshedW3.has(file) ? "2026-12-31" : "2026-12-23");
       expect((webPage.speakable as { "@type"?: string } | undefined)?.["@type"], `${file} SpeakableSpecification`).toBe(
         "SpeakableSpecification"
       );
@@ -1221,7 +1221,7 @@ describe("洗事上門 Wave 3 規模化 SEO／AEO／GEO／Tool #3 & #4／共用 
         local_intent?: string;
       }>;
     };
-    expect(ansJson.answers).toHaveLength(1073);
+    expect(ansJson.answers).toHaveLength(1093);
     const refStore = ansJson.answers[871]?.store;
     expect(refStore).toBeDefined();
 
@@ -1246,7 +1246,7 @@ describe("洗事上門 Wave 3 規模化 SEO／AEO／GEO／Tool #3 & #4／共用 
 
     const llmsFullRaw = readRel("seo-overrides/llms-full.txt");
     for (const variant of [toLf(llmsFullRaw), toLf(llmsFullRaw).replace(/\n/gu, "\r\n")]) {
-      const qaHeader = "## Verified Structured Q&A Answers (1073)";
+      const qaHeader = "## Verified Structured Q&A Answers (1093)";
       const qaStart = variant.indexOf(qaHeader);
       const qaEnd = variant.indexOf("\n## Independent Division:", qaStart);
       expect(qaStart).toBeGreaterThanOrEqual(0);
@@ -1255,7 +1255,7 @@ describe("洗事上門 Wave 3 規模化 SEO／AEO／GEO／Tool #3 & #4／共用 
         .slice(qaStart, qaEnd)
         .split(/^(?=- \*\*Q\*\*：)/mu)
         .filter((b) => b.startsWith("- **Q**："));
-      expect(blocks).toHaveLength(1073);
+      expect(blocks).toHaveLength(1093);
       const actualTail30 = blocks.slice(957, 987).map((b) => toLf(b).trim());
       const expectedTail30 = tail30.map(
         (a) => `- **Q**：${a.question}\n  - A：${a.answer}\n  - Source：${a.source_url}`
@@ -1270,10 +1270,10 @@ describe("洗事上門 Wave 3 規模化 SEO／AEO／GEO／Tool #3 & #4／共用 
       expect(corpLine, "llms-full corporate line missing LINE Pay").toContain("LINE Pay");
     }
 
-    expect(XISHI_LLMS_JSONL_RECORDS).toHaveLength(402);
+    expect(XISHI_LLMS_JSONL_RECORDS).toHaveLength(432);
     const ids = XISHI_LLMS_JSONL_RECORDS.map((r) => String(r.id ?? ""));
     expect(ids.every((id) => id.length > 0)).toBe(true);
-    expect(new Set(ids).size).toBe(402);
+    expect(new Set(ids).size).toBe(432);
     for (const rec of XISHI_LLMS_JSONL_RECORDS) {
       expect(checkTextCompliance(JSON.stringify(rec), `jsonl:${String(rec.id)}`)).toEqual([]);
     }
@@ -1423,8 +1423,8 @@ describe("洗事上門 Wave 3 規模化 SEO／AEO／GEO／Tool #3 & #4／共用 
 
   it("隔離建置 generatePublicSite 產出全部 67 篇 /xishi/*.html、xishi-page.css、2026 PDF 與 sitemap.xml(698 override / 702 built)", async () => {
     const report = checkSitemapLinks(ROOT);
-    expect(EXPECTED_LOC_COUNT).toBe(1036);
-    expect(report.locCount).toBe(1036);
+    expect(EXPECTED_LOC_COUNT).toBe(1066);
+    expect(report.locCount).toBe(1066);
     expect(sitemapLinkReportFailed(report)).toBe(false);
 
     const tempRoot = mkdtempSync(join(tmpdir(), "xishi-wave3-build-"));
@@ -1446,12 +1446,12 @@ describe("洗事上門 Wave 3 規模化 SEO／AEO／GEO／Tool #3 & #4／共用 
     const overrideSitemapLocs = [...readRel("seo-overrides/sitemap.xml").matchAll(/<loc>([^<]+)<\/loc>/gu)].map(
       (m) => m[1] ?? ""
     );
-    expect(overrideSitemapLocs).toHaveLength(1036);
+    expect(overrideSitemapLocs).toHaveLength(1066);
 
     const builtSitemap = readFileSync(join(tempRoot, "docs/sitemap.xml"), "utf8");
     const builtSitemapLocs = [...builtSitemap.matchAll(/<loc>([^<]+)<\/loc>/gu)].map((m) => m[1] ?? "");
-    expect(builtSitemapLocs.length).toBeGreaterThanOrEqual(1036);
-    expect(builtSitemapLocs).toHaveLength(1040);
+    expect(builtSitemapLocs.length).toBeGreaterThanOrEqual(1066);
+    expect(builtSitemapLocs).toHaveLength(1070);
 
     for (const file of ALL_67_XISHI_FILES) {
       expect(existsSync(join(tempRoot, "docs/xishi", file)), `missing built ${file}`).toBe(true);
@@ -1471,6 +1471,6 @@ describe("洗事上門 Wave 3 規模化 SEO／AEO／GEO／Tool #3 & #4／共用 
       .split(/\r?\n/u)
       .filter((l) => l.trim().length > 0)
       .filter((l) => (JSON.parse(l) as Record<string, unknown>).division === "xishi");
-    expect(builtXishiJsonl).toHaveLength(402);
+    expect(builtXishiJsonl).toHaveLength(432);
   }, 60_000);
 });

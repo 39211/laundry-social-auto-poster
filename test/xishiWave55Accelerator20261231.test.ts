@@ -162,40 +162,65 @@ interface ParsedHtmlAudit {
 }
 
 const PY_HTML_AUDIT = `
-import json, sys
+import json, re, sys
 from html.parser import HTMLParser
+INERT_TAGS = {"template", "noscript", "script", "style"}
+VOID_TAGS = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"}
+HIDDEN_STYLE_RE = re.compile(r"(?:^|;)\\s*(?:display\\s*:\\s*none|visibility\\s*:\\s*hidden)\\b", re.I)
 class P(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
         self.anchors, self.bases, self.json_ld, self.top_strips = [], [], [], []
         self._ld, self._buf = False, []
-        self._in_main = 0
+        self._open_stack = []
         self._strip_depth = 0
         self._cur_strip = None
-    def handle_starttag(self, tag, attrs):
+    def _is_inert(self, tag, amap):
+        if tag in INERT_TAGS or "hidden" in amap:
+            return True
+        if amap.get("aria-hidden", "").strip().lower() == "true":
+            return True
+        return bool(HIDDEN_STYLE_RE.search(amap.get("style", "")))
+    def _in_main_visible(self):
+        in_main = False
+        for tag, inert in self._open_stack:
+            if inert:
+                return False
+            if tag == "main":
+                in_main = True
+        return in_main
+    def _handle_open(self, tag, attrs, self_closing):
         t = tag.lower()
         amap = {}
-        for k, v in attrs: amap.setdefault(k.lower(), v or "")
-        if t == "main":
-            self._in_main += 1
-        if self._in_main > 0 and t == "div" and amap.get("data-xishi-top-strip") == "1" and self._strip_depth == 0:
-            self._strip_depth = 1
-            self._cur_strip = {"text": [], "hrefs": []}
-        elif self._strip_depth > 0 and t == "div":
+        for k, v in attrs: amap.setdefault(k.lower(), "" if v is None else v)
+        inert_here = self._is_inert(t, amap)
+        pushed = False
+        if not self_closing and t not in VOID_TAGS:
+            self._open_stack.append((t, inert_here))
+            pushed = True
+        if not inert_here and self._in_main_visible() and t == "div" and amap.get("data-xishi-top-strip") == "1" and self._strip_depth == 0:
+            if not self_closing:
+                self._strip_depth = 1
+                self._cur_strip = {"text": [], "hrefs": []}
+        elif self._strip_depth > 0 and t == "div" and not self_closing:
             self._strip_depth += 1
         if t == "a":
             href = amap.get("href", "")
             self.anchors.append(href)
-            if self._strip_depth > 0 and self._cur_strip is not None:
+            if self._strip_depth > 0 and self._cur_strip is not None and not inert_here and not any(x[1] for x in self._open_stack):
                 self._cur_strip["hrefs"].append(href)
         elif t == "base":
             self.bases.append(amap.get("href", ""))
-        elif t == "script":
+        elif t == "script" and pushed:
             if amap.get("type", "").strip().lower().split(";", 1)[0].strip() == "application/ld+json":
                 self._ld, self._buf = True, []
+    def handle_starttag(self, tag, attrs):
+        self._handle_open(tag, attrs, False)
+    def handle_startendtag(self, tag, attrs):
+        self._handle_open(tag, attrs, True)
     def handle_data(self, data):
         if self._ld: self._buf.append(data)
-        if self._strip_depth > 0 and self._cur_strip is not None:
+        if self._strip_depth > 0 and self._cur_strip is not None and not any(x[1] for x in self._open_stack):
             self._cur_strip["text"].append(data)
     def handle_endtag(self, tag):
         t = tag.lower()
@@ -206,8 +231,10 @@ class P(HTMLParser):
             if self._strip_depth == 0 and self._cur_strip is not None:
                 self.top_strips.append({"text": "".join(self._cur_strip["text"]), "hrefs": self._cur_strip["hrefs"]})
                 self._cur_strip = None
-        if t == "main" and self._in_main > 0:
-            self._in_main -= 1
+        for idx in range(len(self._open_stack) - 1, -1, -1):
+            if self._open_stack[idx][0] == t:
+                del self._open_stack[idx:]
+                break
 items = json.loads(sys.stdin.read())
 out = {}
 for k, h in items.items():
@@ -282,12 +309,17 @@ describe("洗事上門 Wave 5.5 百萬曝光加速（435 頁・22 頁 CTR 手術
     for (const f of readdirSync(guidesDir).filter((n) => n.endsWith(".html")).sort()) {
       docs[`guides/${f}`] = readFileSync(join(guidesDir, f), "utf8");
     }
-    // Astra R1 #4 negative mutation: commented-out top-strip MUST NOT be counted as visible in <main>
+    // Astra R1 #4 & R2 negative mutations: commented-out, outside-<main>, <template>, hidden, and display:none strips MUST NOT count
     docs["__mut_commented__"] = `<main><!-- <div class="xishi-top-strip" data-xishi-top-strip="1"><a href="/xishi/">@873axiro</a></div> --></main>`;
     docs["__mut_outside_main__"] = `<div class="xishi-top-strip" data-xishi-top-strip="1"><a href="/xishi/">@873axiro</a></div><main></main>`;
+    docs["__mut_template__"] = `<main><template><div class="xishi-top-strip" data-xishi-top-strip="1"><a href="/xishi/">@873axiro</a></div></template></main>`;
+    docs["__mut_hidden__"] = `<main><div class="xishi-top-strip" data-xishi-top-strip="1" hidden><a href="/xishi/">@873axiro</a></div></main>`;
+    docs["__mut_nested_hidden__"] = `<main><div hidden><div></div><div class="xishi-top-strip" data-xishi-top-strip="1"><a href="/xishi/">@873axiro</a></div></div></main>`;
+    docs["__mut_display_none__"] = `<main><div class="xishi-top-strip" data-xishi-top-strip="1" style="display: none"><a href="/xishi/">@873axiro</a></div></main>`;
     const parsedAll = auditHtmlBatch(docs);
-    expect(parsedAll["__mut_commented__"]!.topStripsInMain).toHaveLength(0);
-    expect(parsedAll["__mut_outside_main__"]!.topStripsInMain).toHaveLength(0);
+    for (const mk of ["__mut_commented__", "__mut_outside_main__", "__mut_template__", "__mut_hidden__", "__mut_nested_hidden__", "__mut_display_none__"]) {
+      expect(parsedAll[mk]!.topStripsInMain, mk).toHaveLength(0);
+    }
 
     let count = 0;
     for (const [rel, parsed] of Object.entries(parsedAll)) {

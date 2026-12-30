@@ -166,6 +166,7 @@ import json, re, sys
 from html.parser import HTMLParser
 INERT_TAGS = {"template", "noscript", "script", "style"}
 VOID_TAGS = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"}
+CSS_COMMENT_RE = re.compile(r"/\\*[\\s\\S]*?\\*/")
 HIDDEN_STYLE_RE = re.compile(r"(?:^|;)\\s*(?:display\\s*:\\s*none|visibility\\s*:\\s*hidden)\\b", re.I)
 class P(HTMLParser):
     def __init__(self):
@@ -180,7 +181,8 @@ class P(HTMLParser):
             return True
         if amap.get("aria-hidden", "").strip().lower() == "true":
             return True
-        return bool(HIDDEN_STYLE_RE.search(amap.get("style", "")))
+        cleaned_style = CSS_COMMENT_RE.sub("", amap.get("style", ""))
+        return bool(HIDDEN_STYLE_RE.search(cleaned_style))
     def _in_main_visible(self):
         in_main = False
         for tag, inert in self._open_stack:
@@ -316,8 +318,9 @@ describe("洗事上門 Wave 5.5 百萬曝光加速（435 頁・22 頁 CTR 手術
     docs["__mut_hidden__"] = `<main><div class="xishi-top-strip" data-xishi-top-strip="1" hidden><a href="/xishi/">@873axiro</a></div></main>`;
     docs["__mut_nested_hidden__"] = `<main><div hidden><div></div><div class="xishi-top-strip" data-xishi-top-strip="1"><a href="/xishi/">@873axiro</a></div></div></main>`;
     docs["__mut_display_none__"] = `<main><div class="xishi-top-strip" data-xishi-top-strip="1" style="display: none"><a href="/xishi/">@873axiro</a></div></main>`;
+    docs["__mut_css_comment_none__"] = `<main><div class="xishi-top-strip" data-xishi-top-strip="1" style="/* 暫停導流 */ display:none"><a href="/xishi/">@873axiro</a></div></main>`;
     const parsedAll = auditHtmlBatch(docs);
-    for (const mk of ["__mut_commented__", "__mut_outside_main__", "__mut_template__", "__mut_hidden__", "__mut_nested_hidden__", "__mut_display_none__"]) {
+    for (const mk of ["__mut_commented__", "__mut_outside_main__", "__mut_template__", "__mut_hidden__", "__mut_nested_hidden__", "__mut_display_none__", "__mut_css_comment_none__"]) {
       expect(parsedAll[mk]!.topStripsInMain, mk).toHaveLength(0);
     }
 

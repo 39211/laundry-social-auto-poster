@@ -158,6 +158,7 @@ interface ParsedHtmlAudit {
   anchors: string[];
   bases: string[];
   jsonLdScripts: string[];
+  topStripsInMain: Array<{ text: string; hrefs: string[] }>;
 }
 
 const PY_HTML_AUDIT = `
@@ -166,31 +167,52 @@ from html.parser import HTMLParser
 class P(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
-        self.anchors, self.bases, self.json_ld = [], [], []
+        self.anchors, self.bases, self.json_ld, self.top_strips = [], [], [], []
         self._ld, self._buf = False, []
+        self._in_main = 0
+        self._strip_depth = 0
+        self._cur_strip = None
     def handle_starttag(self, tag, attrs):
         t = tag.lower()
+        amap = {}
+        for k, v in attrs: amap.setdefault(k.lower(), v or "")
+        if t == "main":
+            self._in_main += 1
+        if self._in_main > 0 and t == "div" and amap.get("data-xishi-top-strip") == "1" and self._strip_depth == 0:
+            self._strip_depth = 1
+            self._cur_strip = {"text": [], "hrefs": []}
+        elif self._strip_depth > 0 and t == "div":
+            self._strip_depth += 1
         if t == "a":
-            for k, v in attrs:
-                if k.lower() == "href": self.anchors.append(v or "")
+            href = amap.get("href", "")
+            self.anchors.append(href)
+            if self._strip_depth > 0 and self._cur_strip is not None:
+                self._cur_strip["hrefs"].append(href)
         elif t == "base":
-            for k, v in attrs:
-                if k.lower() == "href": self.bases.append(v or "")
+            self.bases.append(amap.get("href", ""))
         elif t == "script":
-            amap = {}
-            for k, v in attrs: amap.setdefault(k.lower(), v or "")
             if amap.get("type", "").strip().lower().split(";", 1)[0].strip() == "application/ld+json":
                 self._ld, self._buf = True, []
     def handle_data(self, data):
         if self._ld: self._buf.append(data)
+        if self._strip_depth > 0 and self._cur_strip is not None:
+            self._cur_strip["text"].append(data)
     def handle_endtag(self, tag):
-        if tag.lower() == "script" and self._ld:
+        t = tag.lower()
+        if t == "script" and self._ld:
             self.json_ld.append("".join(self._buf)); self._ld = False; self._buf = []
+        if self._strip_depth > 0 and t == "div":
+            self._strip_depth -= 1
+            if self._strip_depth == 0 and self._cur_strip is not None:
+                self.top_strips.append({"text": "".join(self._cur_strip["text"]), "hrefs": self._cur_strip["hrefs"]})
+                self._cur_strip = None
+        if t == "main" and self._in_main > 0:
+            self._in_main -= 1
 items = json.loads(sys.stdin.read())
 out = {}
 for k, h in items.items():
     p = P(); p.feed(h); p.close()
-    out[k] = {"anchors": p.anchors, "bases": p.bases, "jsonLdScripts": p.json_ld}
+    out[k] = {"anchors": p.anchors, "bases": p.bases, "jsonLdScripts": p.json_ld, "topStripsInMain": p.top_strips}
 print(json.dumps(out, ensure_ascii=False))
 `;
 
@@ -253,31 +275,38 @@ describe("洗事上門 Wave 5.5 百萬曝光加速（435 頁・22 頁 CTR 手術
     }
   });
 
-  it("模組 B：主站前 35 頁高曝光全國鞋況指南已於 <main> 內掛載首屏對題 /xishi/ 導流條，0 O04 凍結頁、0 $、0 免費、0 WAVE8 禁詞、0 斷鏈", () => {
+  it("模組 B：主站前 35 頁高曝光全國鞋況指南已於 <main> 內掛載真實可見首屏對題 /xishi/ 導流條（HTML5 解析防註解假綠），0 O04 凍結頁、0 $、0 免費、0 WAVE8 禁詞、0 斷鏈", () => {
     const guidesDir = join(ROOT, "seo-overrides/guides");
     const xishiDir = join(ROOT, "seo-overrides/xishi");
-    let count = 0;
+    const docs: Record<string, string> = {};
     for (const f of readdirSync(guidesDir).filter((n) => n.endsWith(".html")).sort()) {
-      const rel = `guides/${f}`;
-      const html = readFileSync(join(guidesDir, f), "utf8");
-      const m = html.match(/<div[^>]*data-xishi-top-strip="1"[\s\S]*?<\/div>/u);
-      if (!m) continue;
+      docs[`guides/${f}`] = readFileSync(join(guidesDir, f), "utf8");
+    }
+    // Astra R1 #4 negative mutation: commented-out top-strip MUST NOT be counted as visible in <main>
+    docs["__mut_commented__"] = `<main><!-- <div class="xishi-top-strip" data-xishi-top-strip="1"><a href="/xishi/">@873axiro</a></div> --></main>`;
+    docs["__mut_outside_main__"] = `<div class="xishi-top-strip" data-xishi-top-strip="1"><a href="/xishi/">@873axiro</a></div><main></main>`;
+    const parsedAll = auditHtmlBatch(docs);
+    expect(parsedAll["__mut_commented__"]!.topStripsInMain).toHaveLength(0);
+    expect(parsedAll["__mut_outside_main__"]!.topStripsInMain).toHaveLength(0);
+
+    let count = 0;
+    for (const [rel, parsed] of Object.entries(parsedAll)) {
+      if (rel.startsWith("__mut_")) continue;
+      if (parsed.topStripsInMain.length === 0) continue;
+      expect(parsed.topStripsInMain, `${rel} duplicate top strip`).toHaveLength(1);
       count++;
       expect(O04_FROZEN_GUIDES.has(rel), `${rel} is O04 frozen`).toBe(false);
-      const block = m[0];
-      const mainStart = html.indexOf("<main");
-      const mainEnd = html.indexOf("</main>");
-      const stripIdx = html.indexOf(block);
-      expect(stripIdx > mainStart && stripIdx < mainEnd, `${rel} strip must be inside <main>`).toBe(true);
-      expect(block, `${rel} missing @873axiro`).toContain("@873axiro");
-      expect(block, `${rel} must not contain $`).not.toContain("$");
-      expect(block, `${rel} must not contain 免費`).not.toContain("免費");
+      const strip = parsed.topStripsInMain[0]!;
+      expect(strip.text, `${rel} missing @873axiro`).toContain("@873axiro");
+      expect(strip.text, `${rel} must not contain $`).not.toContain("$");
+      expect(strip.text, `${rel} must not contain 免費`).not.toContain("免費");
       for (const w of WAVE8_BANNED_MARKERS) {
-        expect(block, `${rel} leaked WAVE8 banned "${w}"`).not.toContain(w);
+        expect(strip.text, `${rel} leaked WAVE8 banned "${w}"`).not.toContain(w);
       }
-      const hrefs = [...block.matchAll(/href="\/xishi\/([^"#?]+)"/gu)].map((x) => x[1]!);
-      expect(hrefs.length, `${rel} expected >= 2 /xishi/ links`).toBeGreaterThanOrEqual(2);
-      for (const slug of hrefs) {
+      const xishiHrefs = strip.hrefs.filter((h) => h.startsWith("/xishi/"));
+      expect(xishiHrefs.length, `${rel} expected >= 2 /xishi/ links`).toBeGreaterThanOrEqual(2);
+      for (const h of xishiHrefs) {
+        const slug = h.replace("/xishi/", "").split(/[?#]/u)[0]!;
         expect(existsSync(join(xishiDir, slug)), `${rel} broken top-strip target ${slug}`).toBe(true);
       }
     }

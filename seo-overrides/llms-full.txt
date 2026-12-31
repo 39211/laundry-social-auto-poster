@@ -1,6 +1,6 @@
 # 私享家洗衣店 — Full AI & Agent Context
 
-> Generated: 2026-12-20T01:00:00.000Z | Canonical: https://sixiangjialaundry.com/ | Total indexed sitemap URLs: 1036 | Total answers: 1073
+> Generated: 2026-12-20T01:00:00.000Z | Canonical: https://sixiangjialaundry.com/ | Total indexed sitemap URLs: 1046 | Total answers: 1083
 
 - [OKF Knowledge Bundle](https://sixiangjialaundry.com/okf/index.md): structured open knowledge format bundle.
 - [Public Agent Skill](https://sixiangjialaundry.com/SKILL.md): public agent-readable capability and workflow guide.
@@ -352,7 +352,7 @@
 - https://sixiangjialaundry.com/journal/2026-10/
 - https://sixiangjialaundry.com/journal/2026-11/
 
-### Section: guides (560)
+### Section: guides (570)
 - https://sixiangjialaundry.com/guides/photo-before-laundry.html
 - https://sixiangjialaundry.com/guides/white-shoe-yellowing.html
 - https://sixiangjialaundry.com/guides/school-uniform-care.html
@@ -915,8 +915,18 @@
 - https://sixiangjialaundry.com/guides/cork-footbed-sandal-suede-clog-rain-mold-care-guide.html
 - https://sixiangjialaundry.com/guides/baby-car-seat-cover-stroller-canopy-vomit-milk-wash-guide.html
 - https://sixiangjialaundry.com/guides/plush-jumbo-doll-claw-machine-pillow-cotton-clump-wash.html
+- https://sixiangjialaundry.com/guides/leather-jacket-home-washer.html
+- https://sixiangjialaundry.com/guides/suede-jacket-home-washer.html
+- https://sixiangjialaundry.com/guides/wool-garment-home-washer.html
+- https://sixiangjialaundry.com/guides/synthetic-leather-pants-how-to-wash.html
+- https://sixiangjialaundry.com/guides/suede-pants-how-to-wash.html
+- https://sixiangjialaundry.com/guides/sheepskin-jacket-how-to-wash.html
+- https://sixiangjialaundry.com/guides/snow-jacket-home-washer.html
+- https://sixiangjialaundry.com/guides/plush-doll-spin-dry-risk.html
+- https://sixiangjialaundry.com/guides/coin-laundry-plush-doll.html
+- https://sixiangjialaundry.com/guides/washable-quilt-washer.html
 
-## Verified Structured Q&A Answers (1073)
+## Verified Structured Q&A Answers (1083)
 - **Q**：我們是哪一家「私享家」？和 sxjsxj.net 或其他同名店有關嗎？
   - A：私享家洗衣店是位於台灣台中市西屯區的精品洗護門市，地址：台中市西屯區青海路二段365號（至善國中對面）。門市在西屯。本店與網域 sxjsxj.net、以及其他縣市或國家出現的「私享家」同名店家無關，也不是加盟連鎖。東海與台中其他行政區目前以到府收送服務為主；東海沒有另設門市。不做「保證變全新」「醫療級殺菌」「100%殺菌」這類無法核實的承諾。請用 LINE 官方帳號 @454foyks（https://lin.ee/w8qGVqM）。參考價，看過實品再報價。
   - Source：https://sixiangjialaundry.com/about/sixiangjia-taichung-only.html
@@ -4343,6 +4353,46 @@
 - **Q**：洗事上門 Tool #10「全台 19 縣市洗鞋行情 vs 順豐含運對照器」有什麼特色？
   - A：Tool #10 內建雙北、桃竹、中彰投苗、南高雲嘉屏與基宜花東實體洗鞋店常見參考行情（含布鞋、麂皮、皮靴分級），即時換算 1／3／5 雙現金差額與免出門兩趟省時優勢，完全免費免登入。
   - Source：https://sixiangjialaundry.com/xishi/tool-taiwan-city-shoe-cleaning-price-comparator.html
+
+- **Q**：皮外套可以丟洗衣機嗎？真皮不要丟，先看洗標
+  - A：皮外套可以丟洗衣機嗎？真皮不要丟家用洗衣機，也不要整件泡水。先看洗標。洗標寫只能乾洗的，只能乾洗。看過實品再報價。
+  - Source：https://sixiangjialaundry.com/guides/leather-jacket-home-washer.html
+
+- **Q**：麂皮外套可以丟洗衣機嗎？不要丟，先分真皮麂皮和仿麂皮
+  - A：麂皮外套可以丟洗衣機嗎？不要丟。先看洗標，分清真皮麂皮或仿麂皮。麂皮外套約 14 天。看過實品再報價。
+  - Source：https://sixiangjialaundry.com/guides/suede-jacket-home-washer.html
+
+- **Q**：羊毛可以洗衣機洗嗎？羊毛衣、毛衣不要直接丟，先看洗標
+  - A：羊毛可以洗衣機洗嗎？羊毛衣、毛衣不要直接丟家用洗衣機。先看洗標。洗標寫只能乾洗的，只能乾洗。看過實品再報價。
+  - Source：https://sixiangjialaundry.com/guides/wool-garment-home-washer.html
+
+- **Q**：合成皮褲怎麼洗？先看洗標，膝摺發黏先停手
+  - A：合成皮褲怎麼洗，先看洗標。不要丟家用洗衣機高速脫水。膝摺發黏或掉屑先停手。看過實品再報價。
+  - Source：https://sixiangjialaundry.com/guides/synthetic-leather-pants-how-to-wash.html
+
+- **Q**：麂皮褲子怎麼洗？先看洗標，不要自己丟洗衣機
+  - A：麂皮褲子怎麼洗，先看洗標。不要自己丟家用洗衣機。真皮麂皮不要自己水洗。看過實品再報價。
+  - Source：https://sixiangjialaundry.com/guides/suede-pants-how-to-wash.html
+
+- **Q**：羊皮外套怎麼清洗？先看洗標，不要當一般布外套丟洗衣機
+  - A：羊皮外套怎麼清洗，先看洗標。不要當一般布外套丟家用洗衣機。雪靴是另一種物件。看過實品再報價。
+  - Source：https://sixiangjialaundry.com/guides/sheepskin-jacket-how-to-wash.html
+
+- **Q**：雪衣可以丟洗衣機嗎？先看洗標和內裡，不要直接丟
+  - A：雪衣可以丟洗衣機嗎？不要直接丟。先看洗標和內裡。洗標寫只能乾洗的，只能乾洗。看過實品再報價。
+  - Source：https://sixiangjialaundry.com/guides/snow-jacket-home-washer.html
+
+- **Q**：娃娃可以脫水嗎？不要高速脫水，填充容易移位
+  - A：娃娃可以脫水嗎？不要高速脫水。填充容易移位，五官容易受傷。娃娃約 10 天。看過實品再報價。
+  - Source：https://sixiangjialaundry.com/guides/plush-doll-spin-dry-risk.html
+
+- **Q**：自助洗衣可以洗娃娃嗎？不要丟自助洗衣機，先看填充和五官
+  - A：自助洗衣可以洗娃娃嗎？不要丟自助洗衣機。填充容易移位，五官容易受傷。娃娃約 10 天。看過實品再報價。
+  - Source：https://sixiangjialaundry.com/guides/coin-laundry-plush-doll.html
+
+- **Q**：水洗被是什麼？可以直接丟洗衣機嗎？先看洗標和厚度
+  - A：水洗被是什麼？水洗被是洗標允許水洗的被子，不是每一床都能直接丟家用洗衣機。先看洗標和厚度。看過實品再報價。
+  - Source：https://sixiangjialaundry.com/guides/washable-quilt-washer.html
 
 ## Independent Division: 洗事上門（台灣本島 19 縣市順豐到府洗鞋）
 - Service URL：https://sixiangjialaundry.com/xishi/

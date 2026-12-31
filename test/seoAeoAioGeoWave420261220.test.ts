@@ -680,8 +680,8 @@ describe("2026-12-20 Wave 4 / Wave 18（GEO PDF 技術白皮書 ＋ 互動工具
 
   it("sitemap 698 頁、15 篇新指南＋Batch 11 八頁短標題翻新＋24 條低內鏈頁導流、987 筆 Q&A（LF/CRLF）與負向突變自證全過", () => {
     const report = checkSitemapLinks();
-    expect(EXPECTED_LOC_COUNT).toBe(1036);
-    expect(report.locCount).toBe(1036);
+    expect(EXPECTED_LOC_COUNT).toBe(1046);
+    expect(report.locCount).toBe(1046);
     expect(sitemapLinkReportFailed(report)).toBe(false);
 
     const { assertClean } = loadWave4Validator();
@@ -689,7 +689,7 @@ describe("2026-12-20 Wave 4 / Wave 18（GEO PDF 技術白皮書 ＋ 互動工具
     const ansJson = JSON.parse(readOv("answers.json")) as {
       answers: Array<{ id: string; question: string; answer: string; source_url: string }>;
     };
-    expect(ansJson.answers).toHaveLength(1073);
+    expect(ansJson.answers).toHaveLength(1083);
     const llmsFullRaw = readOv("llms-full.txt");
     const llmsTxt = readOv("llms.txt");
     expect(llmsTxt).toBe(readOv(".well-known/llms.txt"));
@@ -716,7 +716,7 @@ describe("2026-12-20 Wave 4 / Wave 18（GEO PDF 技術白皮書 ＋ 互動工具
       answersList: Wave4Ans[],
       llmsText: string
     ): number => {
-      const qaHeader = "## Verified Structured Q&A Answers (1073)";
+      const qaHeader = "## Verified Structured Q&A Answers (1083)";
       const qaStart = llmsText.indexOf(qaHeader);
       const qaEnd = llmsText.indexOf("\n## Independent Division:", qaStart);
       if (qaStart < 0 || qaEnd < 0) throw new Error("Wave4CorpusBoundaryError: missing Q&A section");
@@ -724,11 +724,11 @@ describe("2026-12-20 Wave 4 / Wave 18（GEO PDF 技術白皮書 ＋ 互動工具
         .slice(qaStart, qaEnd)
         .split(/^(?=- \*\*Q\*\*：)/mu)
         .filter((b) => b.startsWith("- **Q**："));
-      if (blocks.length !== 1073) {
-        throw new Error(`Wave4BlockCountError: expected 1073 got ${blocks.length}`);
+      if (blocks.length !== 1083) {
+        throw new Error(`Wave4BlockCountError: expected 1083 got ${blocks.length}`);
       }
-      if (answersList.length !== 1073) {
-        throw new Error(`Wave4AnswersCountError: expected 1073 got ${answersList.length}`);
+      if (answersList.length !== 1083) {
+        throw new Error(`Wave4AnswersCountError: expected 1083 got ${answersList.length}`);
       }
 
       const wave4UrlSet = new Set<string>([

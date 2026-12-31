@@ -245,7 +245,7 @@ describe("2026-12-26 SXJ + Xishi CTR 翻新、OKF 110 校正與獨立 /xishi/sit
     expect(disc.business_profile.mobile_or_line_local).toBeUndefined();
     expect(disc.business_profile.mobile_or_line_e164).toBeUndefined();
     expect(disc.business_profile.mobile_or_line_label).toBeUndefined();
-    expect(disc.support_pages).toHaveLength(624);
+    expect(disc.support_pages).toHaveLength(634);
 
     expect(Array.isArray(disc.independent_divisions)).toBe(true);
     expect(disc.independent_divisions).toHaveLength(1);
@@ -272,7 +272,7 @@ describe("2026-12-26 SXJ + Xishi CTR 翻新、OKF 110 校正與獨立 /xishi/sit
     expect(ans.business.mobile_or_line_local).toBeUndefined();
     expect(ans.business.mobile_or_line_e164).toBeUndefined();
     expect(ans.business.mobile_or_line_label).toBeUndefined();
-    expect(ans.answers).toHaveLength(1073);
+    expect(ans.answers).toHaveLength(1083);
 
     const xishiAns = ans.answers.filter((a) => String(a.source_url ?? "").includes("/xishi/"));
     expect(xishiAns).toHaveLength(167);

@@ -4,7 +4,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const SITE_ORIGIN = "https://sixiangjialaundry.com";
 /** ...再加 2026-12-23 洗事上門 Wave 3 新頁 42 篇（2 互動工具＋16 品牌材質頁＋14 都會園區頁＋10 污漬救災與湊單指南）。再加 2026-12-27 洗事上門 Wave 4 Turbo 新頁 88 篇（3 互動工具 Tool #5–#7＋35 熱門鞋款精品靴頁＋30 全台城鎮園區宿舍專頁＋20 行情對比污漬救災工期專頁）。 */
-export const EXPECTED_LOC_COUNT = 1036;
+export const EXPECTED_LOC_COUNT = 1046;
 
 /**
  * 2026-10-07 同意：這 16 個遠區收送套版改 noindex,follow，移出 sitemap。

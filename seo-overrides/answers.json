@@ -27586,6 +27586,286 @@
           "LINE 線上預約與進度查詢 24 小時開放（每日 16:00 截單，週日與公休日不收件）"
         ]
       }
+    },
+    {
+      "id": "leather-jacket-home-washer-page-summary",
+      "type": "guide_summary",
+      "question": "皮外套可以丟洗衣機嗎？真皮不要丟，先看洗標",
+      "answer": "皮外套可以丟洗衣機嗎？真皮不要丟家用洗衣機，也不要整件泡水。先看洗標。洗標寫只能乾洗的，只能乾洗。看過實品再報價。",
+      "source_url": "https://sixiangjialaundry.com/guides/leather-jacket-home-washer.html",
+      "local_intent": "台中市全區免費收送",
+      "keywords": [
+        "皮外套可以丟洗衣機嗎",
+        "皮衣可以丟洗衣機嗎",
+        "皮外套可以用洗衣機洗嗎",
+        "真皮外套洗衣機"
+      ],
+      "store": {
+        "name": "私享家洗衣店",
+        "branch": "西屯門市",
+        "address": "台中市西屯區青海路二段365號（至善國中對面）",
+        "phone": "04-2452-7411",
+        "line_url": "https://lin.ee/w8qGVqM",
+        "line_id": "@454foyks",
+        "line_official_id": "@454foyks",
+        "hours": [
+          "週一至週五 10:00-20:00",
+          "週六 12:00-18:00",
+          "週日公休"
+        ]
+      }
+    },
+    {
+      "id": "suede-jacket-home-washer-page-summary",
+      "type": "guide_summary",
+      "question": "麂皮外套可以丟洗衣機嗎？不要丟，先分真皮麂皮和仿麂皮",
+      "answer": "麂皮外套可以丟洗衣機嗎？不要丟。先看洗標，分清真皮麂皮或仿麂皮。麂皮外套約 14 天。看過實品再報價。",
+      "source_url": "https://sixiangjialaundry.com/guides/suede-jacket-home-washer.html",
+      "local_intent": "台中市全區免費收送",
+      "keywords": [
+        "麂皮外套可以丟洗衣機嗎",
+        "麂皮外套洗衣機",
+        "仿麂皮外套洗衣機",
+        "麂皮外套可以水洗嗎"
+      ],
+      "store": {
+        "name": "私享家洗衣店",
+        "branch": "西屯門市",
+        "address": "台中市西屯區青海路二段365號（至善國中對面）",
+        "phone": "04-2452-7411",
+        "line_url": "https://lin.ee/w8qGVqM",
+        "line_id": "@454foyks",
+        "line_official_id": "@454foyks",
+        "hours": [
+          "週一至週五 10:00-20:00",
+          "週六 12:00-18:00",
+          "週日公休"
+        ]
+      }
+    },
+    {
+      "id": "wool-garment-home-washer-page-summary",
+      "type": "guide_summary",
+      "question": "羊毛可以洗衣機洗嗎？羊毛衣、毛衣不要直接丟，先看洗標",
+      "answer": "羊毛可以洗衣機洗嗎？羊毛衣、毛衣不要直接丟家用洗衣機。先看洗標。洗標寫只能乾洗的，只能乾洗。看過實品再報價。",
+      "source_url": "https://sixiangjialaundry.com/guides/wool-garment-home-washer.html",
+      "local_intent": "台中市全區免費收送",
+      "keywords": [
+        "羊毛可以洗衣機洗嗎",
+        "羊毛衣可以洗衣機洗嗎",
+        "羊毛毛衣洗衣機",
+        "羊毛可以機洗嗎"
+      ],
+      "store": {
+        "name": "私享家洗衣店",
+        "branch": "西屯門市",
+        "address": "台中市西屯區青海路二段365號（至善國中對面）",
+        "phone": "04-2452-7411",
+        "line_url": "https://lin.ee/w8qGVqM",
+        "line_id": "@454foyks",
+        "line_official_id": "@454foyks",
+        "hours": [
+          "週一至週五 10:00-20:00",
+          "週六 12:00-18:00",
+          "週日公休"
+        ]
+      }
+    },
+    {
+      "id": "synthetic-leather-pants-how-to-wash-page-summary",
+      "type": "guide_summary",
+      "question": "合成皮褲怎麼洗？先看洗標，膝摺發黏先停手",
+      "answer": "合成皮褲怎麼洗，先看洗標。不要丟家用洗衣機高速脫水。膝摺發黏或掉屑先停手。看過實品再報價。",
+      "source_url": "https://sixiangjialaundry.com/guides/synthetic-leather-pants-how-to-wash.html",
+      "local_intent": "台中市全區免費收送",
+      "keywords": [
+        "合成皮褲怎麼洗",
+        "合成皮褲清洗",
+        "PU皮褲怎麼洗",
+        "仿皮褲怎麼洗"
+      ],
+      "store": {
+        "name": "私享家洗衣店",
+        "branch": "西屯門市",
+        "address": "台中市西屯區青海路二段365號（至善國中對面）",
+        "phone": "04-2452-7411",
+        "line_url": "https://lin.ee/w8qGVqM",
+        "line_id": "@454foyks",
+        "line_official_id": "@454foyks",
+        "hours": [
+          "週一至週五 10:00-20:00",
+          "週六 12:00-18:00",
+          "週日公休"
+        ]
+      }
+    },
+    {
+      "id": "suede-pants-how-to-wash-page-summary",
+      "type": "guide_summary",
+      "question": "麂皮褲子怎麼洗？先看洗標，不要自己丟洗衣機",
+      "answer": "麂皮褲子怎麼洗，先看洗標。不要自己丟家用洗衣機。真皮麂皮不要自己水洗。看過實品再報價。",
+      "source_url": "https://sixiangjialaundry.com/guides/suede-pants-how-to-wash.html",
+      "local_intent": "台中市全區免費收送",
+      "keywords": [
+        "麂皮褲子怎麼洗",
+        "麂皮褲清洗",
+        "麂皮長褲怎麼洗",
+        "仿麂皮褲怎麼洗"
+      ],
+      "store": {
+        "name": "私享家洗衣店",
+        "branch": "西屯門市",
+        "address": "台中市西屯區青海路二段365號（至善國中對面）",
+        "phone": "04-2452-7411",
+        "line_url": "https://lin.ee/w8qGVqM",
+        "line_id": "@454foyks",
+        "line_official_id": "@454foyks",
+        "hours": [
+          "週一至週五 10:00-20:00",
+          "週六 12:00-18:00",
+          "週日公休"
+        ]
+      }
+    },
+    {
+      "id": "sheepskin-jacket-how-to-wash-page-summary",
+      "type": "guide_summary",
+      "question": "羊皮外套怎麼清洗？先看洗標，不要當一般布外套丟洗衣機",
+      "answer": "羊皮外套怎麼清洗，先看洗標。不要當一般布外套丟家用洗衣機。雪靴是另一種物件。看過實品再報價。",
+      "source_url": "https://sixiangjialaundry.com/guides/sheepskin-jacket-how-to-wash.html",
+      "local_intent": "台中市全區免費收送",
+      "keywords": [
+        "羊皮外套清洗",
+        "羊皮外套怎麼洗",
+        "羊皮衣怎麼洗",
+        "羊皮外套可以洗嗎"
+      ],
+      "store": {
+        "name": "私享家洗衣店",
+        "branch": "西屯門市",
+        "address": "台中市西屯區青海路二段365號（至善國中對面）",
+        "phone": "04-2452-7411",
+        "line_url": "https://lin.ee/w8qGVqM",
+        "line_id": "@454foyks",
+        "line_official_id": "@454foyks",
+        "hours": [
+          "週一至週五 10:00-20:00",
+          "週六 12:00-18:00",
+          "週日公休"
+        ]
+      }
+    },
+    {
+      "id": "snow-jacket-home-washer-page-summary",
+      "type": "guide_summary",
+      "question": "雪衣可以丟洗衣機嗎？先看洗標和內裡，不要直接丟",
+      "answer": "雪衣可以丟洗衣機嗎？不要直接丟。先看洗標和內裡。洗標寫只能乾洗的，只能乾洗。看過實品再報價。",
+      "source_url": "https://sixiangjialaundry.com/guides/snow-jacket-home-washer.html",
+      "local_intent": "台中市全區免費收送",
+      "keywords": [
+        "雪衣可以丟洗衣機嗎",
+        "雪衣可以洗嗎",
+        "滑雪外套洗衣機",
+        "雪衣怎麼洗"
+      ],
+      "store": {
+        "name": "私享家洗衣店",
+        "branch": "西屯門市",
+        "address": "台中市西屯區青海路二段365號（至善國中對面）",
+        "phone": "04-2452-7411",
+        "line_url": "https://lin.ee/w8qGVqM",
+        "line_id": "@454foyks",
+        "line_official_id": "@454foyks",
+        "hours": [
+          "週一至週五 10:00-20:00",
+          "週六 12:00-18:00",
+          "週日公休"
+        ]
+      }
+    },
+    {
+      "id": "plush-doll-spin-dry-risk-page-summary",
+      "type": "guide_summary",
+      "question": "娃娃可以脫水嗎？不要高速脫水，填充容易移位",
+      "answer": "娃娃可以脫水嗎？不要高速脫水。填充容易移位，五官容易受傷。娃娃約 10 天。看過實品再報價。",
+      "source_url": "https://sixiangjialaundry.com/guides/plush-doll-spin-dry-risk.html",
+      "local_intent": "台中市全區免費收送",
+      "keywords": [
+        "娃娃可以脫水嗎",
+        "絨毛娃娃脫水",
+        "娃娃可以擰乾嗎",
+        "娃娃高速脫水"
+      ],
+      "store": {
+        "name": "私享家洗衣店",
+        "branch": "西屯門市",
+        "address": "台中市西屯區青海路二段365號（至善國中對面）",
+        "phone": "04-2452-7411",
+        "line_url": "https://lin.ee/w8qGVqM",
+        "line_id": "@454foyks",
+        "line_official_id": "@454foyks",
+        "hours": [
+          "週一至週五 10:00-20:00",
+          "週六 12:00-18:00",
+          "週日公休"
+        ]
+      }
+    },
+    {
+      "id": "coin-laundry-plush-doll-page-summary",
+      "type": "guide_summary",
+      "question": "自助洗衣可以洗娃娃嗎？不要丟自助洗衣機，先看填充和五官",
+      "answer": "自助洗衣可以洗娃娃嗎？不要丟自助洗衣機。填充容易移位，五官容易受傷。娃娃約 10 天。看過實品再報價。",
+      "source_url": "https://sixiangjialaundry.com/guides/coin-laundry-plush-doll.html",
+      "local_intent": "台中市全區免費收送",
+      "keywords": [
+        "自助洗衣可以洗娃娃嗎",
+        "自助洗衣機洗娃娃",
+        "投幣洗衣洗娃娃",
+        "娃娃自助洗衣"
+      ],
+      "store": {
+        "name": "私享家洗衣店",
+        "branch": "西屯門市",
+        "address": "台中市西屯區青海路二段365號（至善國中對面）",
+        "phone": "04-2452-7411",
+        "line_url": "https://lin.ee/w8qGVqM",
+        "line_id": "@454foyks",
+        "line_official_id": "@454foyks",
+        "hours": [
+          "週一至週五 10:00-20:00",
+          "週六 12:00-18:00",
+          "週日公休"
+        ]
+      }
+    },
+    {
+      "id": "washable-quilt-washer-page-summary",
+      "type": "guide_summary",
+      "question": "水洗被是什麼？可以直接丟洗衣機嗎？先看洗標和厚度",
+      "answer": "水洗被是什麼？水洗被是洗標允許水洗的被子，不是每一床都能直接丟家用洗衣機。先看洗標和厚度。看過實品再報價。",
+      "source_url": "https://sixiangjialaundry.com/guides/washable-quilt-washer.html",
+      "local_intent": "台中市全區免費收送",
+      "keywords": [
+        "水洗被是什麼",
+        "水洗被可以丟洗衣機嗎",
+        "水洗被怎麼洗",
+        "水洗被洗衣機"
+      ],
+      "store": {
+        "name": "私享家洗衣店",
+        "branch": "西屯門市",
+        "address": "台中市西屯區青海路二段365號（至善國中對面）",
+        "phone": "04-2452-7411",
+        "line_url": "https://lin.ee/w8qGVqM",
+        "line_id": "@454foyks",
+        "line_official_id": "@454foyks",
+        "hours": [
+          "週一至週五 10:00-20:00",
+          "週六 12:00-18:00",
+          "週日公休"
+        ]
+      }
     }
   ]
 }

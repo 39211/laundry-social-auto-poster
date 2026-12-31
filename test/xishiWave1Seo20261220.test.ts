@@ -1259,12 +1259,12 @@ describe("2026-12-20 洗事上門 Wave 1 SEO / AEO / GEO / GA4 整合與突變�
     expect(llmsLite).toContain("/SKILL.md");
     expect(llmsLite).toContain("/.well-known/agent.json");
 
-    expect(llmsFull).toContain("Total indexed sitemap URLs: 1036 | Total answers: 1073");
+    expect(llmsFull).toContain("Total indexed sitemap URLs: 1046 | Total answers: 1083");
     expect(llmsFull).toContain("### Section: xishi (67)");
-    expect(llmsFull).toContain("## Verified Structured Q&A Answers (1073)");
+    expect(llmsFull).toContain("## Verified Structured Q&A Answers (1083)");
     const qaSection = llmsFull.split("## Independent Division:")[0] ?? "";
     const qaSources = [...qaSection.matchAll(/^  - Source：(https:\/\/sixiangjialaundry\.com\/\S*)$/gmu)];
-    expect(qaSources).toHaveLength(1073);
+    expect(qaSources).toHaveLength(1083);
 
     const aiCat = JSON.parse(readRel("seo-overrides/.well-known/ai-catalog.json")) as {
       discovery_resources: Record<string, string>;
@@ -1380,7 +1380,7 @@ describe("2026-12-20 洗事上門 Wave 1 SEO / AEO / GEO / GA4 整合與突變�
     }
 
     const ans = JSON.parse(readRel("seo-overrides/answers.json")) as { answers: Array<Record<string, unknown>> };
-    expect(ans.answers).toHaveLength(1073);
+    expect(ans.answers).toHaveLength(1083);
     const wave1 = ans.answers.filter((a) => String(a.id ?? "").startsWith("xishi-wave1-"));
     expect(wave1).toHaveLength(16);
     for (const rec of wave1) {
@@ -1400,8 +1400,8 @@ describe("2026-12-20 洗事上門 Wave 1 SEO / AEO / GEO / GA4 整合與突變�
     }
 
     const report = checkSitemapLinks(ROOT);
-    expect(EXPECTED_LOC_COUNT).toBe(1036);
-    expect(report.locCount).toBe(1036);
+    expect(EXPECTED_LOC_COUNT).toBe(1046);
+    expect(report.locCount).toBe(1046);
     expect(sitemapLinkReportFailed(report)).toBe(false);
   });
 
@@ -1430,13 +1430,13 @@ describe("2026-12-20 洗事上門 Wave 1 SEO / AEO / GEO / GA4 整合與突變�
     const overrideSitemapLocs = [...readRel("seo-overrides/sitemap.xml").matchAll(/<loc>([^<]+)<\/loc>/gu)].map(
       (m) => m[1] ?? ""
     );
-    expect(overrideSitemapLocs).toHaveLength(1036);
+    expect(overrideSitemapLocs).toHaveLength(1046);
     // generatePublicSite unions seo-overrides/sitemap.xml with non-noindex override HTML files;
     // pre-existing 4 baseline pages exist in seo-overrides/ HTML but not yet in seo-overrides/sitemap.xml:
     // washing-machine-tub-clean-black-flakes, curtain-carpet-cleaning, down-jacket-cleaning, plush-doll-cleaning.
     expect(overrideSitemapLocs.filter((u) => !sitemapLocSet.has(u))).toEqual([]);
-    expect(sitemapLocs.length).toBeGreaterThanOrEqual(1036);
-    expect(sitemapLocs).toHaveLength(1040);
+    expect(sitemapLocs.length).toBeGreaterThanOrEqual(1046);
+    expect(sitemapLocs).toHaveLength(1050);
     expect(sitemap).not.toContain(`<loc>${SITE}/xishi/index.html</loc>`);
     expect(sitemap).toContain(`<loc>${SITE}/xishi/</loc><lastmod>2026-12-29</lastmod>`);
     expect(aiSitemap).toContain(`<loc>${SITE}/xishi/</loc><lastmod>2026-12-29</lastmod>`);

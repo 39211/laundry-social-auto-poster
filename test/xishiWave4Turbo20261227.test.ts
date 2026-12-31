@@ -381,7 +381,7 @@ describe("洗事上門 Wave 4 Turbo（155 頁・121 主站導流・6 圖卡・To
         expect(block, `${rel} crosslink leaked WAVE8 banned "${w}"`).not.toContain(w);
       }
     }
-    expect(injectedCount).toBe(121);
+    expect(injectedCount).toBe(131);
   }, 30_000);
 
   it("模組 B + C：6 張新 WebP 圖卡存在、全 155 頁 /xishi/*.html 皆含 OfferCatalog(Service) + ImageObject + 快速試算條、0 禁詞、0 斷鏈、每頁入鏈 >= 5", () => {
@@ -865,17 +865,17 @@ describe("洗事上門 Wave 4 Turbo（155 頁・121 主站導流・6 圖卡・To
     const ansJson = JSON.parse(readRel("seo-overrides/answers.json")) as {
       answers: Array<{ id: string; question: string; answer: string; source_url: string; division?: string }>;
     };
-    expect(ansJson.answers).toHaveLength(1073);
+    expect(ansJson.answers).toHaveLength(1083);
     const tail36 = ansJson.answers.slice(987, 1023);
     expect(tail36).toHaveLength(36);
     expect(tail36.every((a) => a.id.startsWith("xishi-wave4-"))).toBe(true);
 
     const lf = toLf(readRel("seo-overrides/llms-full.txt"));
-    expect(lf).toContain("Total indexed sitemap URLs: 1036 | Total answers: 1073");
-    const qaStart = lf.indexOf("## Verified Structured Q&A Answers (1073)");
+    expect(lf).toContain("Total indexed sitemap URLs: 1046 | Total answers: 1083");
+    const qaStart = lf.indexOf("## Verified Structured Q&A Answers (1083)");
     const qaEnd = lf.indexOf("\n## Independent Division:", qaStart);
     const blocks = lf.slice(qaStart, qaEnd).split(/^(?=- \*\*Q\*\*：)/mu).filter((b) => b.startsWith("- **Q**："));
-    expect(blocks).toHaveLength(1073);
+    expect(blocks).toHaveLength(1083);
     expect(blocks.slice(987, 1023).map((b) => b.trim())).toEqual(
       tail36.map((a) => `- **Q**：${a.question}\n  - A：${a.answer}\n  - Source：${a.source_url}`)
     );
@@ -886,8 +886,8 @@ describe("洗事上門 Wave 4 Turbo（155 頁・121 主站導流・6 圖卡・To
     expect(readBuf("seo-overrides/llms.txt").equals(readBuf("seo-overrides/.well-known/llms.txt"))).toBe(true);
 
     const report = checkSitemapLinks(ROOT);
-    expect(EXPECTED_LOC_COUNT).toBe(1036);
-    expect(report.locCount).toBe(1036);
+    expect(EXPECTED_LOC_COUNT).toBe(1046);
+    expect(report.locCount).toBe(1046);
     expect(sitemapLinkReportFailed(report)).toBe(false);
 
     // PDF verification via pypdf

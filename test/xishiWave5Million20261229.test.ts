@@ -483,7 +483,7 @@ function assertValidOfferCatalog(file: string, svc: Record<string, unknown> | un
   }
 }
 
-describe("洗事上門 Wave 5 百萬曝光擴張（405 頁・+250 新頁・Tool #8–#10・13 OKF・1073 Q&A・402 JSONL）", () => {
+describe("洗事上門 Wave 5 百萬曝光擴張（405 頁・+250 新頁・Tool #8–#10・13 OKF・1083 Q&A・402 JSONL）", () => {
   it("全站 405 頁 /xishi/*.html（含 250 篇 Wave 5 新頁）0 禁詞、0 混線、0 反向主站外漏、0 斷鏈、唯一標題與入鏈 >= 5", () => {
     const xishiDir = join(ROOT, "seo-overrides/xishi");
     const allFiles = readdirSync(xishiDir).filter((f) => f.endsWith(".html")).sort();
@@ -799,7 +799,7 @@ describe("洗事上門 Wave 5 百萬曝光擴張（405 頁・+250 新頁・Tool 
     expect(els["xcp-pill"]!.textContent).toContain("單雙現金多約 NT$299");
   });
 
-  it("3 篇新 Wave 5 OKF（共 13 篇洗事 OKF）、50 筆 Wave 5 Q&A [1023..1072]（1:1 同步）、402 JSONL、1036 sitemap、405 xishi/sitemap 與 0 康熙 PDF 全過", async () => {
+  it("3 篇新 Wave 5 OKF（共 13 篇洗事 OKF）、50 筆 Wave 5 Q&A [1023..1072]（1:1 同步）、402 JSONL、1046 sitemap、405 xishi/sitemap 與 0 康熙 PDF 全過", async () => {
     for (const rel of NEW_3_W5_OKFS) {
       const txt = readRel(rel);
       expect(txt.length, rel).toBeGreaterThan(1000);
@@ -827,7 +827,7 @@ describe("洗事上門 Wave 5 百萬曝光擴張（405 頁・+250 新頁・Tool 
     const ansJson = JSON.parse(readRel("seo-overrides/answers.json")) as {
       answers: Array<{ id: string; question: string; answer: string; source_url: string; division?: string }>;
     };
-    expect(ansJson.answers).toHaveLength(1073);
+    expect(ansJson.answers).toHaveLength(1083);
     const tail50 = ansJson.answers.slice(1023, 1073);
     expect(tail50).toHaveLength(50);
     expect(tail50.every((a) => a.id.startsWith("xishi-wave5-"))).toBe(true);
@@ -841,11 +841,11 @@ describe("洗事上門 Wave 5 百萬曝光擴張（405 頁・+250 新頁・Tool 
     }
 
     const lf = toLf(readRel("seo-overrides/llms-full.txt"));
-    expect(lf).toContain("Total indexed sitemap URLs: 1036 | Total answers: 1073");
-    const qaStart = lf.indexOf("## Verified Structured Q&A Answers (1073)");
+    expect(lf).toContain("Total indexed sitemap URLs: 1046 | Total answers: 1083");
+    const qaStart = lf.indexOf("## Verified Structured Q&A Answers (1083)");
     const qaEnd = lf.indexOf("\n## Independent Division:", qaStart);
     const blocks = lf.slice(qaStart, qaEnd).split(/^(?=- \*\*Q\*\*：)/mu).filter((b) => b.startsWith("- **Q**："));
-    expect(blocks).toHaveLength(1073);
+    expect(blocks).toHaveLength(1083);
     expect(blocks.slice(1023, 1073).map((b) => b.trim())).toEqual(
       tail50.map((a) => `- **Q**：${a.question}\n  - A：${a.answer}\n  - Source：${a.source_url}`)
     );
@@ -856,8 +856,8 @@ describe("洗事上門 Wave 5 百萬曝光擴張（405 頁・+250 新頁・Tool 
     expect(readBuf("seo-overrides/llms.txt").equals(readBuf("seo-overrides/.well-known/llms.txt"))).toBe(true);
 
     const report = checkSitemapLinks(ROOT);
-    expect(EXPECTED_LOC_COUNT).toBe(1036);
-    expect(report.locCount).toBe(1036);
+    expect(EXPECTED_LOC_COUNT).toBe(1046);
+    expect(report.locCount).toBe(1046);
     expect(sitemapLinkReportFailed(report)).toBe(false);
 
     // PDF verification via pypdf

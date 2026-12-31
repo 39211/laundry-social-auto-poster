@@ -433,7 +433,8 @@ describe("2026-11-23 GSC 未索引與影片觀賞頁補齊", () => {
       const main = mainOf(html);
       const url = `${SITE}/guides/${slug}.html`;
 
-      expect(sitemap, slug).toContain(`<loc>${url}</loc><lastmod>2026-11-25</lastmod>`);
+      const expectedLastmod = slug === "ironing-pressing-price" ? "2027-01-01" : "2026-11-25";
+      expect(sitemap, slug).toContain(`<loc>${url}</loc><lastmod>${expectedLastmod}</lastmod>`);
       expect(llms, slug).toContain(url);
       expect(html, slug).toContain(`<link rel="canonical" href="${url}" />`);
       expect(html, slug).not.toContain("<video");

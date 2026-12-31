@@ -37,10 +37,9 @@ const LINE = "LINE 官方 @454foyks，或 LINE 0968327653。";
 const PAGES = [
   {
     path: "services/shoe-bag-care.html",
-    title: "台中洗鞋洗包｜運動鞋 $250、名牌包 $1500 起（參考價）・全市免費收送｜私享家洗衣店（西屯）",
+    title: "台中洗鞋洗包｜運動鞋 $250、名牌包 $1500 起・免費收送｜私享家",
     description:
-      "台中洗鞋、洗包先分材質再報價：一般運動鞋 $250、麂皮鞋 $400、名牌包 $1500 起，都是水洗參考價，乾洗、柔洗另計，看過實品再報價。洗鞋一般約一個禮拜可以拿。台中全市免費收送、沒有最低消費；門市在西屯青海路二段365號（至善國中對面）。" +
-      LINE,
+      "台中西屯洗鞋洗包公開參考價：運動鞋 $250、麂皮鞋 $400、名牌包 $1500 起（水洗參考價，乾洗另計，看過實品再報價）。免低消免費收送，先拍鞋包近照傳 LINE @454foyks。",
     h1: "台中洗鞋店，先分材質再報價。",
     h1Html: "台中洗鞋店，<br>先分材質再報價。"
   },
@@ -307,7 +306,7 @@ const BASELINE = {
   "services/postpartum-center-laundry.html": { line: 2, phone: 2, faq: 1, review: 0, agg: 0, howto: 1, video: 0, comp: 0, href: 0 },
   "services/secondhand-luxury-shop-cleaning.html": { line: 2, phone: 2, faq: 1, review: 0, agg: 0, howto: 1, video: 0, comp: 0, href: 0 },
   "services/sequin-rhinestone-clothing-cleaning.html": { line: 2, phone: 2, faq: 1, review: 0, agg: 0, howto: 1, video: 0, comp: 0, href: 0 },
-  "services/shoe-bag-care.html": { line: 14, phone: 7, faq: 1, review: 0, agg: 0, howto: 0, video: 0, comp: 1, href: 1 },
+  "services/shoe-bag-care.html": { line: 14, phone: 0, faq: 1, review: 0, agg: 0, howto: 1, video: 0, comp: 1, href: 1 },
   "services/suit-dry-cleaning.html": { line: 3, phone: 3, faq: 1, review: 0, agg: 0, howto: 1, video: 0, comp: 0, href: 0 },
   "services/taichung-citywide-laundry-pickup.html": { line: 18, phone: 9, faq: 1, review: 0, agg: 0, howto: 0, video: 0, comp: 0, href: 0 },
   "services/taichung-laundry-price-list.html": { line: 13, phone: 6, faq: 1, review: 0, agg: 0, howto: 0, video: 0, comp: 0, href: 0 },
@@ -433,7 +432,7 @@ describe("2026-11-10 大詞修正包核定句", () => {
     expect(laundry).toContain('<time datetime="2026-12-16">2026-12-16</time>');
     expect(webPage(choose).dateModified).toBe("2026-12-16");
     expect(webPage(laundry).dateModified).toBe("2026-12-16");
-    expect(webPage(shoe).dateModified).toBe("2026-12-16");
+    expect(webPage(shoe).dateModified).toBe("2027-01-01");
     expect(shoe).toContain("10/26–11/9");
     expect(choose).toContain(
       "台中洗鞋推薦怎麼挑？先問 7 件事：有沒有先分材質、價格公開嗎、洗壞怎麼賠、多久可以拿、收送要不要最低消費、做不到的會不會先講、能不能先傳照片。私享家洗衣店（台中西屯）的答案寫在下表。參考價，看過實品再報價。門市在西屯，東海只有收送。"

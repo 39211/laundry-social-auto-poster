@@ -85,7 +85,12 @@ describe("2026-12-16 Grok Bot headterm rescue", () => {
       const html = readOv(rel);
       const graph = parseGraph(html);
       const wp = graph.find((n) => n["@type"] === "WebPage");
-      const expectedDate = rel === "services/duvet-bedding-cleaning.html" ? "2026-12-26" : "2026-12-16";
+      const expectedDate =
+        rel === "services/shoe-bag-care.html"
+          ? "2027-01-01"
+          : rel === "services/duvet-bedding-cleaning.html"
+            ? "2026-12-26"
+            : "2026-12-16";
       expect(wp?.dateModified, rel).toBe(expectedDate);
       const jsonText = JSON.stringify(graph);
       expect(jsonText, rel).not.toMatch(/"(?:Review|AggregateRating|Product)"/);

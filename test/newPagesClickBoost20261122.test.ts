@@ -17,7 +17,7 @@ const PAGES = [
   },
   {
     slug: "clothing-alteration-price",
-    title: "台中修改衣服多少錢？改衣 $60 起，現場由師傅報價｜送洗順便改｜私享家洗衣店",
+    title: "修改衣服多少錢？60 元起，實際價格現場由師傅報價｜私享家洗衣店",
     prices: ["$60", "$50"]
   }
 ] as const;
